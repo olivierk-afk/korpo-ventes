@@ -1065,7 +1065,9 @@
       const commYm = co?.movedToYm && (!v.mois_commission || v.mois_commission < co.movedToYm)
         ? co.movedToYm
         : (v.mois_commission || '');
-      if (isValidYearMonth(commYm) && commYm > currentMonthStr) return commYm;
+      // Si un mois de commission postérieur à la date de vente a été choisi (ex. vente en nov., commission en déc.),
+      // comptabiliser la vente et sa commission dans ce mois de commission !
+      if (isValidYearMonth(commYm) && (!origYm || commYm >= origYm)) return commYm;
       if (origYm) return origYm;
       if (v._statsMonth) return v._statsMonth;
       return commYm || currentMonthStr;
@@ -11436,11 +11438,8 @@
 
     function getSaleTargetFutureMonth(v) {
       if (!v) return '';
-      const dStr = (v.date_vente || '').trim().slice(0, 10);
-      const commYm = (v.mois_commission || '').trim().slice(0, 7);
-      const dateYm = dStr.length >= 7 ? dStr.slice(0, 7) : '';
-      if (isValidYearMonth(commYm) && commYm > currentMonthStr) return commYm;
-      if (isValidYearMonth(dateYm) && dateYm > currentMonthStr) return dateYm;
+      const sYm = getSaleStatsMonth(v);
+      if (isValidYearMonth(sYm) && sYm > currentMonthStr) return sYm;
       return '';
     }
 
@@ -12657,6 +12656,48 @@ Olivier — Korpo Solutions`;
       toast(`Facture Wave ${chosenInvRef} associée à ${ent.nom} (${formatYearMonthLabelFr(targetYm)}) ✓`);
     };
 
+    window.updatePartnerCardWavePreview = (entId) => {
+      const ent = (state.entreprises || []).find(e => String(e.id) === String(entId));
+      const card = document.getElementById(`partner-card-${entId}`);
+      if (!ent || !card) return;
+      const targetYm = card.querySelector('[data-wave-field="targetYm"]')?.value || currentMonthStr;
+      const partnerPaidStore = getFinPartnerPaidStore();
+      const batchInfo = partnerPaidStore[getPartnerBatchKey(ent.nom, targetYm)] || {};
+      const waveMonthSales = (state.ventes || []).filter(v =>
+        String(v.entreprise_id) === String(ent.id) &&
+        v.statut_depot === 'depot_recu' &&
+        getSaleStatsMonth(v) === targetYm &&
+        isSaleBillableByKorpoToPartner(v, ent.nom)
+      );
+      const waveMonthHt = Math.round(waveMonthSales.reduce((s, v) => s + computeKorpoGrossRevenueForSale(v), 0) * 100) / 100;
+
+      const badgeEl = card.querySelector('[data-wave-role="statusBadge"]');
+      if (badgeEl) {
+        badgeEl.className = `px-2.5 py-0.5 text-[11px] font-extrabold rounded-full tabular-nums ${
+          batchInfo.paid
+            ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+            : 'bg-white text-slate-700 border border-slate-200'
+        }`;
+        badgeEl.textContent = batchInfo.paid
+          ? `✓ Encaissée (${batchInfo.waveRef || 'Wave'})`
+          : `${waveMonthSales.length} dossier(s) • ${fmtMoney(waveMonthHt)} HT`;
+      }
+      const refIn = card.querySelector('[data-wave-field="chosenInvoiceRef"]');
+      if (refIn) refIn.value = batchInfo.waveRef || '';
+      const stSel = card.querySelector('[data-wave-field="chosenInvoiceStatus"]');
+      if (stSel) stSel.value = batchInfo.paid ? 'paid' : 'sent';
+    };
+
+    window.updatePartnerCardNextBtnLabel = (entId, prefix) => {
+      const card = document.getElementById(`partner-card-${entId}`);
+      if (!card) return;
+      const seqVal = parseInt(card.querySelector('[data-field="waveSeq"]')?.value || '100', 10);
+      const btn = card.querySelector('[data-wave-role="createBtn"]');
+      if (btn && !isNaN(seqVal) && seqVal >= 0) {
+        btn.textContent = `📤 Créer ${prefix}${seqVal + 1}`;
+      }
+    };
+
     function renderAdminEntreprises() {
       const summaryEl = document.getElementById('admin-ent-summary-cards');
       const gridEl = document.getElementById('admin-entreprises-cards-grid');
@@ -12689,7 +12730,6 @@ Olivier — Korpo Solutions`;
         const volumeConfirmed = confirmedSales.reduce((s, v) => s + Number(v.valeur || 0), 0);
         const avgTicket = entSales.length > 0 ? Math.round(volumeSigned / entSales.length) : 0;
 
-        // Revenu facturable par Korpo au partenaire (respecte la règle Toitex 10% Olivier uniquement)
         const korpoGross = confirmedSales.reduce((s, v) => s + computeKorpoGrossRevenueForSale(v), 0);
         const repCommBillable = confirmedSales.reduce((s, v) => s + (isSaleBillableByKorpoToPartner(v, e.nom) ? Number(v.commission_rep || 0) : 0), 0);
         const korpoNetMargin = Math.round((korpoGross - repCommBillable) * 100) / 100;
@@ -12736,25 +12776,25 @@ Olivier — Korpo Solutions`;
       }).sort((a, b) => b.volumeSigned - a.volumeSigned);
 
       summaryEl.innerHTML = `
-        <div class="bg-slate-50/90 p-4 rounded-2xl border border-slate-200/80 space-y-1">
+        <div class="korpo-subpanel bg-slate-50 p-4 rounded-2xl border border-slate-200/80 text-left space-y-1">
           <div class="text-[11px] font-bold text-slate-500">Partenaires actifs</div>
           <div class="text-2xl font-extrabold text-slate-900 tabular-nums">${activeEnts.length}</div>
-          <div class="text-[11px] text-slate-400">Entreprises représentées par Korpo</div>
+          <div class="text-[11px] text-slate-400">Compagnies représentées</div>
         </div>
-        <div class="bg-indigo-50/60 p-4 rounded-2xl border border-indigo-200/80 space-y-1">
-          <div class="text-[11px] font-bold text-indigo-800">Volume généré (${esc(periodLabel)})</div>
-          <div class="text-2xl font-extrabold text-indigo-950 tabular-nums">${fmtMoney0(totVolumeAll)}</div>
-          <div class="text-[11px] text-indigo-700/80">Total contrats signés chez les partenaires</div>
+        <div class="korpo-subpanel bg-slate-50 p-4 rounded-2xl border border-slate-200/80 text-left space-y-1">
+          <div class="text-[11px] font-bold text-slate-500">Volume généré (${esc(periodLabel)})</div>
+          <div class="text-2xl font-extrabold text-indigo-700 tabular-nums">${fmtMoney0(totVolumeAll)}</div>
+          <div class="text-[11px] text-slate-400">Total contrats signés</div>
         </div>
-        <div class="bg-emerald-50/60 p-4 rounded-2xl border border-emerald-200/80 space-y-1">
-          <div class="text-[11px] font-bold text-emerald-800">Marge nette Korpo conservée</div>
+        <div class="korpo-subpanel bg-slate-50 p-4 rounded-2xl border border-slate-200/80 text-left space-y-1">
+          <div class="text-[11px] font-bold text-slate-500">Marge nette Korpo</div>
           <div class="text-2xl font-extrabold text-emerald-700 tabular-nums">${fmtMoney(totKorpoNetAll)}</div>
-          <div class="text-[11px] text-emerald-800/80 tabular-nums">Sur ${fmtMoney(totKorpoGrossAll)} facturable HT</div>
+          <div class="text-[11px] text-slate-400 tabular-nums">Facturable : ${fmtMoney(totKorpoGrossAll)} HT</div>
         </div>
-        <div class="bg-amber-50/70 p-4 rounded-2xl border border-amber-200/80 space-y-1">
-          <div class="text-[11px] font-bold text-amber-900">À encaisser des partenaires</div>
-          <div class="text-2xl font-extrabold text-amber-700 tabular-nums">${fmtMoney(totUnbilledOrPendingPartnerAll)}</div>
-          <div class="text-[11px] text-amber-800/80">En attente de règlement Wave (HT)</div>
+        <div class="korpo-subpanel bg-slate-50 p-4 rounded-2xl border border-slate-200/80 text-left space-y-1">
+          <div class="text-[11px] font-bold text-slate-500">À encaisser (Wave HT)</div>
+          <div class="text-2xl font-extrabold ${totUnbilledOrPendingPartnerAll > 0 ? 'text-amber-700' : 'text-slate-900'} tabular-nums">${fmtMoney(totUnbilledOrPendingPartnerAll)}</div>
+          <div class="text-[11px] text-slate-400">Dossiers confirmés non réglés</div>
         </div>
       `;
 
@@ -12767,17 +12807,17 @@ Olivier — Korpo Solutions`;
           waveBox.innerHTML = `
             <div class="flex items-center justify-between gap-2">
               <div class="text-xs font-extrabold text-emerald-950">✓ Wave synchronisé : ${esc(waveReconcileResults.filename)}</div>
-              <button type="button" onclick="waveReconcileResults=null; renderAdminEntreprises();" class="text-xs font-bold text-slate-500 hover:text-slate-800">✕</button>
+              <button type="button" onclick="waveReconcileResults=null; renderAdminEntreprises();" class="text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer">✕</button>
             </div>
             <div class="text-[11px] text-emerald-900 tabular-nums">
-              ${waveReconcileResults.totalRows} facture(s) / transaction(s) lue(s) (${fmtMoney(waveReconcileResults.totalWaveAmt)}) • <strong>${waveReconcileResults.autoMatched} lot(s) partenaire(s) rapproché(s) automatiquement</strong>.
+              ${waveReconcileResults.totalRows} facture(s) lue(s) (${fmtMoney(waveReconcileResults.totalWaveAmt)}) • <strong>${waveReconcileResults.autoMatched} lot(s) rapproché(s) automatiquement</strong>.
             </div>
           `;
         }
       }
 
       if (!entCardsData.length) {
-        gridEl.innerHTML = `<div class="col-span-full bg-white rounded-3xl border border-slate-200 p-8 text-center text-xs text-slate-400">Aucune entreprise partenaire active. Utilisez le formulaire ci-dessus pour en ajouter une.</div>`;
+        gridEl.innerHTML = `<div class="col-span-full bg-white rounded-3xl border border-slate-200 p-10 text-center text-xs text-slate-400">Aucune entreprise partenaire active. Ouvrez le panneau ci-dessus pour en ajouter une.</div>`;
         return;
       }
 
@@ -12786,8 +12826,9 @@ Olivier — Korpo Solutions`;
       gridEl.innerHTML = entCardsData.map(item => {
         const { e, entSales, confirmedSales, pendingSales, volumeSigned, avgTicket, korpoGross, korpoNetMargin, partnerPendingToCollect, baseMonthlyObj, periodObj, objPct, topReps, entRates, entClients, prof, wavePrefix, waveSeq } = item;
         const isToitexSpecial = normalizeMentionStr(e.nom).includes('toitex');
+
         const repPillsHtml = topReps.length
-          ? topReps.map(([rn, val]) => `<span class="px-2 py-0.5 text-[10.5px] font-bold rounded-lg bg-slate-100 text-slate-700 tabular-nums">${esc(rn)} : ${fmtMoney0(val)}</span>`).join('')
+          ? topReps.map(([rn, val]) => `<span class="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-slate-100 text-slate-700 tabular-nums">${esc(rn)} · ${fmtMoney0(val)}</span>`).join('')
           : '<span class="text-[11px] text-slate-400 italic">Aucune vente sur cette période</span>';
 
         const clientSelectOpts = `<option value="">Toute l'entreprise</option>` +
@@ -12799,221 +12840,222 @@ Olivier — Korpo Solutions`;
               const cNom = tr.client_id ? (state.clients.find(c => String(c.id) === String(tr.client_id))?.nom || 'Client') : 'Général';
               const totPct = Math.round((Number(tr.taux || 0) + Number(tr.taux_olivier || 0)) * 10000) / 100;
               return `
-                <tr class="hover:bg-slate-50/80">
-                  <td class="py-1.5 px-2.5 font-bold text-slate-800">${esc(rNom)}</td>
-                  <td class="py-1.5 px-2"><span class="px-1.5 py-0.2 text-[10px] font-semibold rounded ${tr.client_id ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-600'}">${esc(cNom)}</span></td>
-                  <td class="py-1.5 px-2 text-right font-bold text-slate-800 tabular-nums">${fmtPct(tr.taux)}</td>
-                  <td class="py-1.5 px-2 text-right font-bold text-emerald-700 tabular-nums">${fmtPct(tr.taux_olivier)}</td>
-                  <td class="py-1.5 px-2 text-right font-extrabold text-indigo-700 tabular-nums">${totPct.toFixed(2)} %</td>
-                  <td class="py-1.5 px-2 text-right"><button type="button" onclick="deleteTaux('${esc(tr.id)}')" title="Supprimer ce taux" class="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer">✕</button></td>
+                <tr class="hover:bg-slate-50/80 transition">
+                  <td class="py-2 px-3 font-bold text-slate-800">${esc(rNom)}</td>
+                  <td class="py-2 px-2.5"><span class="px-2 py-0.5 text-[10px] font-semibold rounded-md ${tr.client_id ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-600'}">${esc(cNom)}</span></td>
+                  <td class="py-2 px-2.5 text-right font-bold text-slate-800 tabular-nums">${fmtPct(tr.taux)}</td>
+                  <td class="py-2 px-2.5 text-right font-bold text-emerald-700 tabular-nums">${fmtPct(tr.taux_olivier)}</td>
+                  <td class="py-2 px-2.5 text-right font-extrabold text-indigo-700 tabular-nums">${totPct.toFixed(2)} %</td>
+                  <td class="py-2 px-2.5 text-right"><button type="button" onclick="deleteTaux('${esc(tr.id)}')" title="Supprimer ce taux" class="text-xs font-bold text-slate-400 hover:text-rose-600 cursor-pointer">✕</button></td>
                 </tr>
               `;
             }).join('')
-          : `<tr><td colspan="6" class="py-3 px-2.5 text-center text-[11px] text-slate-400 italic">Aucun taux configuré pour ${esc(e.nom)}. Ajoutez-en un ci-dessous.</td></tr>`;
+          : `<tr><td colspan="6" class="py-3.5 px-3 text-center text-[11px] text-slate-400 italic">Aucun taux configuré. Ajoutez une règle ci-dessous.</td></tr>`;
+
+        const defaultWaveYm = (periodMode === 'specific_month' && isValidYearMonth(specificYm))
+          ? specificYm
+          : (periodMode === 'last_month' ? getPreviousYearMonth(currentMonthStr) : currentMonthStr);
+        const availWaveMonths = Array.from(new Set([
+          currentMonthStr,
+          getPreviousYearMonth(currentMonthStr),
+          defaultWaveYm,
+          ...(state.ventes || []).filter(v => String(v.entreprise_id) === String(e.id)).map(v => getSaleStatsMonth(v)).filter(isValidYearMonth)
+        ])).sort().reverse();
+
+        const waveMonthSales = (state.ventes || []).filter(v =>
+          String(v.entreprise_id) === String(e.id) &&
+          v.statut_depot === 'depot_recu' &&
+          getSaleStatsMonth(v) === defaultWaveYm &&
+          isSaleBillableByKorpoToPartner(v, e.nom)
+        );
+        const waveMonthHt = Math.round(waveMonthSales.reduce((s, v) => s + computeKorpoGrossRevenueForSale(v), 0) * 100) / 100;
+        const batchInfo = partnerPaidStore[getPartnerBatchKey(e.nom, defaultWaveYm)] || {};
+        const syncedList = Array.isArray(window._lastSyncedWaveInvoices)
+          ? window._lastSyncedWaveInvoices.filter(w =>
+              String(w.customerName || '').toLowerCase().includes(e.nom.toLowerCase()) ||
+              String(w.invoiceNumber || '').toLowerCase().startsWith(wavePrefix.toLowerCase())
+            )
+          : [];
+        const datalistId = `wave-inv-list-${e.id}`;
+        const syncedOpts = syncedList.map(w =>
+          `<option value="${esc(w.invoiceNumber || '')}">${esc(w.invoiceNumber || '')} — ${fmtMoney(w.total || 0)} (${esc(w.status || '')})</option>`
+        ).join('');
 
         return `
-          <div id="partner-card-${esc(e.id)}" class="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-xs flex flex-col justify-between space-y-4">
+          <div id="partner-card-${esc(e.id)}" class="korpo-entity-card bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-5 text-left">
             <div class="space-y-4">
-              <!-- EN-TÊTE FICHE PARTENAIRE + BOUTON RELEVÉ / EXPORT FIN DE MOIS -->
-              <div class="flex flex-wrap items-start justify-between gap-2">
-                <div class="space-y-1.5">
-                  <div class="flex flex-wrap items-center gap-2">
-                    ${entBadge(e.nom)}
-                    <button type="button" onclick="toggleEntrepriseDepot('${esc(e.id)}')" title="Cliquer pour basculer l'exigence de dépôt" class="text-[10.5px] font-extrabold px-2.5 py-0.5 rounded-full border transition cursor-pointer ${e.depot_requis === false ? 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'}">${e.depot_requis === false ? '🚫 Sans dépôt' : '💵 Dépôt exigé'}</button>
-                    ${isToitexSpecial ? '<span class="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-amber-100 text-amber-900 border border-amber-300" title="Seules les ventes personnelles d’Olivier (10 %) sont facturées par Korpo à Toitex">★ 10 % Olivier seul</span>' : ''}
-                  </div>
-                  <div class="text-[11px] text-slate-500">
-                    Prochaine facture Wave : <strong class="text-slate-800">${esc(wavePrefix)}${waveSeq + 1}</strong> • Période : <strong>${esc(periodLabel)}</strong>
-                  </div>
+              <!-- 1. EN-TÊTE ÉPURÉ -->
+              <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
+                <div class="flex flex-wrap items-center gap-2">
+                  ${entBadge(e.nom)}
+                  <button type="button" onclick="toggleEntrepriseDepot('${esc(e.id)}')" title="Basculer l'exigence de dépôt" class="text-[11px] font-bold px-2.5 py-1 rounded-xl border transition cursor-pointer ${e.depot_requis === false ? 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'}">${e.depot_requis === false ? '🚫 Sans dépôt' : '💵 Dépôt exigé'}</button>
+                  ${isToitexSpecial ? '<span class="px-2.5 py-1 text-[10.5px] font-bold rounded-xl bg-amber-50 text-amber-800 border border-amber-200" title="Seules les ventes d’Olivier (10 %) sont facturées à Toitex">★ 10 % Olivier</span>' : ''}
                 </div>
-                <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                  <button type="button" onclick="openPartnerStatementModal('${esc(e.id)}')" title="Générer, télécharger en PDF/CSV ou envoyer par courriel le relevé détaillé de fin de mois" class="px-3 py-1.5 text-[11px] font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-2xs transition cursor-pointer">🧾 Relevé / PDF &amp; CSV</button>
-                  <button type="button" onclick="deleteEntreprise('${esc(e.id)}')" class="px-2.5 py-1.5 text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl transition cursor-pointer">Supprimer</button>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button type="button" onclick="openPartnerStatementModal('${esc(e.id)}')" title="Générer le relevé détaillé PDF / CSV / Courriel" class="h-8 px-3 text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-2xs transition cursor-pointer inline-flex items-center gap-1.5">
+                    <span>🧾</span><span>Relevé PDF / CSV</span>
+                  </button>
+                  <button type="button" onclick="deleteEntreprise('${esc(e.id)}')" title="Supprimer cette entreprise" class="h-8 w-8 text-xs font-bold text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer flex items-center justify-center">✕</button>
                 </div>
               </div>
 
-              <!-- 4 INDICATEURS CHIFFRÉS DU PARTENAIRE -->
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-50/90 rounded-2xl border border-slate-200/70 p-3 text-xs tabular-nums">
-                <div>
-                  <span class="text-[10px] font-bold text-slate-400 block">Volume signé</span>
-                  <strong class="text-sm font-extrabold text-slate-900">${fmtMoney0(volumeSigned)}</strong>
+              <!-- 2. 4 INDICATEURS CHIFFRÉS ALIGNÉS -->
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div class="korpo-subpanel bg-slate-50/90 rounded-2xl border border-slate-200/70 p-3 flex flex-col justify-between">
+                  <span class="text-[10.5px] font-bold text-slate-400">Volume signé</span>
+                  <strong class="text-sm font-extrabold text-slate-900 tabular-nums mt-1">${fmtMoney0(volumeSigned)}</strong>
                 </div>
-                <div>
-                  <span class="text-[10px] font-bold text-slate-400 block">Dossiers</span>
-                  <strong class="text-sm font-extrabold text-slate-900">${entSales.length}</strong>
-                  <span class="text-[10px] text-emerald-700 block">${confirmedSales.length} conf. / ${pendingSales.length} att.</span>
+                <div class="korpo-subpanel bg-slate-50/90 rounded-2xl border border-slate-200/70 p-3 flex flex-col justify-between">
+                  <span class="text-[10.5px] font-bold text-slate-400">Dossiers</span>
+                  <div class="mt-1">
+                    <strong class="text-sm font-extrabold text-slate-900 tabular-nums">${entSales.length}</strong>
+                    <span class="text-[10px] text-emerald-700 font-semibold ml-1">${confirmedSales.length} conf.</span>
+                  </div>
                 </div>
-                <div>
-                  <span class="text-[10px] font-bold text-slate-400 block">Panier moyen</span>
-                  <strong class="text-sm font-extrabold text-slate-900">${fmtMoney0(avgTicket)}</strong>
+                <div class="korpo-subpanel bg-slate-50/90 rounded-2xl border border-slate-200/70 p-3 flex flex-col justify-between">
+                  <span class="text-[10.5px] font-bold text-slate-400">Panier moyen</span>
+                  <strong class="text-sm font-extrabold text-slate-900 tabular-nums mt-1">${fmtMoney0(avgTicket)}</strong>
                 </div>
-                <div>
-                  <span class="text-[10px] font-bold text-emerald-700 block">Marge nette Korpo</span>
-                  <strong class="text-sm font-extrabold text-emerald-700">${fmtMoney(korpoNetMargin)}</strong>
-                  <span class="text-[10px] text-slate-400 block">Fact. ${fmtMoney0(korpoGross)}</span>
+                <div class="korpo-subpanel bg-slate-50/90 rounded-2xl border border-slate-200/70 p-3 flex flex-col justify-between">
+                  <span class="text-[10.5px] font-bold text-emerald-700">Marge Korpo</span>
+                  <strong class="text-sm font-extrabold text-emerald-700 tabular-nums mt-1">${fmtMoney(korpoNetMargin)}</strong>
                 </div>
               </div>
 
-              <!-- BARRE DE PROGRESSION OBJECTIF -->
+              <!-- 3. PROGRESSION OBJECTIF & RÉPARTITION ÉQUIPE -->
               ${periodObj > 0 ? `
-                <div class="space-y-1">
+                <div class="space-y-1.5">
                   <div class="flex items-center justify-between text-[11px] font-bold tabular-nums">
-                    <span class="text-slate-600">Objectif période : ${fmtMoney0(volumeSigned)} / ${fmtMoney0(periodObj)}</span>
+                    <span class="text-slate-600">Objectif : ${fmtMoney0(volumeSigned)} / ${fmtMoney0(periodObj)}</span>
                     <span class="${objPct >= 100 ? 'text-emerald-600' : 'text-indigo-700'} font-extrabold">${objPct} %</span>
                   </div>
                   <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                    <div class="h-full ${progressColor(objPct)} rounded-full" style="width: ${Math.min(100, objPct)}%"></div>
+                    <div class="h-full ${progressColor(objPct)} rounded-full transition-all duration-500" style="width: ${Math.min(100, objPct)}%"></div>
                   </div>
                 </div>
               ` : ''}
 
-              <!-- RÉPARTITION PAR REPRÉSENTANT -->
-              <div class="space-y-1">
-                <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400">Répartition des ventes par représentant</div>
-                <div class="flex flex-wrap gap-1.5">${repPillsHtml}</div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400 mr-1">Équipe :</span>
+                ${repPillsHtml}
               </div>
 
-              <!-- GRILLE DES TAUX DE COMMISSION INTÉGRÉE À LA FICHE -->
-              <div class="pt-3 border-t border-slate-100 space-y-2.5">
+              <!-- 4. FACTURATION & CHOIX DE FACTURE WAVE (ALIGNÉ ET FLUIDE) -->
+              <div class="korpo-wave-box rounded-2xl bg-indigo-50/60 border border-indigo-200/80 p-4 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                    <span>🌊</span>
+                    <span>Facturation Wave</span>
+                  </div>
+                  <span data-wave-role="statusBadge" class="px-2.5 py-0.5 text-[11px] font-extrabold rounded-full ${batchInfo.paid ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-white text-slate-700 border border-slate-200'} tabular-nums">
+                    ${batchInfo.paid ? `✓ Encaissée (${esc(batchInfo.waveRef || 'Wave')})` : `${waveMonthSales.length} dossier(s) • ${fmtMoney(waveMonthHt)} HT`}
+                  </span>
+                </div>
+
+                <!-- Ligne 1 : Créer la facture brouillon -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+                  <div class="sm:col-span-5">
+                    <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Mois à facturer</label>
+                    <select data-wave-field="targetYm" onchange="updatePartnerCardWavePreview('${esc(e.id)}')" class="w-full px-3 text-xs font-bold bg-white border border-slate-200">
+                      ${availWaveMonths.map(m => `<option value="${esc(m)}" ${m === defaultWaveYm ? 'selected' : ''}>${esc(formatYearMonthLabelFr(m))}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div class="sm:col-span-3">
+                    <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Dernier n°</label>
+                    <input type="number" min="0" data-field="waveSeq" value="${waveSeq}" oninput="updatePartnerCardNextBtnLabel('${esc(e.id)}', '${esc(wavePrefix)}')" class="w-full px-3 text-xs font-extrabold bg-white border border-slate-200 tabular-nums" />
+                  </div>
+                  <div class="sm:col-span-4">
+                    <button type="button" data-wave-role="createBtn" onclick="createWaveInvoiceFromPartnerCard('${esc(e.id)}')" class="korpo-card-btn w-full px-3 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-extrabold rounded-xl shadow-2xs transition cursor-pointer">
+                      📤 Créer ${esc(wavePrefix)}${waveSeq + 1}
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Ligne 2 : Choisir / lier une facture Wave existante -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end pt-2 border-t border-indigo-200/60">
+                  <div class="sm:col-span-5">
+                    <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Choisir facture Wave</label>
+                    <input type="text" list="${esc(datalistId)}" data-wave-field="chosenInvoiceRef" value="${esc(batchInfo.waveRef || '')}" placeholder="Ex. ${esc(wavePrefix)}${waveSeq + 1}" class="w-full px-3 text-xs font-bold bg-white border border-slate-200" />
+                    <datalist id="${esc(datalistId)}">${syncedOpts}</datalist>
+                  </div>
+                  <div class="sm:col-span-4">
+                    <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Statut Wave</label>
+                    <select data-wave-field="chosenInvoiceStatus" class="w-full px-3 text-xs font-bold bg-white border border-slate-200">
+                      <option value="sent" ${!batchInfo.paid ? 'selected' : ''}>⏳ En attente</option>
+                      <option value="paid" ${batchInfo.paid ? 'selected' : ''}>✓ Encaissée</option>
+                    </select>
+                  </div>
+                  <div class="sm:col-span-3">
+                    <button type="button" onclick="applyWaveInvoiceChoiceOnPartnerCard('${esc(e.id)}')" class="korpo-card-btn w-full px-3 bg-slate-900 hover:bg-emerald-600 text-white text-xs font-extrabold rounded-xl transition cursor-pointer">
+                      ✓ Associer
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 5. GRILLE DES TAUX DE COMMISSION INTÉGRÉE -->
+              <div class="space-y-2.5">
                 <div class="flex items-center justify-between">
-                  <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-indigo-900">⚙️ Grille des taux de commission (${entRates.length})</span>
-                  <span class="text-[10px] text-slate-400">Client spécifique prioritaire sur taux général</span>
+                  <span class="text-xs font-extrabold text-slate-800">⚙️ Grille des taux (${entRates.length})</span>
+                  <span class="text-[10.5px] text-slate-400">Client spécifique prioritaire</span>
                 </div>
                 <div class="border border-slate-200/80 rounded-2xl overflow-x-auto">
-                  <table class="w-full text-left border-collapse text-[11px]">
+                  <table class="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase text-slate-500">
-                        <th class="py-2 px-2.5">Rep</th>
-                        <th class="py-2 px-2">Portée</th>
-                        <th class="py-2 px-2 text-right">Rep %</th>
-                        <th class="py-2 px-2 text-right">Olivier %</th>
-                        <th class="py-2 px-2 text-right text-indigo-700">Total</th>
-                        <th class="py-2 px-2 text-right"></th>
+                        <th class="py-2 px-3">Rep</th>
+                        <th class="py-2 px-2.5">Portée</th>
+                        <th class="py-2 px-2.5 text-right">Rep %</th>
+                        <th class="py-2 px-2.5 text-right">Olivier %</th>
+                        <th class="py-2 px-2.5 text-right text-indigo-700">Total</th>
+                        <th class="py-2 px-2.5 text-right"></th>
                       </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">${ratesRowsHtml}</tbody>
                   </table>
                 </div>
-                <div class="grid grid-cols-2 sm:grid-cols-12 gap-1.5 items-center bg-indigo-50/50 p-2 rounded-xl border border-indigo-200/70">
-                  <select data-rate-field="repId" class="col-span-1 sm:col-span-3 px-2 py-1.5 text-[11px] font-bold bg-white border border-slate-200 rounded-lg">${repSelectOpts}</select>
-                  <select data-rate-field="clientId" class="col-span-1 sm:col-span-3 px-2 py-1.5 text-[11px] bg-white border border-slate-200 rounded-lg">${clientSelectOpts}</select>
-                  <input type="number" step="0.01" min="0" max="100" data-rate-field="tauxRep" placeholder="Rep %" class="col-span-1 sm:col-span-2 px-2 py-1.5 text-[11px] font-bold bg-white border border-slate-200 rounded-lg tabular-nums" />
-                  <input type="number" step="0.01" min="0" max="100" data-rate-field="tauxOli" placeholder="Oli %" class="col-span-1 sm:col-span-2 px-2 py-1.5 text-[11px] font-bold bg-white border border-slate-200 rounded-lg tabular-nums" />
-                  <button type="button" onclick="addRateForEntrepriseCard('${esc(e.id)}')" class="col-span-2 sm:col-span-2 py-1.5 px-2 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold rounded-lg transition cursor-pointer">+ Taux</button>
+                <div class="korpo-subpanel grid grid-cols-2 sm:grid-cols-12 gap-2 items-center bg-slate-50 p-2.5 rounded-2xl border border-slate-200/80">
+                  <select data-rate-field="repId" class="col-span-1 sm:col-span-3 px-2.5 text-xs font-bold bg-white border border-slate-200">${repSelectOpts}</select>
+                  <select data-rate-field="clientId" class="col-span-1 sm:col-span-3 px-2.5 text-xs bg-white border border-slate-200">${clientSelectOpts}</select>
+                  <input type="number" step="0.01" min="0" max="100" data-rate-field="tauxRep" placeholder="Rep %" class="col-span-1 sm:col-span-2 px-2.5 text-xs font-bold bg-white border border-slate-200 tabular-nums" />
+                  <input type="number" step="0.01" min="0" max="100" data-rate-field="tauxOli" placeholder="Oli %" class="col-span-1 sm:col-span-2 px-2.5 text-xs font-bold bg-white border border-slate-200 tabular-nums" />
+                  <button type="button" onclick="addRateForEntrepriseCard('${esc(e.id)}')" class="korpo-card-btn col-span-2 sm:col-span-2 px-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold rounded-xl transition cursor-pointer">+ Taux</button>
                 </div>
               </div>
 
-              <!-- CRÉATION & CHOIX DE LA FACTURE WAVE POUR CE PARTENAIRE -->
-              ${(() => {
-                const defaultWaveYm = (periodMode === 'specific_month' && isValidYearMonth(specificYm))
-                  ? specificYm
-                  : (periodMode === 'last_month' ? getPreviousYearMonth(currentMonthStr) : currentMonthStr);
-                const availWaveMonths = Array.from(new Set([
-                  currentMonthStr,
-                  getPreviousYearMonth(currentMonthStr),
-                  defaultWaveYm,
-                  ...(state.ventes || []).filter(v => String(v.entreprise_id) === String(e.id)).map(v => getSaleStatsMonth(v)).filter(isValidYearMonth)
-                ])).sort().reverse();
-
-                const waveMonthSales = (state.ventes || []).filter(v =>
-                  String(v.entreprise_id) === String(e.id) &&
-                  v.statut_depot === 'depot_recu' &&
-                  getSaleStatsMonth(v) === defaultWaveYm &&
-                  isSaleBillableByKorpoToPartner(v, e.nom)
-                );
-                const waveMonthHt = Math.round(waveMonthSales.reduce((s, v) => s + computeKorpoGrossRevenueForSale(v), 0) * 100) / 100;
-                const batchInfo = partnerPaidStore[getPartnerBatchKey(e.nom, defaultWaveYm)] || {};
-                const syncedList = Array.isArray(window._lastSyncedWaveInvoices)
-                  ? window._lastSyncedWaveInvoices.filter(w =>
-                      String(w.customerName || '').toLowerCase().includes(e.nom.toLowerCase()) ||
-                      String(w.invoiceNumber || '').toLowerCase().startsWith(wavePrefix.toLowerCase())
-                    )
-                  : [];
-                const datalistId = `wave-inv-list-${e.id}`;
-                const syncedOpts = syncedList.map(w =>
-                  `<option value="${esc(w.invoiceNumber || '')}">${esc(w.invoiceNumber || '')} — ${fmtMoney(w.total || 0)} (${esc(w.status || '')})</option>`
-                ).join('');
-
-                return `
-                  <div class="pt-3 border-t border-indigo-100 bg-gradient-to-br from-indigo-50/70 to-sky-50/50 rounded-2xl p-3.5 border border-indigo-200/80 space-y-2.5">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                      <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-950 flex items-center gap-1.5">
-                        <span>🌊</span>
-                        <span>Facture Wave — ${esc(e.nom)}</span>
-                      </div>
-                      <span class="px-2 py-0.5 text-[10.5px] font-extrabold rounded-full ${batchInfo.paid ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-white text-indigo-800 border border-indigo-200'} tabular-nums">
-                        ${batchInfo.paid ? `✓ Encaissée (${esc(batchInfo.waveRef || '')})` : `${waveMonthSales.length} dossier(s) • ${fmtMoney(waveMonthHt)} HT`}
-                      </span>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end text-xs">
-                      <div class="sm:col-span-5">
-                        <label class="block text-[10px] font-bold text-indigo-950 mb-1">Mois à facturer</label>
-                        <select data-wave-field="targetYm" class="w-full px-2.5 py-1.5 text-xs font-bold bg-white border border-indigo-200 rounded-xl cursor-pointer">
-                          ${availWaveMonths.map(m => `<option value="${esc(m)}" ${m === defaultWaveYm ? 'selected' : ''}>${esc(formatYearMonthLabelFr(m))}</option>`).join('')}
-                        </select>
-                      </div>
-                      <div class="sm:col-span-3">
-                        <label class="block text-[10px] font-bold text-indigo-950 mb-1">N° précédent</label>
-                        <input type="number" min="0" data-field="waveSeq" value="${waveSeq}" class="w-full px-2.5 py-1.5 text-xs font-extrabold bg-white border border-indigo-200 rounded-xl tabular-nums" />
-                      </div>
-                      <div class="sm:col-span-4">
-                        <button type="button" onclick="createWaveInvoiceFromPartnerCard('${esc(e.id)}')" class="w-full py-1.5 px-3 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-extrabold rounded-xl shadow-xs transition cursor-pointer">
-                          📤 Créer ${esc(wavePrefix)}${waveSeq + 1}
-                        </button>
-                      </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end text-xs pt-1 border-t border-indigo-200/60">
-                      <div class="sm:col-span-5">
-                        <label class="block text-[10px] font-bold text-slate-600 mb-1">Choisir / lier une facture Wave</label>
-                        <input type="text" list="${esc(datalistId)}" data-wave-field="chosenInvoiceRef" value="${esc(batchInfo.waveRef || '')}" placeholder="Ex. ${esc(wavePrefix)}${waveSeq + 1}" class="w-full px-2.5 py-1.5 text-xs font-bold bg-white border border-slate-200 rounded-xl" />
-                        <datalist id="${esc(datalistId)}">${syncedOpts}</datalist>
-                      </div>
-                      <div class="sm:col-span-4">
-                        <label class="block text-[10px] font-bold text-slate-600 mb-1">État dans Wave</label>
-                        <select data-wave-field="chosenInvoiceStatus" class="w-full px-2.5 py-1.5 text-xs font-bold bg-white border border-slate-200 rounded-xl">
-                          <option value="sent" ${!batchInfo.paid ? 'selected' : ''}>⏳ Envoyée / En attente</option>
-                          <option value="paid" ${batchInfo.paid ? 'selected' : ''}>✓ Payée / Encaissée</option>
-                        </select>
-                      </div>
-                      <div class="sm:col-span-3">
-                        <button type="button" onclick="applyWaveInvoiceChoiceOnPartnerCard('${esc(e.id)}')" class="w-full py-1.5 px-2.5 bg-slate-900 hover:bg-emerald-600 text-white text-[11px] font-extrabold rounded-xl transition cursor-pointer">
-                          ✓ Lier
-                        </button>
-                      </div>
-                    </div>
+              <!-- 6. COORDONNÉES, OBJECTIF & NOTES (ACCORDÉON COMPACT) -->
+              <details class="korpo-card-accordion korpo-subpanel rounded-2xl bg-slate-50/80 border border-slate-200/80 overflow-hidden">
+                <summary class="px-3.5 py-2.5 flex items-center justify-between text-xs font-bold text-slate-700 hover:text-indigo-700 transition">
+                  <span>📋 Coordonnées, objectif mensuel &amp; notes${prof.billingEmail ? ` (${esc(prof.billingEmail)})` : ''}</span>
+                  <span class="korpo-acc-chevron text-[10px] text-slate-400 transition-transform duration-200">▼</span>
+                </summary>
+                <div class="p-3.5 pt-2 border-t border-slate-200/70 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                  <div>
+                    <label class="block text-[10.5px] font-bold text-slate-500 mb-1">Personne-contact</label>
+                    <input type="text" data-field="contactName" value="${esc(prof.contactName || '')}" placeholder="Nom du contact..." class="w-full px-3 text-xs bg-white border border-slate-200" />
                   </div>
-                `;
-              })()}
-
-              <!-- FORMULAIRE ÉDITABLE : CONTACT & OBJECTIF -->
-              <div class="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
-                <div>
-                  <label class="block text-[10px] font-bold text-slate-500 mb-1">Personne-contact</label>
-                  <input type="text" data-field="contactName" value="${esc(prof.contactName || '')}" placeholder="Nom du contact..." class="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+                  <div>
+                    <label class="block text-[10.5px] font-bold text-slate-500 mb-1">Courriel de facturation</label>
+                    <input type="email" data-field="billingEmail" value="${esc(prof.billingEmail || '')}" placeholder="factures@partenaire.ca" class="w-full px-3 text-xs bg-white border border-slate-200" />
+                  </div>
+                  <div>
+                    <label class="block text-[10.5px] font-bold text-slate-500 mb-1">Objectif mensuel ($ CAD)</label>
+                    <input type="number" step="1000" min="0" data-field="monthlyObj" value="${baseMonthlyObj || ''}" placeholder="0" class="w-full px-3 text-xs font-bold bg-white border border-slate-200 tabular-nums" />
+                  </div>
+                  <div>
+                    <label class="block text-[10.5px] font-bold text-slate-500 mb-1">Modalités / Notes</label>
+                    <input type="text" data-field="notes" value="${esc(prof.notes || '')}" placeholder="Ex. Paiement net 15 jours..." class="w-full px-3 text-xs bg-white border border-slate-200" />
+                  </div>
                 </div>
-                <div>
-                  <label class="block text-[10px] font-bold text-slate-500 mb-1">Courriel de facturation</label>
-                  <input type="email" data-field="billingEmail" value="${esc(prof.billingEmail || '')}" placeholder="factures@partenaire.ca" class="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
-                </div>
-                <div>
-                  <label class="block text-[10px] font-bold text-slate-500 mb-1">Objectif mensuel ($ CAD)</label>
-                  <input type="number" step="1000" min="0" data-field="monthlyObj" value="${baseMonthlyObj || ''}" placeholder="0" class="w-full px-3 py-1.5 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl tabular-nums" />
-                </div>
-
-                <div class="sm:col-span-2">
-                  <label class="block text-[10px] font-bold text-slate-500 mb-1">Notes &amp; modalités de facturation</label>
-                  <input type="text" data-field="notes" value="${esc(prof.notes || '')}" placeholder="Ex. Paiement net 15 jours, modalités particulières..." class="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
-                </div>
-              </div>
+              </details>
             </div>
 
-            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-              <span class="text-[11px] font-semibold ${partnerPendingToCollect > 0 ? 'text-amber-700' : 'text-emerald-700'} tabular-nums">
+            <!-- PIED DE CARTE HARMONISÉ -->
+            <div class="pt-3.5 border-t border-slate-100 flex items-center justify-between gap-2">
+              <span class="text-xs font-bold ${partnerPendingToCollect > 0 ? 'text-amber-700' : 'text-emerald-700'} tabular-nums">
                 ${partnerPendingToCollect > 0 ? `⏳ ${fmtMoney(partnerPendingToCollect)} HT à encaisser` : '✓ Aucun solde en attente'}
               </span>
-              <button type="button" onclick="savePartnerProfileDetails('${esc(e.id)}')" class="px-4 py-2 text-xs font-extrabold text-white bg-slate-900 hover:bg-indigo-600 rounded-xl shadow-2xs transition cursor-pointer">
+              <button type="button" onclick="savePartnerProfileDetails('${esc(e.id)}')" class="h-9 px-4 text-xs font-extrabold text-white bg-slate-900 hover:bg-indigo-600 rounded-xl shadow-2xs transition cursor-pointer">
                 ✓ Enregistrer la fiche
               </button>
             </div>
@@ -13144,25 +13186,25 @@ Olivier — Korpo Solutions`;
       }).sort((a, b) => b.volumeSigned - a.volumeSigned);
 
       summaryEl.innerHTML = `
-        <div class="bg-slate-50/90 p-4 rounded-2xl border border-slate-200/80 space-y-1">
+        <div class="korpo-subpanel bg-slate-50 p-4 rounded-2xl border border-slate-200/80 text-left space-y-1">
           <div class="text-[11px] font-bold text-slate-500">Membres actifs</div>
           <div class="text-2xl font-extrabold text-slate-900 tabular-nums">${activeReps.length}</div>
-          <div class="text-[11px] text-slate-400">${activeReps.filter(r => r.role !== 'admin').length} représentant(s) • ${activeReps.filter(r => r.role === 'admin').length} admin</div>
+          <div class="text-[11px] text-slate-400">${activeReps.filter(r => r.role !== 'admin').length} rep(s) • ${activeReps.filter(r => r.role === 'admin').length} admin</div>
         </div>
-        <div class="bg-indigo-50/60 p-4 rounded-2xl border border-indigo-200/80 space-y-1">
-          <div class="text-[11px] font-bold text-indigo-800">Volume équipe (Période)</div>
-          <div class="text-2xl font-extrabold text-indigo-950 tabular-nums">${fmtMoney0(totTeamSales)}</div>
-          <div class="text-[11px] text-indigo-700/80">Total signé par l'équipe</div>
+        <div class="korpo-subpanel bg-slate-50 p-4 rounded-2xl border border-slate-200/80 text-left space-y-1">
+          <div class="text-[11px] font-bold text-slate-500">Volume équipe</div>
+          <div class="text-2xl font-extrabold text-indigo-700 tabular-nums">${fmtMoney0(totTeamSales)}</div>
+          <div class="text-[11px] text-slate-400">Total signé sur la période</div>
         </div>
-        <div class="bg-amber-50/70 p-4 rounded-2xl border border-amber-200/80 space-y-1">
-          <div class="text-[11px] font-bold text-amber-900">Commissions reps à verser</div>
-          <div class="text-2xl font-extrabold text-amber-700 tabular-nums">${fmtMoney(totCommToPay)}</div>
-          <div class="text-[11px] text-amber-800/80 tabular-nums">Déjà versé : ${fmtMoney(totCommPaid)}</div>
+        <div class="korpo-subpanel bg-slate-50 p-4 rounded-2xl border border-slate-200/80 text-left space-y-1">
+          <div class="text-[11px] font-bold text-slate-500">Commissions reps à verser</div>
+          <div class="text-2xl font-extrabold ${totCommToPay > 0 ? 'text-amber-700' : 'text-slate-900'} tabular-nums">${fmtMoney(totCommToPay)}</div>
+          <div class="text-[11px] text-slate-400 tabular-nums">Déjà versé : ${fmtMoney(totCommPaid)}</div>
         </div>
-        <div class="bg-emerald-50/60 p-4 rounded-2xl border border-emerald-200/80 space-y-1">
-          <div class="text-[11px] font-bold text-emerald-800">Targets &amp; Bonus atteints</div>
+        <div class="korpo-subpanel bg-slate-50 p-4 rounded-2xl border border-slate-200/80 text-left space-y-1">
+          <div class="text-[11px] font-bold text-slate-500">Bonus Target débloqués</div>
           <div class="text-2xl font-extrabold text-emerald-700 tabular-nums">${unlockedBonusCount} / ${activeReps.filter(r => r.role !== 'admin').length}</div>
-          <div class="text-[11px] text-emerald-800/80">Représentants à 100 %+ de leur cible</div>
+          <div class="text-[11px] text-slate-400">Atteinte à 100 %+</div>
         </div>
       `;
 
@@ -13170,112 +13212,130 @@ Olivier — Korpo Solutions`;
         const { r, isAdminRep, directSales, pendingDepositSales, volumeSigned, commEarnedTotal, commPaid, commUnpaid, sumRdv, sumBooke, closeRate, monthlyCommGoal, monthlySalesGoal, bonusPctVal, periodSalesGoal, goalPct, isBonusUnlocked, ratesList, prof } = item;
 
         const rateChipsHtml = isAdminRep
-          ? '<span class="px-2 py-0.5 text-[10.5px] font-bold rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200">Part direction sur toutes les ventes</span>'
+          ? '<span class="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-slate-100 text-slate-700">Part direction sur toutes les ventes</span>'
           : (ratesList.length
             ? ratesList.map(tr => {
                 const eNom = state.entreprises.find(e => String(e.id) === String(tr.entreprise_id))?.nom || '—';
-                return `<span class="px-2 py-0.5 text-[10.5px] font-bold rounded-lg bg-slate-100 text-slate-700 tabular-nums">${esc(eNom)} : ${(Number(tr.taux || 0) * 100).toFixed(1)}%</span>`;
+                return `<span class="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-slate-100 text-slate-700 tabular-nums">${esc(eNom)} · ${(Number(tr.taux || 0) * 100).toFixed(1)}%</span>`;
               }).join('')
-            : `<button type="button" onclick="openRatesForRep('${esc(r.id)}')" class="px-2.5 py-0.5 text-[10.5px] font-extrabold rounded-lg bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 transition cursor-pointer">⚠️ Aucun taux configuré →</button>`);
+            : `<button type="button" onclick="openRatesForRep('${esc(r.id)}')" class="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition cursor-pointer">⚠️ Configurer taux →</button>`);
 
         return `
-          <div id="rep-profile-card-${esc(r.id)}" class="bg-white rounded-3xl border border-slate-200/90 p-5 shadow-xs flex flex-col justify-between space-y-4">
+          <div id="rep-profile-card-${esc(r.id)}" class="korpo-entity-card bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-5 text-left">
             <div class="space-y-4">
-              <!-- EN-TÊTE FICHE REPRÉSENTANT -->
-              <div class="flex items-start justify-between gap-2">
+              <!-- 1. EN-TÊTE ÉPURÉ -->
+              <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
                 <div class="flex items-center gap-3 min-w-0">
-                  <div class="w-11 h-11 rounded-2xl ${isAdminRep ? 'bg-slate-900 text-emerald-300' : 'bg-indigo-600 text-white'} font-extrabold text-sm flex items-center justify-center shrink-0 shadow-xs">
+                  <div class="w-11 h-11 rounded-2xl ${isAdminRep ? 'bg-slate-900 text-emerald-300' : 'bg-indigo-600 text-white'} font-extrabold text-sm flex items-center justify-center shrink-0 shadow-2xs">
                     ${esc(r.nom.slice(0, 2).toUpperCase())}
                   </div>
                   <div class="min-w-0">
                     <div class="flex flex-wrap items-center gap-1.5">
                       <h4 class="text-base font-extrabold text-slate-900 truncate">${esc(r.nom)}</h4>
-                      <span class="text-[10.5px] font-extrabold px-2 py-0.5 rounded-full ${isAdminRep ? 'bg-slate-900 text-white' : 'bg-indigo-50 text-indigo-700 border border-indigo-200'}">${isAdminRep ? 'Administrateur' : 'Représentant'}</span>
-                      ${isBonusUnlocked ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">🔥 Bonus +${bonusPctVal}% actif</span>` : ''}
+                      <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-lg ${isAdminRep ? 'bg-slate-900 text-white' : 'bg-indigo-50 text-indigo-700 border border-indigo-200'}">${isAdminRep ? 'Admin' : 'Rep'}</span>
+                      ${isBonusUnlocked ? `<span class="text-[10.5px] font-extrabold px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 border border-emerald-300">🔥 +${bonusPctVal}%</span>` : ''}
                     </div>
                     <div class="text-xs text-slate-500 truncate">${esc(r.courriel)}</div>
                   </div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  <button type="button" onclick="openPayslipModal('${esc(r.id)}')" title="Aperçu du relevé de paie" class="px-2.5 py-1.5 text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl transition cursor-pointer">🧾 Relevé</button>
-                  <button type="button" onclick="openRatesForRep('${esc(r.id)}')" title="Grille des taux de ce membre" class="px-2.5 py-1.5 text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl transition cursor-pointer">⚙️ Taux</button>
-                  ${r.id !== currentProfile.id ? `<button type="button" onclick="deleteRepresentant('${esc(r.id)}')" class="px-2.5 py-1.5 text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl transition cursor-pointer">Retirer</button>` : ''}
+                  <button type="button" onclick="openPayslipModal('${esc(r.id)}')" title="Relevé de paie" class="h-8 px-3 text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-2xs transition cursor-pointer">🧾 Relevé</button>
+                  <button type="button" onclick="openRatesForRep('${esc(r.id)}')" title="Grille des taux" class="h-8 px-3 text-xs font-bold bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 rounded-xl transition cursor-pointer">⚙️ Taux</button>
+                  ${r.id !== currentProfile.id ? `<button type="button" onclick="deleteRepresentant('${esc(r.id)}')" title="Retirer de l'équipe" class="h-8 w-8 text-xs font-bold text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer flex items-center justify-center">✕</button>` : ''}
                 </div>
               </div>
 
-              <!-- 4 INDICATEURS CHIFFRÉS DU REPRÉSENTANT -->
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-50/90 rounded-2xl border border-slate-200/70 p-3 text-xs tabular-nums">
-                <div>
-                  <span class="text-[10px] font-bold text-slate-400 block">Ventes signées</span>
-                  <strong class="text-sm font-extrabold text-slate-900">${fmtMoney0(volumeSigned)}</strong>
-                  <span class="text-[10px] text-slate-500 block">${directSales.length} dossier(s)</span>
+              <!-- 2. 4 INDICATEURS CHIFFRÉS ALIGNÉS -->
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div class="korpo-subpanel bg-slate-50/90 rounded-2xl border border-slate-200/70 p-3 flex flex-col justify-between">
+                  <span class="text-[10.5px] font-bold text-slate-400">Ventes signées</span>
+                  <div class="mt-1">
+                    <strong class="text-sm font-extrabold text-slate-900 tabular-nums">${fmtMoney0(volumeSigned)}</strong>
+                    <span class="text-[10px] text-slate-500 block">${directSales.length} dossier(s)</span>
+                  </div>
                 </div>
-                <div>
-                  <span class="text-[10px] font-bold text-slate-400 block">RDV &amp; % Close</span>
-                  <strong class="text-sm font-extrabold text-slate-900">${closeRate.toFixed(1)} %</strong>
-                  <span class="text-[10px] text-slate-500 block">${sumRdv} réa / ${sumBooke} book.</span>
+                <div class="korpo-subpanel bg-slate-50/90 rounded-2xl border border-slate-200/70 p-3 flex flex-col justify-between">
+                  <span class="text-[10.5px] font-bold text-slate-400">Taux de close</span>
+                  <div class="mt-1">
+                    <strong class="text-sm font-extrabold text-slate-900 tabular-nums">${closeRate.toFixed(1)} %</strong>
+                    <span class="text-[10px] text-slate-500 block">${sumRdv}/${sumBooke} RDV</span>
+                  </div>
                 </div>
-                <div>
-                  <span class="text-[10px] font-bold text-emerald-700 block">Commissions totales</span>
-                  <strong class="text-sm font-extrabold text-emerald-700">${fmtMoney(commEarnedTotal)}</strong>
-                  <span class="text-[10px] text-slate-500 block">Versé : ${fmtMoney0(commPaid)}</span>
+                <div class="korpo-subpanel bg-slate-50/90 rounded-2xl border border-slate-200/70 p-3 flex flex-col justify-between">
+                  <span class="text-[10.5px] font-bold text-emerald-700">Commissions</span>
+                  <div class="mt-1">
+                    <strong class="text-sm font-extrabold text-emerald-700 tabular-nums">${fmtMoney(commEarnedTotal)}</strong>
+                    <span class="text-[10px] text-slate-500 block">Versé ${fmtMoney0(commPaid)}</span>
+                  </div>
                 </div>
-                <div>
-                  <span class="text-[10px] font-bold text-amber-700 block">Solde à verser</span>
-                  <strong class="text-sm font-extrabold ${commUnpaid > 0 ? 'text-amber-700' : 'text-slate-600'}">${fmtMoney(commUnpaid)}</strong>
-                  <span class="text-[10px] text-rose-600 block">${pendingDepositSales.length} dépôt(s) att.</span>
+                <div class="korpo-subpanel bg-slate-50/90 rounded-2xl border border-slate-200/70 p-3 flex flex-col justify-between">
+                  <span class="text-[10.5px] font-bold text-amber-700">Solde à verser</span>
+                  <div class="mt-1">
+                    <strong class="text-sm font-extrabold ${commUnpaid > 0 ? 'text-amber-700' : 'text-slate-600'} tabular-nums">${fmtMoney(commUnpaid)}</strong>
+                    <span class="text-[10px] text-slate-500 block">${pendingDepositSales.length} dépôt(s) att.</span>
+                  </div>
                 </div>
               </div>
 
-              <!-- BARRE DE PROGRESSION TARGET -->
+              <!-- 3. PROGRESSION TARGET & TAUX ACTIFS -->
               ${periodSalesGoal > 0 ? `
-                <div class="space-y-1">
+                <div class="space-y-1.5">
                   <div class="flex items-center justify-between text-[11px] font-bold tabular-nums">
-                    <span class="text-slate-600">Progression target : ${fmtMoney0(volumeSigned)} / ${fmtMoney0(periodSalesGoal)}</span>
+                    <span class="text-slate-600">Target : ${fmtMoney0(volumeSigned)} / ${fmtMoney0(periodSalesGoal)}</span>
                     <span class="${goalPct >= 100 ? 'text-emerald-600' : 'text-indigo-700'} font-extrabold">${goalPct} %</span>
                   </div>
                   <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                    <div class="h-full ${progressColor(goalPct)} rounded-full" style="width: ${Math.min(100, goalPct)}%"></div>
+                    <div class="h-full ${progressColor(goalPct)} rounded-full transition-all duration-500" style="width: ${Math.min(100, goalPct)}%"></div>
                   </div>
                 </div>
               ` : ''}
 
-              <!-- TAUX DE COMMISSION APPLIQUÉS -->
-              <div class="space-y-1">
-                <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400">Grille de commission active</div>
-                <div class="flex flex-wrap gap-1.5">${rateChipsHtml}</div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400 mr-1">Taux :</span>
+                ${rateChipsHtml}
               </div>
 
-              <!-- FORMULAIRE ÉDITABLE : OBJECTIFS, TÉLÉPHONE & SOCIÉTÉ DE FACTURATION -->
-              <div class="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+              <!-- 4. OBJECTIFS MENSUELS ALIGNÉS -->
+              <div class="korpo-subpanel rounded-2xl bg-slate-50/90 border border-slate-200/80 p-3.5 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                 <div>
-                  <label class="block text-[10px] font-bold text-emerald-800 mb-1">Obj. Commission ($/mois)</label>
-                  <input type="number" step="100" min="0" data-field="commGoal" value="${monthlyCommGoal}" class="w-full px-3 py-1.5 text-xs font-extrabold text-emerald-900 bg-emerald-50/50 border border-emerald-200 rounded-xl tabular-nums" />
+                  <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Obj. Comm. ($/mois)</label>
+                  <input type="number" step="100" min="0" data-field="commGoal" value="${monthlyCommGoal}" class="w-full px-3 text-xs font-extrabold text-emerald-800 bg-white border border-slate-200 tabular-nums" />
                 </div>
                 <div>
-                  <label class="block text-[10px] font-bold text-slate-600 mb-1">Obj. Ventes ($/mois)</label>
-                  <input type="number" step="500" min="0" data-field="salesGoal" value="${monthlySalesGoal}" class="w-full px-3 py-1.5 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl tabular-nums" />
+                  <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Obj. Ventes ($/mois)</label>
+                  <input type="number" step="500" min="0" data-field="salesGoal" value="${monthlySalesGoal}" class="w-full px-3 text-xs font-bold bg-white border border-slate-200 tabular-nums" />
                 </div>
                 <div>
-                  <label class="block text-[10px] font-bold text-amber-800 mb-1">Bonus Target (%)</label>
-                  <input type="number" step="0.25" min="0" max="50" data-field="bonusPct" value="${bonusPctVal}" class="w-full px-3 py-1.5 text-xs font-extrabold text-amber-900 bg-amber-50/50 border border-amber-200 rounded-xl tabular-nums" />
-                </div>
-                <div>
-                  <label class="block text-[10px] font-bold text-slate-500 mb-1">Téléphone cellulaire</label>
-                  <input type="tel" data-field="phone" value="${esc(prof.phone || '')}" placeholder="Ex. 514-555-0199" class="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl tabular-nums" />
-                </div>
-                <div class="sm:col-span-2">
-                  <label class="block text-[10px] font-bold text-slate-500 mb-1">Entité / Notes de paie (TPS/TVQ, autonome...)</label>
-                  <input type="text" data-field="notes" value="${esc(prof.notes || '')}" placeholder="Ex. Inc. inscrit aux taxes, virement Interac..." class="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+                  <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Bonus Target (%)</label>
+                  <input type="number" step="0.25" min="0" max="50" data-field="bonusPct" value="${bonusPctVal}" class="w-full px-3 text-xs font-extrabold text-indigo-700 bg-white border border-slate-200 tabular-nums" />
                 </div>
               </div>
+
+              <!-- 5. COORDONNÉES & NOTES DE PAIE (ACCORDÉON COMPACT) -->
+              <details class="korpo-card-accordion korpo-subpanel rounded-2xl bg-slate-50/80 border border-slate-200/80 overflow-hidden">
+                <summary class="px-3.5 py-2.5 flex items-center justify-between text-xs font-bold text-slate-700 hover:text-indigo-700 transition">
+                  <span>📱 Téléphone &amp; notes de paie${prof.phone ? ` (${esc(prof.phone)})` : ''}</span>
+                  <span class="korpo-acc-chevron text-[10px] text-slate-400 transition-transform duration-200">▼</span>
+                </summary>
+                <div class="p-3.5 pt-2 border-t border-slate-200/70 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                  <div>
+                    <label class="block text-[10.5px] font-bold text-slate-500 mb-1">Téléphone cellulaire</label>
+                    <input type="tel" data-field="phone" value="${esc(prof.phone || '')}" placeholder="Ex. 514-555-0199" class="w-full px-3 text-xs bg-white border border-slate-200 tabular-nums" />
+                  </div>
+                  <div>
+                    <label class="block text-[10.5px] font-bold text-slate-500 mb-1">Entité / Notes de paie</label>
+                    <input type="text" data-field="notes" value="${esc(prof.notes || '')}" placeholder="Ex. Inc. inscrit aux taxes..." class="w-full px-3 text-xs bg-white border border-slate-200" />
+                  </div>
+                </div>
+              </details>
             </div>
 
-            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-              <span class="text-[11px] text-slate-400">
-                ${r.id === currentProfile.id ? '✓ Session active' : 'Synchronisé en direct'}
+            <!-- PIED DE CARTE HARMONISÉ -->
+            <div class="pt-3.5 border-t border-slate-100 flex items-center justify-between gap-2">
+              <span class="text-xs text-slate-400">
+                ${r.id === currentProfile.id ? '✓ Session active' : 'Profil synchronisé'}
               </span>
-              <button type="button" onclick="saveRepProfileDetails('${esc(r.id)}')" class="px-4 py-2 text-xs font-extrabold text-white bg-slate-900 hover:bg-indigo-600 rounded-xl shadow-2xs transition cursor-pointer">
+              <button type="button" onclick="saveRepProfileDetails('${esc(r.id)}')" class="h-9 px-4 text-xs font-extrabold text-white bg-slate-900 hover:bg-indigo-600 rounded-xl shadow-2xs transition cursor-pointer">
                 ✓ Enregistrer le profil
               </button>
             </div>
@@ -13912,7 +13972,7 @@ Olivier — Korpo Solutions`;
         utter.lang = 'fr-CA';
         const chosenVoice = getBestFrenchTtsVoice();
         if (chosenVoice) utter.voice = chosenVoice;
-        utter.rate = 1.1;
+        utter.rate = 1.08;
         utter.pitch = 1.0;
 
         const maxWaitMs = Math.min(3500, Math.max(1000, cleanSpeech.length * 65));
@@ -13920,7 +13980,8 @@ Olivier — Korpo Solutions`;
 
         utter.onend = () => {
           clearTimeout(fallbackTimer);
-          setTimeout(done, 320);
+          // Délai de garde 380ms pour éviter que le micro capte l'écho du haut-parleur
+          setTimeout(done, 380);
         };
         utter.onerror = () => {
           clearTimeout(fallbackTimer);
@@ -14053,7 +14114,7 @@ Olivier — Korpo Solutions`;
         btn.classList.add('bg-indigo-600', 'hover:bg-indigo-700');
       }
       if (iconEl) iconEl.textContent = '🎙️';
-      if (lblEl) lblEl.textContent = 'Dicter';
+      if (lblEl) lblEl.textContent = 'Démarrer la dictée';
     }
 
     window.toggleVoiceManualInputBox = () => {
@@ -14112,8 +14173,270 @@ Olivier — Korpo Solutions`;
       startListeningForCurrentStep(true);
     };
 
-    // Parseur intelligent d'une phrase complète (ex. "Toitex Jean Tremblay 14500 OTS dépôt reçu Est 3505")
-    // Utilisé automatiquement si l'utilisateur dicte toute sa vente d'un coup via le micro ou via Siri/Gboard !
+    // =========================================================================
+    // NORMALISATION PHONÉTIQUE FRANÇAIS QUÉBÉCOIS & PARSEUR DE NOMBRES ENRICHI
+    // =========================================================================
+    function normalizePhoneticFr(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .replace(/['’]/g, ' ')
+        .replace(/[^a-z0-9\s-]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function phoneticSkeletonFr(str) {
+      return normalizePhoneticFr(str)
+        .replace(/\s+/g, '')
+        .replace(/ph/g, 'f')
+        .replace(/qu/g, 'k')
+        .replace(/c([eiy])/g, 's$1')
+        .replace(/c/g, 'k')
+        .replace(/g([ei])/g, 'j$1')
+        .replace(/eau|au/g, 'o')
+        .replace(/ai|ei|et|er|ez/g, 'e')
+        .replace(/ou/g, 'u')
+        .replace(/an|en|am|em/g, 'a')
+        .replace(/in|ain|ein|yn/g, 'i')
+        .replace(/on|om/g, 'o')
+        .replace(/h/g, '')
+        .replace(/(.)+/g, '$1');
+    }
+
+    function levenshteinDistance(a, b) {
+      const s = normalizePhoneticFr(a);
+      const t = normalizePhoneticFr(b);
+      if (!s) return t.length;
+      if (!t) return s.length;
+      const dp = Array.from({ length: s.length + 1 }, (_, i) => [i]);
+      for (let j = 1; j <= t.length; j++) dp[0][j] = j;
+      for (let i = 1; i <= s.length; i++) {
+        for (let j = 1; j <= t.length; j++) {
+          const cost = s[i - 1] === t[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+        }
+      }
+      return dp[s.length][t.length];
+    }
+
+    function parseFrenchSpokenNumbers(text) {
+      let s = String(text || '').toLowerCase()
+        .replace(/ | /g, ' ')
+        // Homophones québécois fréquents sur les chiffres dictés
+        .replace(/(?:huile|huite)/g, 'huit')
+        .replace(/(?:sang|sans|sent|sens)(?=\s*(?:dollars?|piastres?|mille|\d))/g, 'cent')
+        .replace(/(?:dis|dit|dix)/g, 'dix')
+        .replace(/(?:vin|vins|vain|vint)(?=\s*(?:mille|dollars?|piastres?|et|un|deux|trois|quatre|cinq|six|sept|huit|neuf|\d))/g, 'vingt')
+        .replace(/(?:francs?|euros?|dollars?|piastres?|pellets?|cad|\$)/gi, ' ')
+        // Décimales dictées explicitement (« virgule 50 », « point 75 », « et 50 sous », « et demi »)
+        .replace(/(?:et\s+)?(\d{1,2})\s*(?:sous|cents?)/gi, '.$1')
+        .replace(/\s*(?:virgule|point)\s*(\d{1,2})/gi, '.$1');
+
+      // Regrouper les milliers avec espaces/virgules/points entre chiffres :
+      // ex. "14 500" -> "14500", "12,500" -> "12500", "14.500" -> "14500"
+      s = s.replace(/(\d{1,3})(?:[\s,.](\d{3}))+/g, (m) => m.replace(/[\s,.]+/g, ''));
+
+      // Formes mixtes chiffres + mots en français québécois :
+      // ex. "14 mille 500" -> "14500", "14 mille 5" -> "14500", "14 mille et demi" -> "14500", "14k" -> "14000"
+      s = s
+        .replace(/(\d+(?:\.\d+)?)\s*mille\s*et\s*demi/gi, (_, m) => String(Math.round(parseFloat(m) * 1000 + 500)))
+        .replace(/(\d+)\s*mille\s*(\d{1,3})/gi, (_, m, rest) => {
+          const rNum = parseInt(rest, 10);
+          const add = rest.length === 1 ? rNum * 100 : rNum;
+          return String(parseInt(m, 10) * 1000 + add);
+        })
+        .replace(/(\d+(?:\.\d+)?)\s*mille/gi, (_, m) => String(Math.round(parseFloat(m) * 1000)))
+        .replace(/(\d+(?:\.\d+)?)\s*k/gi, (_, k) => String(Math.round(parseFloat(k) * 1000)))
+        .replace(/(\d+)\s*cents?/gi, (_, c) => String(parseInt(c, 10) * 100));
+
+      // Conversion complète des nombres écrits en toutes lettres (supporte septante/octante/nonante + formes composées)
+      const units = {
+        'zero': 0, 'zéro': 0, 'un': 1, 'une': 1, 'deux': 2, 'trois': 3, 'quatre': 4,
+        'cinq': 5, 'six': 6, 'sept': 7, 'huit': 8, 'neuf': 9, 'dix': 10,
+        'onze': 11, 'douze': 12, 'treize': 13, 'quatorze': 14, 'quinze': 15,
+        'seize': 16, 'dix-sept': 17, 'dix sept': 17, 'dix-huit': 18, 'dix huit': 18,
+        'dix-neuf': 19, 'dix neuf': 19, 'vingt': 20, 'vingts': 20, 'trente': 30, 'quarante': 40,
+        'cinquante': 50, 'soixante': 60, 'septante': 70, 'soixante-dix': 70, 'soixante dix': 70,
+        'octante': 80, 'huitante': 80, 'quatre-vingt': 80, 'quatre-vingts': 80, 'quatre vingt': 80,
+        'nonante': 90, 'quatre-vingt-dix': 90, 'quatre vingt dix': 90
+      };
+
+      const wordGroupRegex = /((?:(?:zero|zéro|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingts?|trente|quarante|cinquante|soixante|septante|octante|huitante|nonante|quatre-vingts?|quatre\s+vingts?|cents?|mille|et|demi|\d+)[\s-]*)+)/gi;
+      s = s.replace(wordGroupRegex, (match) => {
+        const clean = match.trim();
+        if (!/(mille|cent|vingt|trente|quarante|cinquante|soixante|septante|octante|nonante|quatorze|quinze|douze|treize|seize|onze|dix|deux|trois|quatre|cinq|six|sept|huit|neuf)/i.test(clean)) {
+          return match;
+        }
+        const tokens = clean.split(/[\s-]+/).filter(Boolean);
+        let total = 0;
+        let current = 0;
+        let matchedAny = false;
+        for (const tok of tokens) {
+          if (tok === 'et') continue;
+          if (tok === 'demi') {
+            total += 500;
+            matchedAny = true;
+          } else if (/^\d+$/.test(tok)) {
+            current += parseInt(tok, 10);
+            matchedAny = true;
+          } else if (tok === 'cent' || tok === 'cents') {
+            current = (current === 0 ? 1 : current) * 100;
+            matchedAny = true;
+          } else if (tok === 'mille') {
+            total += (current === 0 ? 1 : current) * 1000;
+            current = 0;
+            matchedAny = true;
+          } else if (units[tok] !== undefined) {
+            current += units[tok];
+            matchedAny = true;
+          }
+        }
+        return matchedAny ? ` ${total + current} ` : match;
+      });
+
+      // Raccourci québécois après conversion : "14 5" -> 14500, "14 500" -> 14500
+      s = s
+        .replace(/(\d{1,3})\s+(\d{3})/g, '$1$2')
+        .replace(/(\d{1,2})\s+([1-9])/g, (_, thousands, hundredsDigit) => String(parseInt(thousands, 10) * 1000 + parseInt(hundredsDigit, 10) * 100));
+
+      return s;
+    }
+
+    function flashVoiceFilledField(el) {
+      if (!el) return;
+      el.classList.add('ring-2', 'ring-emerald-500', 'bg-emerald-50/40');
+      setTimeout(() => el.classList.remove('ring-2', 'ring-emerald-500', 'bg-emerald-50/40'), 1400);
+    }
+
+    function formatTitleCaseName(raw) {
+      return String(raw || '')
+        .trim()
+        .split(/\s+/)
+        .map(part => part.split('-').map(sub => sub ? (sub[0].toUpperCase() + sub.slice(1).toLowerCase()) : '').join('-'))
+        .join(' ');
+    }
+
+    function matchExistingClientFuzzy(spokenClient, entId) {
+      const clean = String(spokenClient || '').trim();
+      if (!clean) return '';
+      const normClean = normalizePhoneticFr(clean);
+      const skelClean = phoneticSkeletonFr(clean);
+      const pool = (state.clients || []).filter(c => !entId || String(c.entreprise_id) === String(entId));
+      const allPool = pool.length ? pool : (state.clients || []);
+
+      // 1. Correspondance exacte normalisée
+      const exact = allPool.find(c => normalizePhoneticFr(c.nom) === normClean);
+      if (exact) return exact.nom;
+
+      // 2. Correspondance phonétique (ex. "Tremblé" -> "Tremblay", "Côté" -> "Coté", "Gauthier" -> "Gautier")
+      if (skelClean.length >= 4) {
+        const phoneticMatch = allPool.find(c => phoneticSkeletonFr(c.nom) === skelClean);
+        if (phoneticMatch) return phoneticMatch.nom;
+      }
+
+      // 3. Correspondance floue par distance de Levenshtein (tolère 1 à 3 lettres selon la longueur)
+      let bestMatch = null;
+      let bestDist = Infinity;
+      for (const c of allPool) {
+        const cn = normalizePhoneticFr(c.nom);
+        if (cn.length < 4) continue;
+        if (cn.includes(normClean) || normClean.includes(cn)) return c.nom;
+        const maxAllowed = cn.length >= 10 ? 3 : 2;
+        const d = levenshteinDistance(cn, normClean);
+        if (d <= maxAllowed && d < bestDist) {
+          bestDist = d;
+          bestMatch = c.nom;
+        }
+      }
+      if (bestMatch) return bestMatch;
+
+      return formatTitleCaseName(clean);
+    }
+
+    function matchEntrepriseFromAlternatives(alternativesList) {
+      const entSel = document.getElementById('vente-entreprise');
+      if (!entSel) return null;
+
+      // Dictionnaire complet des variantes phonétiques québécoises pour chaque partenaire Korpo
+      const entAliases = [
+        {
+          keys: [
+            'toitex', 'toit ex', 'toit x', 'toit tex', 'toit tech', 'toitech', 'toiture', 'toi tex',
+            'toit text', 'toit texte', 'toit', 'tex', 'twa tex', 'toithec', 'toitecs', 'toiteque', 'toitec'
+          ],
+          match: 'toitex'
+        },
+        {
+          keys: [
+            'maclim', 'ma clim', 'ma clime', 'mac lim', 'maclime', 'clim', 'clime', 'climatisation',
+            'macleen', 'mcclim', 'ma clean', 'ma crime', 'ma clem', 'maclin', 'ma clin', 'maxime'
+          ],
+          match: 'maclim'
+        },
+        {
+          keys: [
+            'monspray', 'mon spray', 'mon spre', 'mons pre', 'spray', 'mon pre', 'mon pret',
+            'mon sprey', 'mon esprit', 'mon sprait', 'mon sprais', 'mon sprey', 'mont spray', 'mon sprit'
+          ],
+          match: 'monspray'
+        },
+        {
+          keys: [
+            'verrevdm', 'verre vdm', 'vers vdm', 'vdm', 'v d m', 'cloture', 'verre', 'vers',
+            'bden', 'bdm', 'vtm', 'vbm', 'verre v d m', 'vert vdm', 'ver vdm', 'vdm verre', 'pdm', 'fdm'
+          ],
+          match: 'verrevdm'
+        },
+        {
+          keys: [
+            'diamant pro', 'groupe diamant', 'diamant', 'diamants', 'pro', 'groupe diamant pro',
+            'diamant pros', 'diamand', 'diament'
+          ],
+          match: 'diamant'
+        },
+        {
+          keys: ['ornithorynque', 'ornitho', 'ornito'],
+          match: 'ornithorynque'
+        }
+      ];
+
+      for (const alt of alternativesList) {
+        const normNoAcc = normalizePhoneticFr(alt);
+        if (!normNoAcc) continue;
+        for (const item of entAliases) {
+          if (item.keys.some(k => normNoAcc.includes(k))) {
+            for (const opt of entSel.options) {
+              const optNorm = normalizePhoneticFr(opt.textContent);
+              if (optNorm.includes(item.match)) return opt;
+            }
+          }
+        }
+      }
+
+      // Recherche phonétique / Levenshtein sur toutes les options actives de la liste déroulante
+      for (const alt of alternativesList) {
+        const altNorm = normalizePhoneticFr(alt);
+        const altSkel = phoneticSkeletonFr(alt);
+        const words = altNorm.split(' ').filter(w => w.length >= 3);
+        for (const opt of entSel.options) {
+          const optNorm = normalizePhoneticFr(opt.textContent);
+          const optSkel = phoneticSkeletonFr(opt.textContent);
+          if (!optNorm) continue;
+          if (optNorm.includes(altNorm) || altNorm.includes(optNorm)) return opt;
+          if (optSkel && altSkel && (optSkel.includes(altSkel) || altSkel.includes(optSkel))) return opt;
+          for (const w of words) {
+            if (levenshteinDistance(w, optNorm) <= 2) return opt;
+          }
+        }
+      }
+
+      return null;
+    }
+
+    // Parseur intelligent d'une phrase complète (ex. "Toitex Jean Tremblay 14500 OTS dépôt reçu janvier contrat Est 3505")
+    // Permet de dicter TOUTE la vente d'un seul trait, peu importe l'étape active !
     function parseFullSentenceSaleIntoForm(rawPhrase) {
       const original = String(rawPhrase || '').trim();
       if (!original) return { count: 0, summary: [] };
@@ -14125,33 +14448,37 @@ Olivier — Korpo Solutions`;
       const entSel = document.getElementById('vente-entreprise');
       if (matchedEnt && entSel) {
         entSel.value = matchedEnt.value;
+        applyCompanyDepositRule();
         flashVoiceFilledField(entSel);
         filledSummary.push(matchedEnt.textContent.trim());
       }
 
-      // 2. Montant
-      const numText = parseFrenchSpokenNumbers(original);
+      // 2. Montant (exclure les années 2025..2030 et numéros de contrat précédés de "est"/"contrat")
+      const withoutContractAndYears = original
+        .replace(/(?:est|contrat)\s*[-#:]?\s*[a-z0-9-]{2,15}/gi, ' ')
+        .replace(/20(?:2[4-9]|3\d)/g, ' ');
+      const numText = parseFrenchSpokenNumbers(withoutContractAndYears);
       const nums = Array.from(numText.matchAll(/(\d+(?:[.,]\d{1,2})?)/g))
         .map(m => parseAmount(m[1]))
         .filter(n => !isNaN(n) && n >= 50);
       if (nums.length) {
-        const amt = Math.max(...nums);
+        const amount = Math.max(...nums);
         const valEl = document.getElementById('vente-valeur');
         if (valEl) {
-          valEl.value = amt.toFixed(2).replace(/\.00$/, '');
+          valEl.value = amount.toFixed(2).replace(/\.00$/, '');
           flashVoiceFilledField(valEl);
-          filledSummary.push(fmtMoney(amt));
+          filledSummary.push(fmtMoney(amount));
         }
       }
 
       // 3. Type OTS / Suivi
       const kpiSel = document.getElementById('vente-type-kpi');
       if (kpiSel) {
-        if (/\b(?:suivi|suivis|relance)\b/i.test(norm)) {
+        if (/(?:suivi|suivis|relance)/i.test(norm)) {
           kpiSel.value = 'SUIVI';
           flashVoiceFilledField(kpiSel);
           filledSummary.push('Suivi');
-        } else if (/\b(?:ots|o t s|au ts|hotesse|sur place)\b/i.test(norm)) {
+        } else if (/(?:ots|o t s|au ts|hotesse|sur place|one time)/i.test(norm)) {
           kpiSel.value = 'OTS';
           flashVoiceFilledField(kpiSel);
           filledSummary.push('OTS');
@@ -14161,23 +14488,49 @@ Olivier — Korpo Solutions`;
       // 4. Statut dépôt
       const depotSel = document.getElementById('vente-statut-depot');
       if (depotSel && !depotSel.disabled) {
-        if (/\b(?:sans depot|aucun depot|pas de depot|depot non requis|aucun requis)\b/i.test(norm)) {
-          depotSel.value = 'a_confirmer'; // cette entreprise exige un dépôt
-          flashVoiceFilledField(depotSel);
-          filledSummary.push('À confirmer');
-        } else if (/\b(?:depot recu|recu|paye|virement|interac)\b/i.test(norm) && !/\b(?:pas recu|a confirmer)\b/i.test(norm)) {
+        if (/(?:depot recu|recu|recue|paye|virement|interac|cheque|acompte)/i.test(norm) && !/(?:pas recu|a confirmer|non recu)/i.test(norm)) {
           depotSel.value = 'depot_recu';
           flashVoiceFilledField(depotSel);
           filledSummary.push('Dépôt reçu');
-        } else if (/\b(?:a confirmer|confirmer)\b/i.test(norm)) {
+        } else if (/(?:a confirmer|confirmer|attente|pas recu)/i.test(norm)) {
           depotSel.value = 'a_confirmer';
           flashVoiceFilledField(depotSel);
           filledSummary.push('À confirmer');
         }
       }
 
-      // 5. Numéro de contrat (ex. Est3505 / Est 3505 / contrat 1234)
-      const contractMatch = original.match(/\b(?:est|contrat)\s*[-#:]?\s*([a-z0-9-]{2,15})\b/i);
+      // 5. Mois de paiement de la commission (si un mois est mentionné dans la phrase)
+      const monthTokens = [
+        { num: 1, keys: ['janvier', 'janv'] },
+        { num: 2, keys: ['fevrier', 'fevr'] },
+        { num: 3, keys: ['mars'] },
+        { num: 4, keys: ['avril', 'avr'] },
+        { num: 5, keys: ['mai'] },
+        { num: 6, keys: ['juin'] },
+        { num: 7, keys: ['juillet', 'juill'] },
+        { num: 8, keys: ['aout'] },
+        { num: 9, keys: ['septembre', 'sept'] },
+        { num: 10, keys: ['octobre', 'oct'] },
+        { num: 11, keys: ['novembre', 'nov'] },
+        { num: 12, keys: ['decembre', 'dec'] }
+      ];
+      const foundMonth = monthTokens.find(mt => mt.keys.some(k => new RegExp(`\b${k}\b`, 'i').test(norm)));
+      if (foundMonth) {
+        const moisEl = document.getElementById('vente-mois-comm');
+        const [curY, curM] = currentMonthStr.split('-').map(Number);
+        const yearMatch = norm.match(/(20\d{2})/);
+        let targetYear = yearMatch ? parseInt(yearMatch[1], 10) : curY;
+        if (!yearMatch && foundMonth.num < curM) targetYear = curY + 1;
+        const resolvedYm = `${targetYear}-${String(foundMonth.num).padStart(2, '0')}`;
+        if (moisEl) {
+          moisEl.value = resolvedYm;
+          flashVoiceFilledField(moisEl);
+          filledSummary.push(formatYearMonthLabelFr(resolvedYm));
+        }
+      }
+
+      // 6. Numéro de contrat (ex. Est3505 / Est 3505 / contrat 1234)
+      const contractMatch = original.match(/(?:est|contrat)\s*[-#:]?\s*([a-z0-9-]{2,15})/i);
       if (contractMatch) {
         const noteEl = document.getElementById('vente-note');
         const cCode = contractMatch[0].replace(/^est\s+/i, 'Est').replace(/^contrat\s*[:#-]?\s*/i, '');
@@ -14188,10 +14541,10 @@ Olivier — Korpo Solutions`;
         }
       }
 
-      // 6. Client : isoler les mots restants qui ne sont ni la compagnie, ni un nombre, ni un mot-clé
+      // 7. Client : isoler les mots restants qui ne sont ni la compagnie, ni un nombre, ni un mot-clé
       let clientCandidate = original
-        .replace(/\b(?:toitex|toit\s*ex|maclim|ma\s*clim|monspray|mon\s*spray|verrevdm|verre\s*vdm|vdm|groupe\s*diamant\s*pro|diamant\s*pro|ornithorynque)\b/gi, ' ')
-        .replace(/\b(?:vente|vendu|pour|client|cliente|chez|montant|avant\s*taxes|dollars?|piastres?|cad|ots|o\.t\.s|suivi|depot|dépôt|recu|reçu|a\s*confirmer|à\s*confirmer|contrat|est\s*\d+)\b/gi, ' ')
+        .replace(/(?:toitex|toit\s*ex|maclim|ma\s*clim|monspray|mon\s*spray|verrevdm|verre\s*vdm|vdm|groupe\s*diamant\s*pro|diamant\s*pro|ornithorynque)/gi, ' ')
+        .replace(/(?:vente|vendu|pour|client|cliente|chez|montant|avant\s*taxes|dollars?|piastres?|cad|ots|o\.t\.s|suivi|depot|dépôt|recu|reçu|a\s*confirmer|à\s*confirmer|contrat|est\s*\d+|janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|septembre|octobre|novembre|décembre|decembre|mille|cents?|vingt|trente|quarante|cinquante|soixante|quatre-vingt|quatorze|quinze|douze|treize|seize|onze|dix)/gi, ' ')
         .replace(/[\d$.,]+/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
@@ -14216,7 +14569,6 @@ Olivier — Korpo Solutions`;
       const val = (inEl?.value || '').trim();
       if (!val) return toast('Dictez ou écrivez une vente dans le champ.', 'error');
 
-      // Si l'utilisateur a dicté plusieurs informations d'un coup via Siri / clavier Google (ex. "Toitex Jean Tremblay 12500 OTS"), tout remplir d'un coup !
       const wordsCount = val.split(/\s+/).length;
       if (wordsCount >= 3) {
         const multi = parseFullSentenceSaleIntoForm(val);
@@ -14231,7 +14583,6 @@ Olivier — Korpo Solutions`;
         }
       }
 
-      // Sinon appliquer à l'étape en cours
       const res = applySingleStepVoiceAnswer(currentVoiceStepIdx, [val]);
       if (res.ok) {
         inEl.value = '';
@@ -14249,184 +14600,6 @@ Olivier — Korpo Solutions`;
       }
     };
 
-    function normalizePhoneticFr(str) {
-      return String(str || '')
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[̀-ͯ]/g, '')
-        .replace(/[^a-z0-9\s-]/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-    }
-
-    function levenshteinDistance(a, b) {
-      const s = normalizePhoneticFr(a);
-      const t = normalizePhoneticFr(b);
-      if (!s) return t.length;
-      if (!t) return s.length;
-      const dp = Array.from({ length: s.length + 1 }, (_, i) => [i]);
-      for (let j = 1; j <= t.length; j++) dp[0][j] = j;
-      for (let i = 1; i <= s.length; i++) {
-        for (let j = 1; j <= t.length; j++) {
-          const cost = s[i - 1] === t[j - 1] ? 0 : 1;
-          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
-        }
-      }
-      return dp[s.length][t.length];
-    }
-
-    function parseFrenchSpokenNumbers(text) {
-      let s = String(text || '').toLowerCase()
-        .replace(/\u00a0|\u202f/g, ' ')
-        // 1. Retirer le symbole $ / dollars / piastres pour éviter toute interférence
-        .replace(/dollars?|piastres?|cad|\$/gi, ' ')
-        // 2. Décimales dictées explicitement (« virgule 50 », « point 75 », « et 50 sous »)
-        .replace(/\b(?:et\s+)?(\d{1,2})\s*(?:sous|cents?)\b/gi, '.$1')
-        .replace(/\s*(?:virgule|point)\s*(\d{1,2})\b/gi, '.$1');
-
-      // 3. Regrouper les milliers avec espaces/virgules entre chiffres :
-      //    ex. "14 500" -> "14500", "12,500" -> "12500", "1 250 000" -> "1250000"
-      s = s.replace(/\b(\d{1,3})(?:[\s,](\d{3}))+\b/g, (m) => m.replace(/[\s,]+/g, ''));
-
-      // 4. Formes mixtes chiffres + mots en français québécois :
-      //    ex. "14 mille 500" -> "14500", "14 mille 5" -> "14500", "14 mille et demi" -> "14500", "14k" -> "14000"
-      s = s
-        .replace(/(\d+(?:\.\d+)?)\s*mille\s*et\s*demi\b/gi, (_, m) => String(Math.round(parseFloat(m) * 1000 + 500)))
-        .replace(/(\d+)\s*mille\s*(\d{1,3})\b/gi, (_, m, rest) => {
-          const rNum = parseInt(rest, 10);
-          // Au Québec, "14 mille 5" = 14 500 ; "14 mille 50" = 14 050 ; "14 mille 500" = 14 500
-          const add = rest.length === 1 ? rNum * 100 : rNum;
-          return String(parseInt(m, 10) * 1000 + add);
-        })
-        .replace(/(\d+(?:\.\d+)?)\s*mille\b/gi, (_, m) => String(Math.round(parseFloat(m) * 1000)))
-        .replace(/(\d+(?:\.\d+)?)\s*k\b/gi, (_, k) => String(Math.round(parseFloat(k) * 1000)))
-        .replace(/(\d+)\s*cents?\b/gi, (_, c) => String(parseInt(c, 10) * 100));
-
-      // 5. Conversion complète des nombres écrits en toutes lettres (ex. "quatorze mille cinq cents", "neuf mille huit cent cinquante")
-      const units = {
-        'zero': 0, 'zéro': 0, 'un': 1, 'une': 1, 'deux': 2, 'trois': 3, 'quatre': 4,
-        'cinq': 5, 'six': 6, 'sept': 7, 'huit': 8, 'neuf': 9, 'dix': 10,
-        'onze': 11, 'douze': 12, 'treize': 13, 'quatorze': 14, 'quinze': 15,
-        'seize': 16, 'dix-sept': 17, 'dix sept': 17, 'dix-huit': 18, 'dix huit': 18,
-        'dix-neuf': 19, 'dix neuf': 19, 'vingt': 20, 'vingts': 20, 'trente': 30, 'quarante': 40,
-        'cinquante': 50, 'soixante': 60, 'soixante-dix': 70, 'soixante dix': 70,
-        'quatre-vingt': 80, 'quatre-vingts': 80, 'quatre vingt': 80,
-        'quatre-vingt-dix': 90, 'quatre vingt dix': 90
-      };
-
-      const wordGroupRegex = /\b((?:(?:zero|zéro|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingts?|trente|quarante|cinquante|soixante|quatre-vingts?|quatre\s+vingts?|cents?|mille|et|\d+)[\s-]*)+)\b/gi;
-      s = s.replace(wordGroupRegex, (match) => {
-        const clean = match.trim();
-        if (!/(mille|cent|vingt|trente|quarante|cinquante|soixante|quatorze|quinze|douze|treize|seize|onze|dix|deux|trois|quatre|cinq|six|sept|huit|neuf)/i.test(clean)) {
-          return match;
-        }
-        const tokens = clean.split(/[\s-]+/).filter(Boolean);
-        let total = 0;
-        let current = 0;
-        let matchedAny = false;
-        for (const tok of tokens) {
-          if (tok === 'et') continue;
-          if (/^\d+$/.test(tok)) {
-            current += parseInt(tok, 10);
-            matchedAny = true;
-          } else if (tok === 'cent' || tok === 'cents') {
-            current = (current === 0 ? 1 : current) * 100;
-            matchedAny = true;
-          } else if (tok === 'mille') {
-            total += (current === 0 ? 1 : current) * 1000;
-            current = 0;
-            matchedAny = true;
-          } else if (units[tok] !== undefined) {
-            current += units[tok];
-            matchedAny = true;
-          }
-        }
-        return matchedAny ? ` ${total + current} ` : match;
-      });
-
-      // 6. Si le micro a transcrit deux morceaux côte à côte pour un montant en milliers
-      //    ex. "14 500" après conversion de "quatorze 500" -> "14500", ou "8 950" -> "8950"
-      s = s.replace(/\b(\d{1,3})\s+(\d{3})\b/g, '$1$2');
-
-      return s;
-    }
-
-    function flashVoiceFilledField(el) {
-      if (!el) return;
-      el.classList.add('ring-2', 'ring-emerald-500', 'bg-emerald-50/40');
-      setTimeout(() => el.classList.remove('ring-2', 'ring-emerald-500', 'bg-emerald-50/40'), 1400);
-    }
-
-    function formatTitleCaseName(raw) {
-      return String(raw || '')
-        .trim()
-        .split(/\s+/)
-        .map(part => part.split('-').map(sub => sub ? (sub[0].toUpperCase() + sub.slice(1).toLowerCase()) : '').join('-'))
-        .join(' ');
-    }
-
-    function matchExistingClientFuzzy(spokenClient, entId) {
-      const clean = String(spokenClient || '').trim();
-      if (!clean) return '';
-      const normClean = normalizePhoneticFr(clean);
-      const pool = (state.clients || []).filter(c => !entId || String(c.entreprise_id) === String(entId));
-      const allPool = pool.length ? pool : (state.clients || []);
-
-      const exact = allPool.find(c => normalizePhoneticFr(c.nom) === normClean);
-      if (exact) return exact.nom;
-
-      const fuzzy = allPool.find(c => {
-        const cn = normalizePhoneticFr(c.nom);
-        if (cn.length < 4) return false;
-        if (cn.includes(normClean) || normClean.includes(cn)) return true;
-        return levenshteinDistance(cn, normClean) <= 2;
-      });
-      if (fuzzy) return fuzzy.nom;
-
-      return formatTitleCaseName(clean);
-    }
-
-    function matchEntrepriseFromAlternatives(alternativesList) {
-      const entSel = document.getElementById('vente-entreprise');
-      if (!entSel) return null;
-
-      const entAliases = [
-        { keys: ['toitex', 'toit ex', 'toit x', 'toit tex', 'toit tech', 'toitech', 'toiture', 'toi tex', 'toit text', 'toit texte', 'toit', 'tex'], match: 'toitex' },
-        { keys: ['maclim', 'ma clim', 'ma clime', 'mac lim', 'maclime', 'clim', 'clime', 'climatisation', 'macleen', 'mcclim', 'ma clean'], match: 'maclim' },
-        { keys: ['monspray', 'mon spray', 'mon spre', 'mons pre', 'spray', 'mon pre', 'mon pret', 'mon sprey', 'mon esprit'], match: 'monspray' },
-        { keys: ['verrevdm', 'verre vdm', 'vers vdm', 'vdm', 'v d m', 'cloture', 'verre', 'vers', 'bden', 'bdm', 'vtm', 'vbm'], match: 'verrevdm' },
-        { keys: ['diamant pro', 'groupe diamant', 'diamant', 'diamants', 'pro'], match: 'diamant' },
-        { keys: ['ornithorynque', 'ornitho'], match: 'ornithorynque' }
-      ];
-
-      for (const alt of alternativesList) {
-        const normNoAcc = normalizePhoneticFr(alt);
-        if (!normNoAcc) continue;
-        for (const item of entAliases) {
-          if (item.keys.some(k => normNoAcc.includes(k))) {
-            for (const opt of entSel.options) {
-              const optNorm = normalizePhoneticFr(opt.textContent);
-              if (optNorm.includes(item.match)) return opt;
-            }
-          }
-        }
-      }
-
-      for (const alt of alternativesList) {
-        const words = normalizePhoneticFr(alt).split(' ').filter(w => w.length >= 3);
-        for (const opt of entSel.options) {
-          const optNorm = normalizePhoneticFr(opt.textContent);
-          if (!optNorm) continue;
-          if (optNorm.includes(normalizePhoneticFr(alt)) || normalizePhoneticFr(alt).includes(optNorm)) return opt;
-          for (const w of words) {
-            if (levenshteinDistance(w, optNorm) <= 2) return opt;
-          }
-        }
-      }
-
-      return null;
-    }
-
     function applySingleStepVoiceAnswer(stepIdx, rawAlternatives) {
       const alts = Array.isArray(rawAlternatives)
         ? rawAlternatives.map(x => String(x || '').trim()).filter(Boolean)
@@ -14435,7 +14608,6 @@ Olivier — Korpo Solutions`;
       if (!step || !alts.length) return { ok: false, spokenAck: '' };
 
       const primaryOriginal = alts[0];
-      const primaryNorm = normalizePhoneticFr(primaryOriginal);
       const summaryEl = document.getElementById('voice-sale-summary');
 
       if (alts.some(a => /^(?:passer|passe|suivant|prochain|skip)$/i.test(normalizePhoneticFr(a)))) {
@@ -14448,6 +14620,7 @@ Olivier — Korpo Solutions`;
         const matchedOpt = matchEntrepriseFromAlternatives(alts);
         if (entSel && matchedOpt) {
           entSel.value = matchedOpt.value;
+          applyCompanyDepositRule();
           flashVoiceFilledField(entSel);
           if (typeof updateDrawerCommissionPreview === 'function') updateDrawerCommissionPreview();
           const label = matchedOpt.textContent.trim();
@@ -14459,7 +14632,7 @@ Olivier — Korpo Solutions`;
 
       if (step.key === 'client') {
         const cleanedClient = primaryOriginal
-          .replace(/^(?:le\s+client\s+est|client|cliente|nom\s+du\s+client|c'est|pour|chez|monsieur|madame|m\.|mme)\s+/i, '')
+          .replace(/^(?:le\s+client\s+est|client|cliente|nom\s+du\s+client|c'est|c\s+est|pour|chez|monsieur|madame|m\.|mme)\s+/i, '')
           .replace(/[.,!?]+$/g, '')
           .trim();
         if (cleanedClient.length < 2) return { ok: false, spokenAck: '' };
@@ -14478,13 +14651,11 @@ Olivier — Korpo Solutions`;
       if (step.key === 'montant') {
         for (const alt of alts) {
           const normalized = parseFrenchSpokenNumbers(alt);
-          // Capturer aussi les formats avec espaces insécables ou virgules de milliers avant normalisation
           const rawMatches = Array.from(normalized.matchAll(/(\d+(?:\.\d{1,2})?)/g))
             .map(m => parseFloat(m[1]))
             .filter(n => !isNaN(n) && n > 0);
 
           if (rawMatches.length) {
-            // Si deux nombres consécutifs forment un millier + centaines ex: [14, 500] -> 14500
             let amount = 0;
             if (rawMatches.length === 2 && rawMatches[0] >= 1 && rawMatches[0] <= 999 && rawMatches[1] >= 100 && rawMatches[1] <= 999) {
               amount = rawMatches[0] * 1000 + rawMatches[1];
@@ -14513,7 +14684,7 @@ Olivier — Korpo Solutions`;
         for (const alt of alts) {
           const n = normalizePhoneticFr(alt);
           const compact = n.replace(/\s+/g, '');
-          if (n.includes('suivi') || n.includes('relance') || n.includes('suivre') || compact.includes('suivi')) {
+          if (n.includes('suivi') || n.includes('relance') || n.includes('suivre') || compact.includes('suivi') || compact.includes('suivie')) {
             kpiSel.value = 'SUIVI';
             flashVoiceFilledField(kpiSel);
             if (summaryEl) summaryEl.textContent = '✓ Type : Suivi';
@@ -14524,12 +14695,15 @@ Olivier — Korpo Solutions`;
             compact.includes('auts') ||
             compact.includes('hautes') ||
             compact.includes('hotesse') ||
+            compact.includes('hotes') ||
+            compact.includes('otes') ||
+            compact.includes('autes') ||
             n.includes('o t s') ||
             n.includes('au ts') ||
             n.includes('aux ts') ||
             n.includes('sur place') ||
             n.includes('one time') ||
-            /\b(?:ots|ts|auto)\b/i.test(n)
+            /(?:ots|ts|auto|eau|haut|os)/i.test(n)
           ) {
             kpiSel.value = 'OTS';
             flashVoiceFilledField(kpiSel);
@@ -14551,20 +14725,20 @@ Olivier — Korpo Solutions`;
         }
         for (const alt of alts) {
           const n = normalizePhoneticFr(alt);
-          if (/\b(?:aucun depot|sans depot|pas de depot|depot non requis|non requis|pas requis|aucun requis)\b/i.test(n)) {
-            depotSel.value = 'a_confirmer'; // cette entreprise exige un dépôt
+          if (/(?:aucun depot|sans depot|pas de depot|depot non requis|non requis|pas requis|aucun requis)/i.test(n)) {
+            depotSel.value = 'a_confirmer';
             applyCompanyDepositRule();
             flashVoiceFilledField(depotSel);
             if (summaryEl) summaryEl.textContent = '✓ Dépôt : À confirmer (cette entreprise exige un dépôt)';
             return { ok: true, spokenAck: 'Cette entreprise exige un dépôt, noté à confirmer' };
           }
-          if (/\b(?:confirmer|non|pas|aucun|attente|venir|pas recu)\b/i.test(n)) {
+          if (/(?:confirmer|non|pas|aucun|attente|venir|pas recu|non recu)/i.test(n)) {
             depotSel.value = 'a_confirmer';
             flashVoiceFilledField(depotSel);
             if (summaryEl) summaryEl.textContent = '✓ Dépôt : À confirmer';
             return { ok: true, spokenAck: 'À confirmer' };
           }
-          if (/\b(?:recu|recue|fait|paye|oui|virement|interac|cheque|acompte|depot recu|ok)\b/i.test(n)) {
+          if (/(?:recu|recue|ressu|fait|paye|oui|virement|interac|cheque|acompte|depot recu|ok)/i.test(n)) {
             depotSel.value = 'depot_recu';
             flashVoiceFilledField(depotSel);
             if (summaryEl) summaryEl.textContent = '✓ Dépôt : Dépôt reçu';
@@ -14602,17 +14776,16 @@ Olivier — Korpo Solutions`;
 
           if (/^\d{4}-(?:0[1-9]|1[0-2])$/.test(rawTrim)) {
             resolvedYm = rawTrim;
-          } else if (/\b(?:ce mois|mois ci|courant|actuel|maintenant|meme mois)\b/i.test(n)) {
+          } else if (/(?:ce mois|mois ci|courant|actuel|maintenant|meme mois|oui|ok)/i.test(n)) {
             resolvedYm = baseYm;
-          } else if (/\b(?:mois prochain|prochain mois|suivant)\b/i.test(n)) {
+          } else if (/(?:mois prochain|prochain mois|suivant)/i.test(n)) {
             const dNext = new Date(curY, curM, 1);
             resolvedYm = `${dNext.getFullYear()}-${String(dNext.getMonth() + 1).padStart(2, '0')}`;
           } else {
-            const foundMonth = monthTokens.find(mt => mt.keys.some(k => new RegExp(`\\b${k}\\b`, 'i').test(n)));
+            const foundMonth = monthTokens.find(mt => mt.keys.some(k => new RegExp(`\b${k}\b`, 'i').test(n)));
             if (foundMonth) {
-              const yearMatch = n.match(/\b(20\d{2})\b/);
+              const yearMatch = n.match(/(20\d{2})/);
               let targetYear = yearMatch ? parseInt(yearMatch[1], 10) : curY;
-              // Si aucun millésime n'est dit et que le mois nommé est déjà passé (ex: en nov 2026 on dit "janvier"), basculer sur l'année suivante (2027)
               if (!yearMatch && foundMonth.num < curM) {
                 targetYear = curY + 1;
               }
@@ -14666,8 +14839,8 @@ Olivier — Korpo Solutions`;
       clearTimeout(voiceInterimIdleTimer);
       const statusEl = document.getElementById('voice-sale-status');
 
-      // Si l'utilisateur a dicté une phrase complète dès l'étape 1 (ex. "Toitex Jean Tremblay 14500 OTS")
-      if (currentVoiceStepIdx === 0 && alternativesList[0].split(/\s+/).length >= 4) {
+      // Détecter automatiquement si l'utilisateur a dicté toute sa vente d'une traite (ex. "Toitex Jean Tremblay 14500 OTS")
+      if (alternativesList[0].split(/\s+/).length >= 4) {
         const multi = parseFullSentenceSaleIntoForm(alternativesList[0]);
         if (multi.count >= 3) {
           stopVoiceSaleDictation(true);
@@ -14689,6 +14862,11 @@ Olivier — Korpo Solutions`;
           if (!isVoiceListening) return;
           if (currentVoiceStepIdx < VOICE_SALE_STEPS.length - 1) {
             currentVoiceStepIdx++;
+            // Sauter automatiquement l'étape Dépôt si l'entreprise n'en exige aucun !
+            if (VOICE_SALE_STEPS[currentVoiceStepIdx]?.key === 'depot' && companyNoDeposit()) {
+              applyCompanyDepositRule();
+              if (currentVoiceStepIdx < VOICE_SALE_STEPS.length - 1) currentVoiceStepIdx++;
+            }
             startListeningForCurrentStep(true, res.spokenAck);
           } else {
             stopVoiceSaleDictation(true);
@@ -14701,13 +14879,13 @@ Olivier — Korpo Solutions`;
             recaps.push(`Vente prête : ${entNom}, client ${cliNom}, ${Math.round(valNum)} dollars.`);
             speakVoiceAssistantPrompt(recaps.join(' '));
           }
-        }, 250);
+        }, 220);
       } else {
         if (activeVoiceRecognition) {
           try { activeVoiceRecognition.onend = null; activeVoiceRecognition.stop(); } catch (e) {}
           activeVoiceRecognition = null;
         }
-        if (statusEl) statusEl.textContent = `⚠️ Non compris (« ${alternativesList[0]} ») — répétez ou utilisez le micro clavier ⌨️`;
+        if (statusEl) statusEl.textContent = `⚠️ Non compris (« ${alternativesList[0]} ») — répétez ou touchez un choix ci-dessus`;
         speakVoiceAssistantPrompt(`Répétez. ${VOICE_SALE_STEPS[currentVoiceStepIdx].spokenPrompt}`, () => {
           if (isVoiceListening) beginMicrophoneRecognitionForCurrentStep();
         });
@@ -14743,7 +14921,7 @@ Olivier — Korpo Solutions`;
       recognition.lang = voicePreferredLang;
       recognition.continuous = false;
       recognition.interimResults = true;
-      recognition.maxAlternatives = 5;
+      recognition.maxAlternatives = 8;
 
       activeVoiceRecognition = recognition;
       voiceLastHeardText = '';
@@ -14782,6 +14960,10 @@ Olivier — Korpo Solutions`;
           hasProcessedFinal = true;
           handleStepRecognizedAlternatives(finalAlternatives);
         } else if (interim.trim()) {
+          // Si la réponse intermédiaire correspond déjà sans ambiguïté sur les étapes fermées (entreprise, OTS/Suivi, dépôt, mois), valider plus vite (650ms) au lieu d'attendre 1,3s
+          const stepKey = VOICE_SALE_STEPS[currentVoiceStepIdx]?.key || '';
+          const isClosedChoiceStep = ['entreprise', 'type_kpi', 'depot', 'mois_comm'].includes(stepKey);
+          const idleDelayMs = isClosedChoiceStep ? 680 : 1150;
           clearTimeout(voiceInterimIdleTimer);
           const capturedInterim = interim.trim();
           voiceInterimIdleTimer = setTimeout(() => {
@@ -14789,7 +14971,7 @@ Olivier — Korpo Solutions`;
               hasProcessedFinal = true;
               handleStepRecognizedAlternatives([capturedInterim]);
             }
-          }, 1300);
+          }, idleDelayMs);
         }
       };
 
@@ -14889,11 +15071,10 @@ Olivier — Korpo Solutions`;
       clearTimeout(manualDictationAutoTimer);
       const val = String(e.target.value || '').trim();
       if (!val) return;
-      // Si l'utilisateur dicte une phrase complète via le clavier iPhone/Android (ex: "Toitex Jean Tremblay 14500 OTS"), remplir dès qu'il cesse de parler 1,1s
       if (val.split(/\s+/).length >= 3) {
         manualDictationAutoTimer = setTimeout(() => {
           applyManualVoiceText();
-        }, 1100);
+        }, 1050);
       }
     });
 
@@ -16900,14 +17081,41 @@ serve(async (req) => {
         }
 
         if (editId) {
-          const newStatsYm = (payload.date_vente && payload.date_vente.length >= 7) ? payload.date_vente.slice(0, 7) : payload.mois_commission;
-          if (carriedOverSalesStore[String(editId)] && newStatsYm) {
-            carriedOverSalesStore[String(editId)].origYm = newStatsYm;
+          const sidStr = String(editId);
+          const dateYm = (payload.date_vente && payload.date_vente.length >= 7) ? payload.date_vente.slice(0, 7) : payload.mois_commission;
+          const commYm = payload.mois_commission || dateYm;
+          if (dateYm && commYm && commYm > dateYm) {
+            const coRec = {
+              origYm: dateYm,
+              movedToYm: commYm,
+              movedAt: new Date().toISOString()
+            };
+            carriedOverSalesStore[sidStr] = coRec;
             lsSet('korpo_carried_over_sales_v1', JSON.stringify(carriedOverSalesStore));
+            if (sb && currentProfile) {
+              try {
+                await safeUpsertKpiHebdoRow({
+                  mois_commission: sidStr,
+                  semaine_index: -5,
+                  representant_nom: JSON.stringify(coRec),
+                  booke: 0,
+                  rdv_realise: 0,
+                  updated_at: new Date().toISOString()
+                });
+              } catch (e) {}
+            }
+          } else if (carriedOverSalesStore[sidStr]) {
+            delete carriedOverSalesStore[sidStr];
+            lsSet('korpo_carried_over_sales_v1', JSON.stringify(carriedOverSalesStore));
+            if (sb && currentProfile) {
+              try {
+                await sb.from('kpi_hebdo').delete().eq('mois_commission', sidStr).eq('semaine_index', -5);
+              } catch (e) {}
+            }
           }
         }
 
-        const savedSaleYm = (payload.date_vente && payload.date_vente.length >= 7) ? payload.date_vente.slice(0, 7) : payload.mois_commission;
+        const savedSaleYm = payload.mois_commission || ((payload.date_vente && payload.date_vente.length >= 7) ? payload.date_vente.slice(0, 7) : currentMonthStr);
         if (savedSaleYm && isValidYearMonth(savedSaleYm)) {
           ensureKpiMonthStructure(savedSaleYm);
           populateKpiMonthSelect(false);
