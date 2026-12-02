@@ -9709,10 +9709,26 @@
 
       const periodSalesTotal = statsPeriodSales.reduce((s, v) => s + Number(v.valeur), 0);
       const periodConfirmedTotal = statsPeriodConfirmed.reduce((s, v) => s + Number(v.valeur), 0);
+      const movedInMesSales = scopeFilteredAll.filter(v => {
+        if (statutFilter === 'en_attente' && v.statut_depot === 'depot_recu' && v.statut_paiement === 'paye') return false;
+        if (statutFilter === 'depot_attente' && v.statut_depot !== 'a_confirmer') return false;
+        if (statutFilter === 'non_paye' && v.statut_paiement !== 'non_paye') return false;
+        if (statutFilter === 'paye' && v.statut_paiement !== 'paye') return false;
+        if (q && !(v.client_nom || '').toLowerCase().includes(q) && !(v.entreprise_nom || '').toLowerCase().includes(q) && !(v.rep_nom || '').toLowerCase().includes(q)) return false;
+        const saleYm = (v.date_vente || '').trim().slice(0, 7);
+        const statsYm = getSaleStatsMonth(v);
+        if (!saleYm || !statsYm || saleYm === statsYm) return false;
+        return !matchesSalePeriod(v, periodState, false) && matchesSalePeriod(v, periodState, true);
+      });
+      const movedInMesTotal = movedInMesSales.reduce((s, v) => s + Number(v.valeur || 0), 0);
       document.getElementById('kpi-rep-ventes-mois').textContent = fmtMoney(periodSalesTotal);
       document.getElementById('kpi-rep-count-mois').textContent = `${statsPeriodSales.length} dossier(s) (${statsPeriodConfirmed.length} confirmé(s)${carriedInPeriodCount > 0 ? ` • dont ${carriedInPeriodCount} transféré(s)` : ''})`;
       const elMoisConf = document.getElementById('kpi-rep-ventes-mois-confirme');
       if (elMoisConf) elMoisConf.textContent = fmtMoney(periodConfirmedTotal);
+      const elMoisMoved = document.getElementById('kpi-rep-ventes-mois-deplace');
+      const elMoisMovedRow = document.getElementById('kpi-rep-ventes-mois-deplace-row');
+      if (elMoisMoved) elMoisMoved.textContent = `${fmtMoney(movedInMesTotal)} (${movedInMesSales.length})`;
+      if (elMoisMovedRow) elMoisMovedRow.classList.toggle('hidden', movedInMesSales.length === 0);
 
       updatePersonalGoalProgressBar(periodState, scopeFilter);
 
@@ -11078,7 +11094,30 @@
 
       currentFilteredAdminSales = list;
       const sumVal = list.reduce((s, v) => s + Number(v.valeur), 0);
-      document.getElementById('admin-filter-summary').textContent = `${list.length} vente(s) affichée(s) • Total : ${fmtMoney(sumVal)}`;
+      const movedInSales = state.ventes.filter(v => {
+        if (fRep && v.representant_id !== fRep) return false;
+        if (fEnt && v.entreprise_id !== fEnt) return false;
+        if (fStat === 'depot_attente' && v.statut_depot !== 'a_confirmer') return false;
+        if (fStat === 'non_paye' && v.statut_paiement !== 'non_paye') return false;
+        if (fStat === 'paye' && v.statut_paiement !== 'paye') return false;
+        if (q) {
+          const cli = state.clients.find(c => c.id === v.client_id)?.nom || '';
+          const note = v.note || '';
+          if (!cli.toLowerCase().includes(q) && !note.toLowerCase().includes(q)) return false;
+        }
+        const saleYm = (v.date_vente || '').trim().slice(0, 7);
+        const statsYm = getSaleStatsMonth(v);
+        if (!saleYm || !statsYm || saleYm === statsYm) return false;
+        return !matchesSalePeriod(v, adminPeriod, false) && matchesSalePeriod(v, adminPeriod, true);
+      });
+      const movedInSum = movedInSales.reduce((s, v) => s + Number(v.valeur || 0), 0);
+      const sumEl = document.getElementById('admin-filter-summary');
+      if (sumEl) {
+        const movedBadge = movedInSales.length > 0
+          ? ` <span class="ml-1.5 inline-flex items-center px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold">↪️ Déplacées dans le mois : ${fmtMoney(movedInSum)} (${movedInSales.length}) • Total consolidé : ${fmtMoney(sumVal + movedInSum)}</span>`
+          : '';
+        sumEl.innerHTML = `<span>${list.length} vente(s) affichée(s) • Total vendu : <strong>${fmtMoney(sumVal)}</strong></span>${movedBadge}`;
+      }
 
       updateDedupBadge();
       const tbody = document.getElementById('tbody-admin-ventes');
@@ -11284,9 +11323,19 @@
       const commOliVendu = statsList.reduce((s, v) => s + Number(v.commission_olivier), 0);
       const commOliConf = confirmedList.reduce((s, v) => s + Number(v.commission_olivier), 0);
 
+      const dashMovedInSales = statsList.filter(v => {
+        const saleYm = (v.date_vente || '').trim().slice(0, 7);
+        const statsYm = getSaleStatsMonth(v);
+        return Boolean(saleYm && statsYm && saleYm !== statsYm);
+      });
+      const dashMovedInSum = dashMovedInSales.reduce((s, v) => s + Number(v.valeur || 0), 0);
       document.getElementById('dash-total-ventes').textContent = fmtMoney(totVentes);
       const elDashVConf = document.getElementById('dash-total-ventes-confirme');
       if (elDashVConf) elDashVConf.textContent = fmtMoney(totVentesConf);
+      const elDashVMoved = document.getElementById('dash-total-ventes-deplace');
+      const elDashVMovedRow = document.getElementById('dash-total-ventes-deplace-row');
+      if (elDashVMoved) elDashVMoved.textContent = `${fmtMoney(dashMovedInSum)} (${dashMovedInSales.length})`;
+      if (elDashVMovedRow) elDashVMovedRow.classList.toggle('hidden', dashMovedInSales.length === 0);
 
       document.getElementById('dash-total-comm-rep').textContent = fmtMoney(isConfirmedOnly ? commRepConf : commRepVendu);
       const elDashRepV = document.getElementById('dash-comm-rep-vendu');

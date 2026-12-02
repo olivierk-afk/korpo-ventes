@@ -1497,9 +1497,15 @@
                 </div>
                 <div id="kpi-rep-ventes-mois" class="text-2xl font-extrabold text-slate-900 mt-3 tabular-nums">0,00 $</div>
                 <div id="kpi-rep-count-mois" class="text-[11px] text-slate-400 mt-1">0 dossier</div>
-                <div class="mt-2.5 pt-2 border-t border-slate-100 flex justify-between text-[11px] text-slate-500 tabular-nums">
-                  <span>Total confirmé :</span>
-                  <strong id="kpi-rep-ventes-mois-confirme" class="text-emerald-700">0,00 $</strong>
+                <div class="mt-2.5 pt-2 border-t border-slate-100 space-y-1 text-[11px] text-slate-500 tabular-nums">
+                  <div class="flex justify-between">
+                    <span>Total confirmé :</span>
+                    <strong id="kpi-rep-ventes-mois-confirme" class="text-emerald-700">0,00 $</strong>
+                  </div>
+                  <div id="kpi-rep-ventes-mois-deplace-row" class="hidden flex justify-between text-indigo-700">
+                    <span>↪️ Déplacées dans le mois :</span>
+                    <strong id="kpi-rep-ventes-mois-deplace">0,00 $ (0)</strong>
+                  </div>
                 </div>
               </div>
 
@@ -2187,9 +2193,15 @@
               <div class="text-xs font-semibold text-slate-500">Volume total des ventes</div>
               <div id="dash-total-ventes" class="text-2xl font-extrabold text-slate-900 mt-2 tabular-nums">0,00 $</div>
             </div>
-            <div class="mt-2.5 pt-2 border-t border-slate-100 flex justify-between text-[11px] text-slate-500 tabular-nums">
-              <span>Volume confirmé :</span>
-              <strong id="dash-total-ventes-confirme" class="text-emerald-700">0,00 $</strong>
+            <div class="mt-2.5 pt-2 border-t border-slate-100 space-y-1 text-[11px] text-slate-500 tabular-nums">
+              <div class="flex justify-between">
+                <span>Volume confirmé :</span>
+                <strong id="dash-total-ventes-confirme" class="text-emerald-700">0,00 $</strong>
+              </div>
+              <div id="dash-total-ventes-deplace-row" class="hidden flex justify-between text-indigo-700">
+                <span>↪️ Déplacées dans le mois :</span>
+                <strong id="dash-total-ventes-deplace">0,00 $ (0)</strong>
+              </div>
             </div>
           </div>
           <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
@@ -2894,8 +2906,8 @@
     </div>
   </div>
 
-  <script src="route-optimizer.js?v=20261122o" defer></script>
-  <script src="guide.js?v=20261122o" defer></script>
-  <script src="app.js?v=20261122o" defer></script>
+  <script src="route-optimizer.js?v=20261122p" defer></script>
+  <script src="guide.js?v=20261122p" defer></script>
+  <script src="app.js?v=20261122p" defer></script>
 </body>
 </html>
