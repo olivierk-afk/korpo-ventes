@@ -9658,7 +9658,7 @@
       }
 
       const filtered = scopeFilteredAll.filter(v => {
-        if (!matchesSalePeriod(v, periodState, true)) return false;
+        if (!matchesSalePeriod(v, periodState, activeMobilePersonalView === 'commissions')) return false;
         if (statutFilter === 'en_attente' && v.statut_depot === 'depot_recu' && v.statut_paiement === 'paye') return false;
         if (statutFilter === 'depot_attente' && v.statut_depot !== 'a_confirmer') return false;
         if (statutFilter === 'non_paye' && v.statut_paiement !== 'non_paye') return false;
@@ -11033,7 +11033,7 @@
       const list = state.ventes.filter(v => {
         if (fRep && v.representant_id !== fRep) return false;
         if (fEnt && v.entreprise_id !== fEnt) return false;
-        if (!matchesSalePeriod(v, adminPeriod, true)) return false;
+        if (!matchesSalePeriod(v, adminPeriod, false)) return false;
         if (fStat === 'depot_attente' && v.statut_depot !== 'a_confirmer') return false;
         if (fStat === 'non_paye' && v.statut_paiement !== 'non_paye') return false;
         if (fStat === 'paye' && v.statut_paiement !== 'paye') return false;
@@ -16554,7 +16554,7 @@ serve(async (req) => {
       const futureYm = getSaleTargetFutureMonth(v);
       const ym = useStatsMonth
         ? (getSaleStatsMonth(v) || saleDateYm || commYm)
-        : (commYm || saleDateYm);
+        : (saleDateYm || commYm);
 
       if (mode === 'this_week') {
         if (futureYm && futureYm > currentMonthStr) return false;
