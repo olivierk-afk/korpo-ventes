@@ -9658,7 +9658,10 @@
       }
 
       const filtered = scopeFilteredAll.filter(v => {
-        if (!matchesSalePeriod(v, periodState, activeMobilePersonalView === 'commissions')) return false;
+        const inSelectedPeriod = activeMobilePersonalView === 'commissions'
+          ? matchesSalePeriod(v, periodState, true)
+          : (matchesSalePeriod(v, periodState, false) || matchesSalePeriod(v, periodState, true));
+        if (!inSelectedPeriod) return false;
         if (statutFilter === 'en_attente' && v.statut_depot === 'depot_recu' && v.statut_paiement === 'paye') return false;
         if (statutFilter === 'depot_attente' && v.statut_depot !== 'a_confirmer') return false;
         if (statutFilter === 'non_paye' && v.statut_paiement !== 'non_paye') return false;
@@ -9707,27 +9710,42 @@
       const commYear = isConfirmedOnly ? commYearConfirme : commYearVendu;
       const paidYear = activeYearSales.filter(v => v.statut_paiement === 'paye').reduce((s, v) => s + Number(v.commission_rep), 0);
 
-      const periodSalesTotal = statsPeriodSales.reduce((s, v) => s + Number(v.valeur), 0);
-      const periodConfirmedTotal = statsPeriodConfirmed.reduce((s, v) => s + Number(v.valeur), 0);
-      const movedOutMesSales = statsPeriodSales.filter(v => {
+      const signedInPeriodSales = periodState.mode === 'all'
+        ? statsPeriodSales
+        : statsPeriodSales.filter(v => matchesSalePeriod(v, periodState, false));
+      const movedInMesSales = periodState.mode === 'all'
+        ? []
+        : statsPeriodSales.filter(v => !matchesSalePeriod(v, periodState, false) && matchesSalePeriod(v, periodState, true));
+      const movedOutMesSales = signedInPeriodSales.filter(v => {
         const saleYm = (v.date_vente || '').trim().slice(0, 7);
         const statsYm = getSaleStatsMonth(v);
         if (!saleYm || !statsYm || saleYm === statsYm) return false;
         if (periodState.mode === 'all') return true;
         return !matchesSalePeriod(v, periodState, true);
       });
+
+      const periodSalesTotal = signedInPeriodSales.reduce((s, v) => s + Number(v.valeur || 0), 0);
+      const periodConfirmedTotal = signedInPeriodSales.filter(v => v.statut_depot === 'depot_recu').reduce((s, v) => s + Number(v.valeur || 0), 0);
       const movedOutMesTotal = movedOutMesSales.reduce((s, v) => s + Number(v.valeur || 0), 0);
-      const billableMesTotal = Math.round((periodSalesTotal - movedOutMesTotal) * 100) / 100;
+      const movedInMesTotal = movedInMesSales.reduce((s, v) => s + Number(v.valeur || 0), 0);
+      const billableMesSales = statsPeriodSales.filter(v => matchesSalePeriod(v, periodState, true));
+      const billableMesTotal = Math.round(billableMesSales.reduce((s, v) => s + Number(v.valeur || 0), 0) * 100) / 100;
+
       document.getElementById('kpi-rep-ventes-mois').textContent = fmtMoney(periodSalesTotal);
-      document.getElementById('kpi-rep-count-mois').textContent = `${statsPeriodSales.length} contrat(s) (${statsPeriodConfirmed.length} confirmé(s))`;
+      document.getElementById('kpi-rep-count-mois').textContent = `${signedInPeriodSales.length} contrat(s)${movedInMesSales.length > 0 ? ` + ${movedInMesSales.length} reporté(s)` : ''}`;
       const elMoisConf = document.getElementById('kpi-rep-ventes-mois-confirme');
       if (elMoisConf) elMoisConf.textContent = fmtMoney(periodConfirmedTotal);
       const elMoisMoved = document.getElementById('kpi-rep-ventes-mois-deplace');
       const elMoisMovedRow = document.getElementById('kpi-rep-ventes-mois-deplace-row');
-      if (elMoisMoved) elMoisMoved.textContent = movedOutMesTotal > 0 ? `- ${fmtMoney(movedOutMesTotal)} (${movedOutMesSales.length})` : `0,00 $ (0)`;
+      if (elMoisMoved) {
+        const parts = [];
+        if (movedOutMesSales.length > 0) parts.push(`- ${fmtMoney(movedOutMesTotal)} (${movedOutMesSales.length})`);
+        if (movedInMesSales.length > 0) parts.push(`+ ${fmtMoney(movedInMesTotal)} (${movedInMesSales.length})`);
+        elMoisMoved.textContent = parts.length ? parts.join(' • ') : `0,00 $ (0)`;
+      }
       if (elMoisMovedRow) elMoisMovedRow.classList.remove('hidden');
       const elMoisFacturable = document.getElementById('kpi-rep-ventes-mois-facturable');
-      if (elMoisFacturable) elMoisFacturable.textContent = `${fmtMoney(billableMesTotal)} (${statsPeriodSales.length - movedOutMesSales.length})`;
+      if (elMoisFacturable) elMoisFacturable.textContent = `${fmtMoney(billableMesTotal)} (${billableMesSales.length})`;
 
       updatePersonalGoalProgressBar(periodState, scopeFilter);
 
@@ -11048,7 +11066,7 @@
       const list = state.ventes.filter(v => {
         if (fRep && v.representant_id !== fRep) return false;
         if (fEnt && v.entreprise_id !== fEnt) return false;
-        if (!matchesSalePeriod(v, adminPeriod, false)) return false;
+        if (!matchesSalePeriod(v, adminPeriod, false) && !matchesSalePeriod(v, adminPeriod, true)) return false;
         if (fStat === 'depot_attente' && v.statut_depot !== 'a_confirmer') return false;
         if (fStat === 'non_paye' && v.statut_paiement !== 'non_paye') return false;
         if (fStat === 'paye' && v.statut_paiement !== 'paye') return false;
@@ -11092,29 +11110,43 @@
       });
 
       currentFilteredAdminSales = list;
-      const sumVal = list.reduce((s, v) => s + Number(v.valeur), 0);
-      // Ventes signées dans la période sélectionnée (list), mais dont le mois de commission/facturation a été déplacé vers un autre mois
-      const movedOutSales = list.filter(v => {
+      const signedInAdminPeriod = adminPeriod.mode === 'all'
+        ? list
+        : list.filter(v => matchesSalePeriod(v, adminPeriod, false));
+      const movedInAdminSales = adminPeriod.mode === 'all'
+        ? []
+        : list.filter(v => !matchesSalePeriod(v, adminPeriod, false) && matchesSalePeriod(v, adminPeriod, true));
+      const movedOutSales = signedInAdminPeriod.filter(v => {
         const saleYm = (v.date_vente || '').trim().slice(0, 7);
         const statsYm = getSaleStatsMonth(v);
         if (!saleYm || !statsYm || saleYm === statsYm) return false;
         if (adminPeriod.mode === 'all') return true;
         return !matchesSalePeriod(v, adminPeriod, true);
       });
+
+      const sumVal = signedInAdminPeriod.reduce((s, v) => s + Number(v.valeur || 0), 0);
       const movedOutSum = movedOutSales.reduce((s, v) => s + Number(v.valeur || 0), 0);
-      const billableSum = Math.round((sumVal - movedOutSum) * 100) / 100;
-      const billableCount = list.length - movedOutSales.length;
+      const movedInSum = movedInAdminSales.reduce((s, v) => s + Number(v.valeur || 0), 0);
+      const billableAdminSales = list.filter(v => matchesSalePeriod(v, adminPeriod, true));
+      const billableSum = Math.round(billableAdminSales.reduce((s, v) => s + Number(v.valeur || 0), 0) * 100) / 100;
+      const billableCount = billableAdminSales.length;
 
       const sumEl = document.getElementById('admin-filter-summary');
       if (sumEl) {
+        const movedInBadge = movedInAdminSales.length > 0
+          ? `<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-900 border border-indigo-200 font-bold tabular-nums">
+              ⤵️ Reportées d'un mois passé : <strong class="ml-1">+ ${fmtMoney(movedInSum)}</strong> (${movedInAdminSales.length})
+            </span>`
+          : '';
         sumEl.innerHTML = `
           <div class="flex flex-wrap items-center gap-2">
             <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 text-slate-900 font-bold tabular-nums">
-              📋 ${list.length} contrat(s) • Total vendu : <strong class="ml-1">${fmtMoney(sumVal)}</strong>
+              📋 ${signedInAdminPeriod.length} contrat(s) • Total vendu : <strong class="ml-1">${fmtMoney(sumVal)}</strong>
             </span>
             <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 font-bold tabular-nums">
               ↪️ Total déplacé : <strong class="ml-1">${movedOutSum > 0 ? `- ${fmtMoney(movedOutSum)}` : fmtMoney(0)}</strong> (${movedOutSales.length})
             </span>
+            ${movedInBadge}
             <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-200 font-extrabold tabular-nums">
               ✅ Total facturable : <strong class="ml-1">${fmtMoney(billableSum)}</strong> (${billableCount})
             </span>
