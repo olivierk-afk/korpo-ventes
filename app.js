@@ -486,6 +486,23 @@
           activeRepsList.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
         targetRepSel.value = (cur === 'ALL' || activeRepsList.includes(cur)) ? cur : 'ALL';
       }
+
+      const kpiSelEnt = document.getElementById('kpi-select-ent');
+      if (kpiSelEnt) {
+        const curEnt = kpiSelEnt.value || 'ALL';
+        const activeEnts = Array.from(new Set([
+          ...['Toitex', 'MonSpray', 'VerreVDM', 'Groupe Diamant Pro', 'MaClim'],
+          ...(state.entreprises || []).map(e => String(e?.nom || '').trim())
+        ].filter(n => n && !isEntrepriseArchived(n))));
+        const archivedEnts = Object.values(archivedEntreprisesStore || {})
+          .map(e => String(e?.nom || '').trim())
+          .filter(n => n && !activeEnts.includes(n));
+        kpiSelEnt.innerHTML = `<option value="ALL">🏢 Toutes les entreprises</option>` +
+          activeEnts.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('') +
+          (archivedEnts.length ? `<optgroup label="Anciennes entreprises (Historique)">${archivedEnts.map(n => `<option value="${esc(n)}">${esc(n)} (Archivée)</option>`).join('')}</optgroup>` : '');
+        const allowedEnts = ['ALL', ...activeEnts, ...archivedEnts];
+        kpiSelEnt.value = allowedEnts.includes(curEnt) ? curEnt : 'ALL';
+      }
     }
     const isValidYearMonth = (ym) => typeof ym === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(ym.trim());
 
@@ -3439,7 +3456,7 @@
       }
     }
 
-    function renderClientObjectivesGrid(selVal, repFilter) {
+    function renderClientObjectivesGrid(selVal, repFilter, entFilter = 'ALL') {
       const grid = document.getElementById('kpi-client-objectives-grid');
       const badge = document.getElementById('kpi-client-obj-badge');
       if (!grid || !badge) return;
@@ -3454,6 +3471,7 @@
       const quarterTarget = isQuarter ? selVal.replace('QUARTER_', '') : null;
       const activeTargets = clientTargetsStore.filter(t => {
         if (t.active === false) return false;
+        if (entFilter && entFilter !== 'ALL' && t.entNom.toLowerCase() !== entFilter.toLowerCase()) return false;
         if (repFilter !== 'ALL' && t.repNom !== 'ALL' && t.repNom !== repFilter) return false;
         if (!isAll && !isYear && !isQuarter && !isWeek && !isCustomRange && t.monthScope !== 'ALL' && t.monthScope !== selVal) return false;
         return true;
@@ -4535,6 +4553,7 @@
         }
         renderKpiDashboard();
       });
+      document.getElementById('kpi-select-ent')?.addEventListener('change', renderKpiDashboard);
       document.getElementById('kpi-select-rep')?.addEventListener('change', renderKpiDashboard);
 
       document.getElementById('btn-kpi-edit-toggle')?.addEventListener('click', () => {
@@ -5486,10 +5505,38 @@
         ensureKpiMonthStructure(selVal);
         populateKpiMonthSelect(true);
       }
+      const entSelEl = document.getElementById('kpi-select-ent');
+      const entFilter = entSelEl ? entSelEl.value : 'ALL';
+      const isEntFiltered = entFilter && entFilter !== 'ALL';
       const repSelEl = document.getElementById('kpi-select-rep');
       const repFilter = repSelEl ? repSelEl.value : 'ALL';
-      const { isYear, data: mObj } = getAggregatedKpiForSelection(selVal);
+      const { isYear, data: mObj, monthsIncluded } = getAggregatedKpiForSelection(selVal);
       if (!mObj) return;
+
+      // Ventes réelles filtrées sur l'entreprise sélectionnée (si une entreprise précise est choisie)
+      const entMatchedSales = isEntFiltered
+        ? (state.ventes || []).filter(v => {
+            const vEnt = (state.entreprises.find(e => String(e.id) === String(v.entreprise_id))?.nom || resolveSaleArchivedEntName(v) || v.entreprise_nom || '').trim();
+            if (vEnt.toLowerCase() !== entFilter.toLowerCase()) return false;
+            if (repFilter !== 'ALL') {
+              const vRep = resolveKpiRepName(state.representants.find(r => String(r.id) === String(v.representant_id))?.nom || resolveSaleArchivedRepName(v) || v.rep_nom || '');
+              if (vRep !== repFilter) return false;
+            }
+            if (activeKpiMode === 'this_week') {
+              return matchesSalePeriod(v, { mode: 'this_week', weekBounds: getCurrentWeekBounds(today) }, true);
+            }
+            if (activeKpiMode === 'custom_range') {
+              const sVal = document.getElementById('kpi-custom-start')?.value || `${currentMonthStr}-01`;
+              const eVal = document.getElementById('kpi-custom-end')?.value || currentDateStr;
+              return matchesSalePeriod(v, { mode: 'custom_range', startVal: sVal, endVal: eVal }, true);
+            }
+            if (activeKpiMode === 'all') return true;
+            const ym = getSaleStatsMonth(v);
+            if (selVal && selVal.startsWith('YEAR_')) return ym.startsWith(selVal.replace('YEAR_', ''));
+            if (selVal && selVal.startsWith('QUARTER_')) return getQuarterForMonth(ym) === selVal.replace('QUARTER_', '');
+            return ym === selVal;
+          })
+        : [];
 
       // 1. Cartes synthèse (4 étapes de l'entonnoir de vente)
       let booke = 0, rdv = 0, ots = 0, suivi = 0, ventesDol = 0, objDol = 0, objRdv = 0, objVentesCnt = 0;
@@ -5512,6 +5559,24 @@
         objDol = r['Vente $']?.objectif || 0;
         objRdv = r['RDV Réalisé']?.objectif || 0;
         objVentesCnt = (r['Ventes OTS']?.objectif || 0) + (r['Ventes SUIVI']?.objectif || 0);
+      }
+
+      if (isEntFiltered) {
+        const eNode = mObj.entreprises?.[entFilter];
+        const entDolFromStore = repFilter === 'ALL'
+          ? Number(eNode?.total?.cumul || 0)
+          : Number(eNode?.reps?.[repFilter]?.cumul || 0);
+        const entDolFromSales = Math.round(entMatchedSales.reduce((s, v) => s + Number(v.valeur || 0), 0) * 100) / 100;
+        ventesDol = Math.max(entDolFromStore, entDolFromSales);
+
+        const rawEntObj = repFilter === 'ALL'
+          ? Number(eNode?.total?.objectif || 0)
+          : Number(eNode?.reps?.[repFilter]?.objectif || 0);
+        const isFullYearSel = selVal && selVal.startsWith('YEAR_') && activeKpiMode !== 'this_week' && activeKpiMode !== 'custom_range' && activeKpiMode !== 'all';
+        objDol = isFullYearSel ? getCompanyAnnualObjective(entFilter, repFilter, rawEntObj) : rawEntObj;
+
+        ots = entMatchedSales.filter(v => !(v.note || '').toUpperCase().includes('[SUIVI]')).length;
+        suivi = entMatchedSales.filter(v => (v.note || '').toUpperCase().includes('[SUIVI]')).length;
       }
 
       const totalVentesCnt = ots + suivi;
@@ -5538,44 +5603,61 @@
 
         <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-2">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-500">2. Contrats signés</span>
+            <span class="text-xs font-bold text-slate-500">${isEntFiltered ? `2. Contrats (${esc(entFilter)})` : '2. Contrats signés'}</span>
             <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-sky-50 text-sky-700">${ots} OTS • ${suivi} Suivi</span>
           </div>
           <div class="flex items-baseline gap-2">
             <span class="text-3xl font-extrabold text-slate-900 tabular-nums">${totalVentesCnt}</span>
-            <span class="text-xs font-semibold text-slate-400">/ ${objVentesCnt} objectif</span>
+            ${isEntFiltered
+              ? `<span class="text-xs font-semibold text-slate-400">Panier moy. : ${totalVentesCnt > 0 ? fmtMoney0(ventesDol / totalVentesCnt) : '0 $'}</span>`
+              : `<span class="text-xs font-semibold text-slate-400">/ ${objVentesCnt} objectif</span>`}
           </div>
           <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-            <div class="h-full bg-sky-500 rounded-full" style="width: ${Math.min(100, objVentesCnt > 0 ? Math.round((totalVentesCnt / objVentesCnt) * 100) : 0)}%"></div>
+            <div class="h-full bg-sky-500 rounded-full" style="width: ${isEntFiltered ? (totalVentesCnt > 0 ? 100 : 0) : Math.min(100, objVentesCnt > 0 ? Math.round((totalVentesCnt / objVentesCnt) * 100) : 0)}%"></div>
           </div>
-          <div class="text-[11px] text-slate-400">One-Time-Sit vs Suivis</div>
+          <div class="text-[11px] text-slate-400">${isEntFiltered ? `${entMatchedSales.filter(v => v.statut_depot === 'depot_recu').length} confirmé(s) • ${entMatchedSales.filter(v => v.statut_depot !== 'depot_recu').length} à confirmer` : 'One-Time-Sit vs Suivis'}</div>
         </div>
 
         <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-2">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-500">3. Taux de closing</span>
-            ${statusBadge(closeRate, targetClose, true)}
+            <span class="text-xs font-bold text-slate-500">${isEntFiltered ? `3. Part de volume (${esc(entFilter)})` : '3. Taux de closing'}</span>
+            ${isEntFiltered
+              ? `<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-indigo-50 text-indigo-700">${(mObj.team?.['VENTE $']?.cumul || 0) > 0 ? Math.round((ventesDol / mObj.team['VENTE $'].cumul) * 100) : 0}% du total</span>`
+              : statusBadge(closeRate, targetClose, true)}
           </div>
-          <div class="flex items-baseline gap-2">
-            <span class="text-3xl font-extrabold ${closeRate >= targetClose ? 'text-emerald-600' : 'text-slate-900'} tabular-nums">${closeRate.toFixed(1)} %</span>
-            <span class="text-xs font-semibold text-slate-400">cible ${targetClose}%</span>
-          </div>
-          <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-            <div class="h-full ${closeRate >= targetClose ? 'bg-emerald-500' : 'bg-amber-400'} rounded-full" style="width: ${Math.min(100, Math.round((closeRate / Math.max(targetClose, 1)) * 100))}%"></div>
-          </div>
-          <div class="text-[11px] text-slate-400">Ventes ÷ RDV réalisés</div>
+          ${isEntFiltered
+            ? `
+              <div class="flex items-baseline gap-2">
+                <span class="text-3xl font-extrabold text-indigo-700 tabular-nums">${closeRate.toFixed(1)} %</span>
+                <span class="text-xs font-semibold text-slate-400">conv. / ${rdv} RDV</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full bg-indigo-600 rounded-full" style="width: ${Math.min(100, (mObj.team?.['VENTE $']?.cumul || 0) > 0 ? Math.round((ventesDol / mObj.team['VENTE $'].cumul) * 100) : 0)}%"></div>
+              </div>
+              <div class="text-[11px] text-slate-400">Dépôts confirmés : ${fmtMoney0(entMatchedSales.filter(v => v.statut_depot === 'depot_recu').reduce((s, v) => s + Number(v.valeur || 0), 0))}</div>
+            `
+            : `
+              <div class="flex items-baseline gap-2">
+                <span class="text-3xl font-extrabold ${closeRate >= targetClose ? 'text-emerald-600' : 'text-slate-900'} tabular-nums">${closeRate.toFixed(1)} %</span>
+                <span class="text-xs font-semibold text-slate-400">cible ${targetClose}%</span>
+              </div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full ${closeRate >= targetClose ? 'bg-emerald-500' : 'bg-amber-400'} rounded-full" style="width: ${Math.min(100, Math.round((closeRate / Math.max(targetClose, 1)) * 100))}%"></div>
+              </div>
+              <div class="text-[11px] text-slate-400">Ventes ÷ RDV réalisés</div>
+            `}
         </div>
 
         <div class="bg-gradient-to-br from-slate-900 to-indigo-950 p-5 rounded-2xl text-white shadow-md space-y-2">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-indigo-200">4. Volume de ventes</span>
-            <span class="px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-emerald-500/20 text-emerald-300">${dolPct} %</span>
+            <span class="text-xs font-bold text-indigo-200">${isEntFiltered ? `4. Volume ${esc(entFilter)}` : '4. Volume de ventes'}</span>
+            <span class="px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-emerald-500/20 text-emerald-300">${objDol > 0 ? `${dolPct} %` : '—'}</span>
           </div>
           <div class="text-2xl sm:text-3xl font-extrabold text-emerald-400 tabular-nums">${fmtMoney0(ventesDol)}</div>
           <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden">
             <div class="h-full bg-emerald-400 rounded-full" style="width: ${Math.min(100, dolPct)}%"></div>
           </div>
-          <div class="text-[11px] text-slate-300">Objectif : ${fmtMoney0(objDol)}</div>
+          <div class="text-[11px] text-slate-300">Objectif : ${objDol > 0 ? fmtMoney0(objDol) : 'Non défini'}</div>
         </div>
       `;
 
@@ -5592,18 +5674,32 @@
           || (r['Vente $']?.objectif || 0) > 0;
         return hasActivity;
       });
+      const entNodeForReps = isEntFiltered ? mObj.entreprises?.[entFilter] : null;
       const compareRows = allReps.map(rn => {
         const r = mObj.reps[rn];
         if (!r) return '';
         const b = r['Booké']?.cumul || 0;
         const rea = r['RDV Réalisé']?.cumul || 0;
-        const vOts = r['Ventes OTS']?.cumul || 0;
-        const vSui = r['Ventes SUIVI']?.cumul || 0;
+        const repEntSales = isEntFiltered
+          ? entMatchedSales.filter(v => resolveKpiRepName(state.representants.find(x => String(x.id) === String(v.representant_id))?.nom || resolveSaleArchivedRepName(v) || v.rep_nom || '') === rn)
+          : [];
+        const vOts = isEntFiltered
+          ? repEntSales.filter(v => !(v.note || '').toUpperCase().includes('[SUIVI]')).length
+          : (r['Ventes OTS']?.cumul || 0);
+        const vSui = isEntFiltered
+          ? repEntSales.filter(v => (v.note || '').toUpperCase().includes('[SUIVI]')).length
+          : (r['Ventes SUIVI']?.cumul || 0);
         const vTot = vOts + vSui;
         const cl = rea > 0 ? ((vTot / rea) * 100) : 0;
         const clObj = r['% Close']?.objectif || 35;
-        const dol = r['Vente $']?.cumul || 0;
-        const dolObj = r['Vente $']?.objectif || 0;
+        const dol = isEntFiltered
+          ? Math.max(Number(entNodeForReps?.reps?.[rn]?.cumul || 0), Math.round(repEntSales.reduce((s, v) => s + Number(v.valeur || 0), 0) * 100) / 100)
+          : (r['Vente $']?.cumul || 0);
+        const rawRepEntObj = Number(entNodeForReps?.reps?.[rn]?.objectif || 0);
+        const isFullYearSel = selVal && selVal.startsWith('YEAR_') && activeKpiMode !== 'this_week' && activeKpiMode !== 'custom_range' && activeKpiMode !== 'all';
+        const dolObj = isEntFiltered
+          ? (isFullYearSel ? getCompanyAnnualObjective(entFilter, rn, rawRepEntObj) : rawRepEntObj)
+          : (r['Vente $']?.objectif || 0);
         const pctObj = dolObj > 0 ? Math.round((dol / dolObj) * 100) : 0;
         const isSelected = repFilter === rn;
 
@@ -5668,13 +5764,26 @@
           if (!r) return '';
           const b = r['Booké']?.cumul || 0;
           const rea = r['RDV Réalisé']?.cumul || 0;
-          const vOts = r['Ventes OTS']?.cumul || 0;
-          const vSui = r['Ventes SUIVI']?.cumul || 0;
+          const repEntSales = isEntFiltered
+            ? entMatchedSales.filter(v => resolveKpiRepName(state.representants.find(x => String(x.id) === String(v.representant_id))?.nom || resolveSaleArchivedRepName(v) || v.rep_nom || '') === rn)
+            : [];
+          const vOts = isEntFiltered
+            ? repEntSales.filter(v => !(v.note || '').toUpperCase().includes('[SUIVI]')).length
+            : (r['Ventes OTS']?.cumul || 0);
+          const vSui = isEntFiltered
+            ? repEntSales.filter(v => (v.note || '').toUpperCase().includes('[SUIVI]')).length
+            : (r['Ventes SUIVI']?.cumul || 0);
           const vTot = vOts + vSui;
           const cl = rea > 0 ? ((vTot / rea) * 100) : 0;
           const clObj = r['% Close']?.objectif || 35;
-          const dol = r['Vente $']?.cumul || 0;
-          const dolObj = r['Vente $']?.objectif || 0;
+          const dol = isEntFiltered
+            ? Math.max(Number(entNodeForReps?.reps?.[rn]?.cumul || 0), Math.round(repEntSales.reduce((s, v) => s + Number(v.valeur || 0), 0) * 100) / 100)
+            : (r['Vente $']?.cumul || 0);
+          const rawRepEntObj = Number(entNodeForReps?.reps?.[rn]?.objectif || 0);
+          const isFullYearSel = selVal && selVal.startsWith('YEAR_') && activeKpiMode !== 'this_week' && activeKpiMode !== 'custom_range' && activeKpiMode !== 'all';
+          const dolObj = isEntFiltered
+            ? (isFullYearSel ? getCompanyAnnualObjective(entFilter, rn, rawRepEntObj) : rawRepEntObj)
+            : (r['Vente $']?.objectif || 0);
           const pctObj = dolObj > 0 ? Math.round((dol / dolObj) * 100) : 0;
           const isSelected = repFilter === rn;
           return `
@@ -5987,6 +6096,7 @@
         const monthlyRef = isYear ? Math.round(totObj / 12) : totObj;
         const pct = totObj > 0 ? Math.round((totVal / totObj) * 100) : 0;
         const objScopeTag = isYear ? 'Obj. annuel' : 'Obj. mensuel';
+        const isCardSelected = entFilter === entName;
 
         const activeReps = Object.entries(eObj.reps)
           .filter(([rn, rv]) => (repFilter === 'ALL' || rn === repFilter) && (rv.cumul > 0 || rv.objectif > 0))
@@ -6003,14 +6113,14 @@
           }).join('');
 
         return `
-          <div class="rounded-2xl border border-slate-200/90 p-4 bg-slate-50/40 flex flex-col justify-between space-y-3">
+          <div onclick="selectKpiEntreprise('${esc(entName)}')" class="cursor-pointer rounded-2xl border p-4 flex flex-col justify-between space-y-3 transition ${isCardSelected ? 'border-2 border-indigo-600 bg-indigo-50/40 shadow-sm' : 'border-slate-200/90 bg-slate-50/40 hover:border-indigo-300'}">
             <div class="space-y-2">
               <div class="flex items-center justify-between gap-2">
                 ${entBadge(entName)}
                 <div class="flex items-center gap-1.5">
                   <span class="px-2 py-0.5 text-[10px] font-bold rounded-full ${isYear ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-600'}">${objScopeTag}</span>
                   <span class="text-xs font-extrabold ${pct >= 100 ? 'text-emerald-600' : 'text-slate-600'} tabular-nums">${totObj > 0 ? pct + ' %' : '—'}</span>
-                  ${isAdminRole ? `<button type="button" onclick="openClientTargetsPanel('${esc(entName)}')" title="Configurer l'objectif mensuel ou annuel de ${esc(entName)}" class="px-1.5 py-0.5 text-[11px] font-bold text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 rounded-md transition">✎</button>` : ''}
+                  ${isAdminRole ? `<button type="button" onclick="event.stopPropagation(); openClientTargetsPanel('${esc(entName)}')" title="Configurer l'objectif mensuel ou annuel de ${esc(entName)}" class="px-1.5 py-0.5 text-[11px] font-bold text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 rounded-md transition">✎</button>` : ''}
                 </div>
               </div>
               <div class="flex items-baseline justify-between pt-1">
@@ -6033,8 +6143,120 @@
           </div>
         `;
       }).join('');
-      renderClientObjectivesGrid(selVal, repFilter);
+
+      // 4b. Panneau détaillé complet de l'entreprise sélectionnée (quand `isEntFiltered` est actif)
+      let entDetailBox = document.getElementById('kpi-entreprise-full-detail');
+      if (!entDetailBox) {
+        entDetailBox = document.createElement('div');
+        entDetailBox.id = 'kpi-entreprise-full-detail';
+        const cardsGridEl = document.getElementById('kpi-entreprises-cards');
+        if (cardsGridEl && cardsGridEl.parentNode) {
+          cardsGridEl.parentNode.appendChild(entDetailBox);
+        }
+      }
+      if (!isEntFiltered) {
+        entDetailBox.innerHTML = '';
+      } else {
+        const myNormRep = resolveKpiRepName(currentProfile?.nom || '');
+        const confirmedEntSales = entMatchedSales.filter(v => v.statut_depot === 'depot_recu');
+        const pendingEntSales = entMatchedSales.filter(v => v.statut_depot !== 'depot_recu');
+        const paidEntSales = entMatchedSales.filter(v => v.statut_paiement === 'paye');
+        const confirmedEntVol = confirmedEntSales.reduce((s, v) => s + Number(v.valeur || 0), 0);
+        const pendingEntVol = pendingEntSales.reduce((s, v) => s + Number(v.valeur || 0), 0);
+        const avgEntTicket = entMatchedSales.length > 0 ? (ventesDol / entMatchedSales.length) : 0;
+        const totCommRepEnt = entMatchedSales.reduce((s, v) => s + Number(v.commission_rep || 0), 0);
+        const totCommOliEnt = entMatchedSales.reduce((s, v) => s + Number(v.commission_olivier || 0), 0);
+
+        const sortedEntSales = [...entMatchedSales].sort((a, b) => String(b.date_vente || '').localeCompare(String(a.date_vente || '')));
+        const entSalesRowsHtml = sortedEntSales.length
+          ? sortedEntSales.map(v => {
+              const rNom = resolveKpiRepName(state.representants.find(r => String(r.id) === String(v.representant_id))?.nom || resolveSaleArchivedRepName(v) || v.rep_nom || '') || '—';
+              const isOwn = isAdminRole || rNom === myNormRep;
+              const rawCli = v.client_nom || state.clients.find(c => String(c.id) === String(v.client_id))?.nom || '—';
+              const cli = isOwn ? rawCli : 'Dossier confidentiel';
+              const isSui = (v.note || '').toUpperCase().includes('[SUIVI]');
+              const isDepOk = v.statut_depot === 'depot_recu';
+              return `
+                <tr class="hover:bg-slate-50">
+                  <td class="py-2.5 px-4 text-slate-600 tabular-nums whitespace-nowrap">${esc(v.date_vente || '')}</td>
+                  <td class="py-2.5 px-3 font-bold text-indigo-700 whitespace-nowrap">${esc(rNom)}</td>
+                  <td class="py-2.5 px-3 font-bold text-slate-900">${esc(cli)}</td>
+                  <td class="py-2.5 px-3">
+                    <span class="px-2 py-0.5 text-[10px] font-extrabold rounded-full ${isSui ? 'bg-purple-50 text-purple-700 border border-purple-200' : 'bg-sky-50 text-sky-700 border border-sky-200'}">${isSui ? 'SUIVI' : 'OTS'}</span>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <span class="px-2 py-0.5 text-[10px] font-extrabold rounded-full ${isDepOk ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">${isDepOk ? 'Confirmé' : 'À confirmer'}</span>
+                  </td>
+                  <td class="py-2.5 px-4 text-right font-extrabold text-slate-900 tabular-nums">${fmtMoney(v.valeur)}</td>
+                </tr>
+              `;
+            }).join('')
+          : `<tr><td colspan="6" class="py-5 px-4 text-center text-xs text-slate-400">Aucun dossier enregistré pour ${esc(entFilter)} sur cette période.</td></tr>`;
+
+        entDetailBox.innerHTML = `
+          <div class="mt-4 rounded-2xl border-2 border-indigo-200 bg-white shadow-xs overflow-hidden">
+            <div class="px-5 py-3.5 bg-indigo-950 text-white flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="text-base">🏢</span>
+                <span class="text-sm font-extrabold">Statistiques détaillées — ${esc(entFilter)}</span>
+                <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-white/15 text-indigo-100">${esc(mObj.label || selVal)}</span>
+              </div>
+              <button type="button" onclick="selectKpiEntreprise('ALL')" class="px-3 py-1 text-xs font-bold bg-white/10 hover:bg-white/20 rounded-lg transition cursor-pointer">
+                ← Toutes les entreprises
+              </button>
+            </div>
+
+            <div class="p-4 sm:p-5 grid grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50/70 border-b border-slate-200/80 tabular-nums">
+              <div class="bg-white p-3.5 rounded-xl border border-slate-200/80">
+                <div class="text-[11px] font-semibold text-slate-500">Volume confirmé</div>
+                <div class="text-lg font-extrabold text-emerald-700 mt-1">${fmtMoney0(confirmedEntVol)}</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">${confirmedEntSales.length} dossier(s) confirmé(s)</div>
+              </div>
+              <div class="bg-white p-3.5 rounded-xl border border-slate-200/80">
+                <div class="text-[11px] font-semibold text-slate-500">En attente de dépôt</div>
+                <div class="text-lg font-extrabold text-amber-600 mt-1">${fmtMoney0(pendingEntVol)}</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">${pendingEntSales.length} dossier(s) à confirmer</div>
+              </div>
+              <div class="bg-white p-3.5 rounded-xl border border-slate-200/80">
+                <div class="text-[11px] font-semibold text-slate-500">Panier moyen & Mix</div>
+                <div class="text-lg font-extrabold text-slate-900 mt-1">${fmtMoney0(avgEntTicket)}</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">${ots} OTS • ${suivi} Suivi</div>
+              </div>
+              <div class="bg-white p-3.5 rounded-xl border border-slate-200/80">
+                <div class="text-[11px] font-semibold text-slate-500">${isAdminRole ? 'Commissions générées' : 'Dossiers payés'}</div>
+                <div class="text-lg font-extrabold text-indigo-700 mt-1">${isAdminRole ? fmtMoney0(totCommRepEnt + totCommOliEnt) : `${paidEntSales.length} / ${entMatchedSales.length}`}</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">${isAdminRole ? `Reps : ${fmtMoney0(totCommRepEnt)} • Korpo : ${fmtMoney0(totCommOliEnt)}` : 'Statut versement'}</div>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto max-h-80">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase text-slate-500">
+                    <th class="py-2.5 px-4">Date</th>
+                    <th class="py-2.5 px-3">Représentant</th>
+                    <th class="py-2.5 px-3">Client</th>
+                    <th class="py-2.5 px-3">Type</th>
+                    <th class="py-2.5 px-3">Dépôt</th>
+                    <th class="py-2.5 px-4 text-right">Montant</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">${entSalesRowsHtml}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      renderClientObjectivesGrid(selVal, repFilter, entFilter);
     }
+
+    window.selectKpiEntreprise = (entName) => {
+      const sel = document.getElementById('kpi-select-ent');
+      if (!sel) return;
+      sel.value = (sel.value === entName && entName !== 'ALL') ? 'ALL' : entName;
+      renderKpiDashboard();
+    };
 
     window.selectKpiRep = (repName) => {
       const sel = document.getElementById('kpi-select-rep');
