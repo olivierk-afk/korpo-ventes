@@ -4555,6 +4555,18 @@
       });
       document.getElementById('kpi-select-ent')?.addEventListener('change', renderKpiDashboard);
       document.getElementById('kpi-select-rep')?.addEventListener('change', renderKpiDashboard);
+      ['kpi-custom-start', 'kpi-custom-end'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          ['input', 'change'].forEach(evt => {
+            el.addEventListener(evt, () => {
+              const modeEl = document.getElementById('kpi-period-mode');
+              if (modeEl) modeEl.value = 'custom_range';
+              renderKpiDashboard();
+            });
+          });
+        }
+      });
 
       document.getElementById('btn-kpi-edit-toggle')?.addEventListener('click', () => {
         if (currentProfile?.role !== 'admin') return;
@@ -4595,8 +4607,21 @@
         const totalRdv = Math.max(0, parseFloat(document.getElementById('kpi-in-rdv').value) || 0);
 
         const baseEntry = condensedBaselineStore[ym]?.[rep] || { booke: 0, rdv: 0, ots: 0, suivi: 0, dollars: 0 };
-        const extraBooke = totalBooke - Number(baseEntry.booke || 0);
-        const extraRdv = totalRdv - Number(baseEntry.rdv || 0);
+        const repNorm = resolveKpiRepName(rep) || rep;
+        let dailyMonthBooke = 0;
+        let dailyMonthRdv = 0;
+        Object.entries(dailyRdvLogsStore || {}).forEach(([k, dEntry]) => {
+          if (!dEntry || typeof dEntry !== 'object') return;
+          const parts = k.split('__');
+          const dStr = String(dEntry.date || parts[0] || '').trim().slice(0, 10);
+          const entryRep = resolveKpiRepName(dEntry.rep || parts[1] || '');
+          if (dStr.slice(0, 7) === ym && entryRep === repNorm) {
+            dailyMonthBooke += Number(dEntry.booke || 0);
+            dailyMonthRdv += Number(dEntry.rdv || 0);
+          }
+        });
+        const extraBooke = totalBooke - Number(baseEntry.booke || 0) - dailyMonthBooke;
+        const extraRdv = totalRdv - Number(baseEntry.rdv || 0) - dailyMonthRdv;
         const nowIso = new Date().toISOString();
 
         const rdvPayload = { booke: extraBooke, rdv: extraRdv, updatedAt: nowIso };
@@ -5076,11 +5101,36 @@
       return 'bg-rose-500';
     }
 
+    window.setKpiSpecificMonthVal = (ymVal) => {
+      if (!isValidYearMonth(ymVal)) return;
+      ensureKpiMonthStructure(ymVal);
+      populateKpiMonthSelect(true);
+      const selMonth = document.getElementById('kpi-select-month');
+      if (selMonth) selMonth.value = ymVal;
+      const modeEl = document.getElementById('kpi-period-mode');
+      if (modeEl) modeEl.value = 'specific_month';
+      syncKpiEditorInputs();
+      renderKpiDashboard();
+    };
+
     window.setKpiPeriodQuick = (mode) => {
       const modeEl = document.getElementById('kpi-period-mode');
       const selMonth = document.getElementById('kpi-select-month');
       const customBox = document.getElementById('kpi-custom-range-box');
+      const specMonthBox = document.getElementById('kpi-specific-month-box');
       if (modeEl) modeEl.value = mode;
+      if (specMonthBox) {
+        const isSpecMonth = mode === 'specific_month';
+        specMonthBox.classList.toggle('hidden', !isSpecMonth);
+        if (isSpecMonth) {
+          const mIn = document.getElementById('kpi-custom-month');
+          const targetYm = (mIn && isValidYearMonth(mIn.value)) ? mIn.value : currentMonthStr;
+          if (mIn && !mIn.value) mIn.value = targetYm;
+          ensureKpiMonthStructure(targetYm);
+          populateKpiMonthSelect(true);
+          if (selMonth) selMonth.value = targetYm;
+        }
+      }
       if (customBox) {
         const isCustom = mode === 'custom_range';
         customBox.classList.toggle('hidden', !isCustom);
@@ -5271,9 +5321,9 @@
         Object.entries(dailyRdvLogsStore || {}).forEach(([k, dEntry]) => {
           if (!dEntry || typeof dEntry !== 'object') return;
           const parts = k.split('__');
-          const dStr = dEntry.date || parts[0] || '';
+          const dStr = String(dEntry.date || parts[0] || '').trim().slice(0, 10);
           const entryRep = resolveKpiRepName(dEntry.rep || parts[1] || '');
-          if (entryRep !== rn || !dStr) return;
+          if (entryRep !== rn || dStr.length < 10) return;
           const dYm = dStr.slice(0, 7);
           const prevM = dailyMonthTotals.get(dYm) || { booke: 0, rdv: 0 };
           prevM.booke += Number(dEntry.booke || 0);
@@ -5286,18 +5336,51 @@
           }
         });
 
+        // 2) Additionner les RDV saisis au mois (base condensée ou saisie mensuelle sans date précise) au prorata des jours ouvrables
         bizDaysPerMonth.forEach((selBiz, ym) => {
           const totBiz = Math.max(1, countBusinessDaysInMonth(ym));
           const ratio = selBiz / totBiz;
-          const mData = kpiStore[ym]?.reps?.[rn];
-          const dTot = dailyMonthTotals.get(ym) || { booke: 0, rdv: 0 };
-          if (mData) {
-            const nonDailyBooke = Math.max(0, Number(mData['Booké']?.cumul || 0) - dTot.booke);
-            const nonDailyRdv = Math.max(0, Number(mData['RDV Réalisé']?.cumul || 0) - dTot.rdv);
-            sumBooke += nonDailyBooke * ratio;
-            sumRdv += nonDailyRdv * ratio;
-          }
           const cEntry = condensedBaselineStore?.[ym]?.[rn];
+          const rdvOv = monthlyRdvOverrides?.[`${ym}_${rn}`];
+          const hebdoRowsForRep = (kpiHebdoRows || []).filter(row =>
+            Number(row.semaine_index) >= 0 && Number(row.semaine_index) < 4 &&
+            row.mois_commission === ym &&
+            resolveKpiRepName(row.representant_nom) === rn
+          );
+
+          let monthlyOnlyBooke = Number(cEntry?.booke || 0);
+          let monthlyOnlyRdv = Number(cEntry?.rdv || 0);
+
+          if (rdvOv && typeof rdvOv === 'object') {
+            monthlyOnlyBooke += Number(rdvOv.booke || 0);
+            monthlyOnlyRdv += Number(rdvOv.rdv || 0);
+          } else if (hebdoRowsForRep.length > 0) {
+            // Filtrer par semaine (semaine_index 0..3) si des lignes hebdomadaires existent
+            hebdoRowsForRep.forEach(row => {
+              const wIdx = Number(row.semaine_index);
+              const wStartDay = wIdx * 7 + 1;
+              const wEndDay = wIdx === 3 ? 31 : (wIdx + 1) * 7;
+              const wStartStr = `${ym}-${String(wStartDay).padStart(2, '0')}`;
+              const wEndStr = `${ym}-${String(Math.min(31, wEndDay)).padStart(2, '0')}`;
+              const overlapStart = rangeStart && rangeStart > wStartStr ? rangeStart : wStartStr;
+              const overlapEnd = rangeEnd && rangeEnd < wEndStr ? rangeEnd : wEndStr;
+              if (overlapStart <= overlapEnd) {
+                const d1 = new Date(wStartStr + 'T00:00:00');
+                const d2 = new Date(wEndStr + 'T00:00:00');
+                const o1 = new Date(overlapStart + 'T00:00:00');
+                const o2 = new Date(overlapEnd + 'T00:00:00');
+                const wDays = Math.max(1, Math.round((d2 - d1) / 86400000) + 1);
+                const oDays = Math.max(0, Math.round((o2 - o1) / 86400000) + 1);
+                const wRatio = Math.min(1, oDays / wDays);
+                sumBooke += Number(row.booke || 0) * wRatio;
+                sumRdv += Number(row.rdv_realise || 0) * wRatio;
+              }
+            });
+          }
+
+          sumBooke += Math.max(0, monthlyOnlyBooke) * ratio;
+          sumRdv += Math.max(0, monthlyOnlyRdv) * ratio;
+
           if (cEntry) {
             sumBaseOts += Number(cEntry.ots || 0) * ratio;
             sumBaseSuivi += Number(cEntry.suivi || 0) * ratio;
