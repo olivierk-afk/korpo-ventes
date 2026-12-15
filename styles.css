@@ -911,3 +911,366 @@
       transform: scale(0.92);
     }
 
+
+
+    /* ===================================================================== */
+    /* DESIGN SYSTEM UNIFIÉ — ONGLETS ENTREPRISES PARTENAIRES & ÉQUIPE        */
+    /* ===================================================================== */
+    #tab-admin-entreprises .korpo-entity-card,
+    #tab-admin-equipe .korpo-entity-card {
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    #tab-admin-entreprises .korpo-entity-card:hover,
+    #tab-admin-equipe .korpo-entity-card:hover {
+      border-color: #818cf8 !important;
+      box-shadow: 0 10px 26px -6px rgba(15, 23, 42, 0.10), 0 4px 10px -4px rgba(79, 70, 229, 0.08) !important;
+    }
+    #tab-admin-entreprises .korpo-entity-card input:not([type="checkbox"]),
+    #tab-admin-entreprises .korpo-entity-card select,
+    #tab-admin-equipe .korpo-entity-card input:not([type="checkbox"]),
+    #tab-admin-equipe .korpo-entity-card select {
+      min-height: 2.35rem !important;
+      height: 2.35rem !important;
+      font-size: 0.78rem !important;
+      line-height: 1.2 !important;
+      border-radius: 0.75rem !important;
+    }
+    #tab-admin-entreprises .korpo-entity-card .korpo-card-btn,
+    #tab-admin-equipe .korpo-entity-card .korpo-card-btn {
+      min-height: 2.35rem !important;
+      height: 2.35rem !important;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    details.korpo-card-accordion > summary {
+      list-style: none;
+      cursor: pointer;
+      user-select: none;
+    }
+    details.korpo-card-accordion > summary::-webkit-details-marker {
+      display: none;
+    }
+    details.korpo-card-accordion[open] > summary .korpo-acc-chevron {
+      transform: rotate(180deg);
+    }
+    html.dark #tab-admin-entreprises .korpo-entity-card,
+    html.dark #tab-admin-equipe .korpo-entity-card {
+      background-color: #111827 !important;
+      border-color: #2b3952 !important;
+    }
+    html.dark #tab-admin-entreprises .korpo-entity-card:hover,
+    html.dark #tab-admin-equipe .korpo-entity-card:hover {
+      border-color: #6366f1 !important;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55) !important;
+    }
+    html.dark #tab-admin-entreprises .korpo-wave-box {
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.92), rgba(49, 46, 129, 0.35)) !important;
+      border-color: rgba(129, 140, 248, 0.42) !important;
+    }
+    html.dark #tab-admin-entreprises .korpo-subpanel,
+    html.dark #tab-admin-equipe .korpo-subpanel {
+      background-color: #172133 !important;
+      border-color: #2b3a54 !important;
+    }
+
+
+    /* ===================================================================== */
+    /* ADMIN DASHBOARD UI DESIGN SYSTEM (WARM OFF-WHITE & SOLID INK)         */
+    /* ===================================================================== */
+    html:not(.dark) body.korpo-design-system {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+      font-size: 14px;
+      background-color: #FAF9F8 !important;
+      color: #201D25 !important;
+    }
+    html:not(.dark) body.korpo-design-system #korpo-top-navbar {
+      background-color: #FFFFFF !important;
+      border-bottom: 1px solid #E7E3E2 !important;
+      box-shadow: none !important;
+    }
+    html:not(.dark) body.korpo-design-system #desktop-sidebar {
+      background-color: #F3F1F0 !important;
+      border-right: 1px solid #E7E3E2 !important;
+    }
+    html:not(.dark) body.korpo-design-system main .bg-white:not(.bg-\[\#181622\]) {
+      background-color: #FFFFFF !important;
+      border-color: #E7E3E2 !important;
+      border-radius: 10px !important;
+      box-shadow: 0 1px 2px rgba(24, 22, 34, 0.04) !important;
+    }
+    html:not(.dark) body.korpo-design-system main .bg-\[\#181622\] {
+      background-color: #181622 !important;
+      color: #FFFFFF !important;
+    }
+    html:not(.dark) body.korpo-design-system main table thead tr {
+      background-color: #181622 !important;
+      color: #FFFFFF !important;
+    }
+    html:not(.dark) body.korpo-design-system main table thead tr th {
+      color: #FFFFFF !important;
+    }
+    html:not(.dark) body.korpo-design-system main table tbody tr:hover {
+      background-color: #F8F6F5 !important;
+    }
+    html:not(.dark) body.korpo-design-system main .text-slate-900,
+    html:not(.dark) body.korpo-design-system main .text-slate-800 {
+      color: #201D25 !important;
+    }
+    html:not(.dark) body.korpo-design-system main .text-slate-600,
+    html:not(.dark) body.korpo-design-system main .text-slate-500 {
+      color: #514D56 !important;
+    }
+    html:not(.dark) body.korpo-design-system main .text-slate-400 {
+      color: #68636D !important;
+    }
+    html:not(.dark) body.korpo-design-system main .bg-slate-50,
+    html:not(.dark) body.korpo-design-system main .bg-slate-50\/90,
+    html:not(.dark) body.korpo-design-system main .bg-slate-50\/80,
+    html:not(.dark) body.korpo-design-system main .bg-slate-50\/40 {
+      background-color: #F5F3F2 !important;
+    }
+    html:not(.dark) body.korpo-design-system main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    html:not(.dark) body.korpo-design-system main select,
+    html:not(.dark) body.korpo-design-system main textarea {
+      background-color: #F5F3F2 !important;
+      border-color: #E7E3E2 !important;
+      border-radius: 10px !important;
+      color: #201D25 !important;
+    }
+    html:not(.dark) body.korpo-design-system main input:focus,
+    html:not(.dark) body.korpo-design-system main select:focus,
+    html:not(.dark) body.korpo-design-system main textarea:focus {
+      background-color: #FFFFFF !important;
+      border-color: #181622 !important;
+      box-shadow: 0 0 0 2px rgba(24, 22, 34, 0.14) !important;
+    }
+    html:not(.dark) body.korpo-design-system .border-slate-100,
+    html:not(.dark) body.korpo-design-system .border-slate-200,
+    html:not(.dark) body.korpo-design-system .border-slate-200\/80,
+    html:not(.dark) body.korpo-design-system .border-slate-200\/90 {
+      border-color: #E7E3E2 !important;
+    }
+    html:not(.dark) body.korpo-design-system .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+    html:not(.dark) body.korpo-design-system .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+      border-color: #E7E3E2 !important;
+    }
+
+    /* Compact 64px Sidebar Rail Mode */
+    #desktop-sidebar.is-rail {
+      width: 64px !important;
+      padding-left: 0.5rem !important;
+      padding-right: 0.5rem !important;
+    }
+    #desktop-sidebar.is-rail .sidebar-label,
+    #desktop-sidebar.is-rail .sidebar-group-label,
+    #desktop-sidebar.is-rail .chat-unread-badge {
+      display: none !important;
+    }
+    #desktop-sidebar.is-rail .nav-btn,
+    #desktop-sidebar.is-rail #desktop-sidebar-footer button {
+      justify-content: center !important;
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+    }
+
+    /* Responsive Breakpoints: <= 1100px, <= 900px, <= 600px */
+    @media (max-width: 1100px) {
+      #dash-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      }
+      #dash-paired-charts-row,
+      #dash-table-activity-row {
+        grid-template-columns: minmax(0, 1fr) !important;
+      }
+    }
+    @media (max-width: 900px) {
+      #desktop-sidebar {
+        width: 64px !important;
+        padding-left: 0.5rem !important;
+        padding-right: 0.5rem !important;
+      }
+      #desktop-sidebar .sidebar-label,
+      #desktop-sidebar .sidebar-group-label,
+      #desktop-sidebar .chat-unread-badge {
+        display: none !important;
+      }
+      #desktop-sidebar .nav-btn,
+      #desktop-sidebar #desktop-sidebar-footer button {
+        justify-content: center !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+      }
+      #korpo-main-content {
+        padding: 20px !important;
+      }
+    }
+    @media (max-width: 600px) {
+      #desktop-sidebar,
+      #global-search-label,
+      #header-profile-text {
+        display: none !important;
+      }
+      #btn-global-search-open {
+        width: 2.25rem !important;
+        padding: 0 !important;
+        justify-content: center !important;
+      }
+      #korpo-main-content {
+        padding: 16px !important;
+        padding-bottom: calc(7.5rem + env(safe-area-inset-bottom, 0px)) !important;
+      }
+      #dash-kpi-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+      }
+    }
+
+
+    /* ===================================================================== */
+    /* UNIFIED DESIGN SYSTEM — MES VENTES, TABLEAU KPI & WARM CHARCOAL DARK  */
+    /* ===================================================================== */
+    html:not(.dark) body.korpo-design-system #tab-mes-ventes > div:first-child,
+    html:not(.dark) body.korpo-design-system #tab-kpi > div:first-child {
+      text-align: left !important;
+    }
+    html:not(.dark) body.korpo-design-system #tab-mes-ventes > div:first-child > div:first-child {
+      flex-direction: row !important;
+      justify-content: space-between !important;
+      align-items: center !important;
+    }
+    html:not(.dark) body.korpo-design-system #tab-mes-ventes > div:first-child h2 {
+      justify-content: flex-start !important;
+    }
+    html:not(.dark) body.korpo-design-system #tab-mes-ventes [data-mobile-group="commissions"] .bg-gradient-to-br.from-emerald-600 {
+      background-image: none !important;
+      background-color: #181622 !important;
+      border: 1px solid #181622 !important;
+      color: #FFFFFF !important;
+    }
+    html:not(.dark) body.korpo-design-system #tab-mes-ventes [data-mobile-group="commissions"] .bg-gradient-to-br.from-emerald-600 .text-emerald-100,
+    html:not(.dark) body.korpo-design-system #tab-mes-ventes [data-mobile-group="commissions"] .bg-gradient-to-br.from-emerald-600 .text-emerald-50 {
+      color: #D8D4DF !important;
+    }
+    html:not(.dark) body.korpo-design-system #tab-mes-ventes [data-mobile-group="commissions"] .bg-gradient-to-br.from-emerald-600 .bg-white {
+      background-color: #E6F3ED !important;
+      color: #28584B !important;
+    }
+    html:not(.dark) body.korpo-design-system #tab-mes-ventes [data-mobile-group="ventes"].rounded-2xl,
+    html:not(.dark) body.korpo-design-system #tab-mes-ventes [data-mobile-group="commissions"].rounded-2xl {
+      background-color: #FFFFFF !important;
+      border-color: #E7E3E2 !important;
+      border-radius: 10px !important;
+    }
+    html:not(.dark) body.korpo-design-system #tab-mes-ventes .text-indigo-800,
+    html:not(.dark) body.korpo-design-system #tab-mes-ventes .text-emerald-800 {
+      color: #201D25 !important;
+    }
+    html:not(.dark) body.korpo-design-system #tab-mes-ventes .bg-indigo-600,
+    html:not(.dark) body.korpo-design-system #tab-mes-ventes .bg-emerald-600 {
+      background-color: #181622 !important;
+      color: #FFFFFF !important;
+    }
+
+    /* WARM CHARCOAL & INK DARK MODE (ALIGNED WITH DESIGN SYSTEM TOKENS) */
+    html.dark body.korpo-design-system {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+      background-color: #111018 !important;
+      color: #F5F3F2 !important;
+    }
+    html.dark body.korpo-design-system #korpo-top-navbar {
+      background-color: #181622 !important;
+      border-bottom: 1px solid #2C2A3B !important;
+      color: #F5F3F2 !important;
+    }
+    html.dark body.korpo-design-system #desktop-sidebar {
+      background-color: #15141F !important;
+      border-right: 1px solid #2C2A3B !important;
+      color: #F5F3F2 !important;
+    }
+    html.dark body.korpo-design-system #desktop-sidebar .nav-btn {
+      color: #B8B3BF !important;
+    }
+    html.dark body.korpo-design-system #desktop-sidebar .nav-btn:hover {
+      background-color: #242232 !important;
+      color: #FFFFFF !important;
+    }
+    html.dark body.korpo-design-system #desktop-sidebar .nav-btn.bg-\[\#EAE6E5\] {
+      background-color: #2A283A !important;
+      color: #FFFFFF !important;
+    }
+    html.dark body.korpo-design-system main .bg-white,
+    html.dark body.korpo-design-system #korpo-top-navbar .bg-white {
+      background-color: #1B1A26 !important;
+      border-color: #2C2A3B !important;
+      color: #F5F3F2 !important;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35) !important;
+    }
+    html.dark body.korpo-design-system main .bg-\[\#181622\] {
+      background-color: #0D0C13 !important;
+      border-color: #363348 !important;
+      color: #FFFFFF !important;
+    }
+    html.dark body.korpo-design-system main .bg-\[\#FAF9F8\],
+    html.dark body.korpo-design-system main .bg-\[\#F5F3F2\],
+    html.dark body.korpo-design-system #korpo-top-navbar .bg-\[\#F5F3F2\] {
+      background-color: #242232 !important;
+      border-color: #323044 !important;
+      color: #F5F3F2 !important;
+    }
+    html.dark body.korpo-design-system main .text-\[\#201D25\],
+    html.dark body.korpo-design-system #korpo-top-navbar .text-\[\#201D25\] {
+      color: #F5F3F2 !important;
+    }
+    html.dark body.korpo-design-system main .text-\[\#514D56\],
+    html.dark body.korpo-design-system #korpo-top-navbar .text-\[\#514D56\] {
+      color: #B8B3BF !important;
+    }
+    html.dark body.korpo-design-system main .text-\[\#68636D\],
+    html.dark body.korpo-design-system #korpo-top-navbar .text-\[\#68636D\] {
+      color: #8D8796 !important;
+    }
+    html.dark body.korpo-design-system main .border-\[\#E7E3E2\],
+    html.dark body.korpo-design-system main .border-\[\#D3CDCB\],
+    html.dark body.korpo-design-system #korpo-top-navbar .border-\[\#E7E3E2\],
+    html.dark body.korpo-design-system #korpo-top-navbar .border-\[\#D3CDCB\] {
+      border-color: #2C2A3B !important;
+    }
+    html.dark body.korpo-design-system main .divide-\[\#E7E3E2\] > :not([hidden]) ~ :not([hidden]) {
+      border-color: #2C2A3B !important;
+    }
+    html.dark body.korpo-design-system main table thead tr {
+      background-color: #0D0C13 !important;
+      color: #FFFFFF !important;
+    }
+    html.dark body.korpo-design-system main table tbody tr:hover,
+    html.dark body.korpo-design-system main .hover\:bg-\[\#F8F6F5\]:hover {
+      background-color: #232130 !important;
+    }
+    html.dark body.korpo-design-system main .bg-\[\#E8F3ED\],
+    html.dark body.korpo-design-system main .bg-\[\#E6F3ED\] {
+      background-color: rgba(38, 100, 76, 0.28) !important;
+      color: #86EFAC !important;
+    }
+    html.dark body.korpo-design-system main .text-\[\#26644C\],
+    html.dark body.korpo-design-system main .text-\[\#28584B\] {
+      color: #86EFAC !important;
+    }
+    html.dark body.korpo-design-system main .bg-\[\#F8EFE0\] {
+      background-color: rgba(134, 88, 35, 0.30) !important;
+      color: #FCD34D !important;
+    }
+    html.dark body.korpo-design-system main .text-\[\#865823\] {
+      color: #FCD34D !important;
+    }
+    html.dark body.korpo-design-system main .bg-\[\#F8EAE9\] {
+      background-color: rgba(164, 58, 61, 0.30) !important;
+      color: #FDA4AF !important;
+    }
+    html.dark body.korpo-design-system main .text-\[\#A43A3D\] {
+      color: #FDA4AF !important;
+    }
+    html.dark body.korpo-design-system main .bg-\[\#EAE6E5\],
+    html.dark body.korpo-design-system #korpo-top-navbar .bg-\[\#EAE6E5\] {
+      background-color: #2A283A !important;
+      color: #E2DFE7 !important;
+    }

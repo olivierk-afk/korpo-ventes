@@ -2747,6 +2747,25 @@
       document.getElementById('mobile-admin-drawer-backdrop')?.classList.add('hidden');
     };
 
+    window.toggleDesktopSidebarRail = () => {
+      const sbEl = document.getElementById('desktop-sidebar');
+      if (!sbEl) return;
+      sbEl.classList.toggle('is-rail');
+    };
+
+    const KORPO_NAV_OUTLINE_SVGS = {
+      'tab-mes-ventes': '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z"/></svg>',
+      'tab-mes-commissions': '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
+      'tab-kpi': '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/></svg>',
+      'tab-classement': '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 013 3h-15a3 3 0 013-3m9 0v-3.375c0-.621-.503-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.007 0H9.497m5.007 0a7.454 7.454 0 01-.982-3.172M9.497 14.25a7.454 7.454 0 00.981-3.172M5.25 4.236c-.982.143-1.954.317-2.916.52A6.003 6.003 0 007.73 9.728M5.25 4.236V4.5c0 2.108.966 3.99 2.48 5.228M5.25 4.236V2.721C7.456 2.41 9.71 2.25 12 2.25c2.291 0 4.545.16 6.75.47v1.516M7.73 9.728a6.726 6.726 0 002.748 1.35m8.272-6.842V4.5c0 2.108-.966 3.99-2.48 5.228m2.48-5.492a46.32 46.32 0 012.916.52 6.003 6.003 0 01-5.395 4.972m0 0a6.726 6.726 0 01-2.749 1.35m0 0a6.772 6.772 0 01-3.044 0"/></svg>',
+      'tab-route': '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 6.75V15m6-6v8.25m.503 3.498l4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 00-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0z"/></svg>',
+      'tab-admin-ventes': '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z"/></svg>',
+      'tab-admin-dashboard': '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/></svg>',
+      'tab-admin-finances': '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0012 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75z"/></svg>',
+      'tab-admin-entreprises': '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21"/></svg>',
+      'tab-admin-equipe': '<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 003.741-.479 3 3 0 00-4.682-2.72m.94 3.198l.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0112 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 016 18.719m12 0a5.971 5.971 0 00-.941-3.197m0 0A5.995 5.995 0 0012 12.75a5.995 5.995 0 00-5.058 2.772m0 0a3 3 0 00-4.681 2.72 8.986 8.986 0 003.74.477m.94-3.197a5.971 5.971 0 00-.94 3.197M15 6.75a3 3 0 11-6 0 3 3 0 016 0zm6 3a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0zm-13.5 0a2.25 2.25 0 11-4.5 0 2.25 2.25 0 014.5 0z"/></svg>'
+    };
+
     function buildNavigation() {
       const isAdmin = currentProfile.role === 'admin';
 
@@ -2804,16 +2823,16 @@
         `).join('');
       }
 
-      // 3. Menu latéral gauche sur ordinateur (>= 1024px)
+      // 3. Menu latéral gauche (240px Tinted Sidebar #F3F1F0 / 64px Compact Rail)
       const desktopNav = document.getElementById('desktop-sidebar-nav');
       if (desktopNav) {
         const renderGroup = (title, items) => `
           <div class="space-y-1">
-            <div class="px-3 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">${title}</div>
+            <div class="sidebar-group-label px-3 text-[10px] font-bold uppercase tracking-wider text-[#68636D]">${title}</div>
             ${items.map(t => `
-              <button type="button" data-tab="${t.id}" class="nav-btn w-full px-3 py-2.5 text-xs font-bold rounded-xl transition flex items-center gap-2.5 text-slate-300 hover:text-white hover:bg-slate-800">
-                <span class="text-base leading-none">${t.icon}</span>
-                <span class="truncate">${t.label}</span>
+              <button type="button" data-tab="${t.id}" title="${esc(t.label)}" class="nav-btn w-full px-3 py-2 text-[13px] font-medium rounded-[10px] transition flex items-center gap-2.5 text-[#514D56] hover:text-[#181622] hover:bg-[#EAE6E5]/70">
+                ${KORPO_NAV_OUTLINE_SVGS[t.id] || `<span class="text-base leading-none">${t.icon}</span>`}
+                <span class="sidebar-label truncate">${t.label}</span>
               </button>
             `).join('')}
           </div>
@@ -2921,18 +2940,21 @@
       document.querySelectorAll('.nav-btn').forEach(btn => {
         const active = btn.dataset.tab === tabId;
         const isMobileSheetCard = Boolean(btn.closest('#mobile-admin-drawer-items'));
+        const isDesktopSidebarBtn = Boolean(btn.closest('#desktop-sidebar-nav'));
         if (isMobileSheetCard) {
-          btn.classList.toggle('border-indigo-500', active);
-          btn.classList.toggle('bg-indigo-50', active);
-          btn.classList.toggle('ring-1', active);
-          btn.classList.toggle('ring-indigo-400', active);
+          btn.classList.toggle('border-[#181622]', active);
+          btn.classList.toggle('bg-[#EAE6E5]', active);
+        } else if (isDesktopSidebarBtn) {
+          btn.classList.toggle('bg-[#EAE6E5]', active);
+          btn.classList.toggle('text-[#181622]', active);
+          btn.classList.toggle('font-bold', active);
+          btn.classList.toggle('text-[#514D56]', !active);
+          btn.classList.toggle('font-medium', !active);
         } else {
-          btn.classList.toggle('bg-indigo-600', active);
-          btn.classList.toggle('text-white', active);
-          btn.classList.toggle('shadow-xs', active);
+          btn.classList.toggle('bg-[#EAE6E5]', active);
+          btn.classList.toggle('text-[#181622]', active);
+          btn.classList.toggle('font-bold', active);
           btn.classList.toggle('text-slate-300', !active);
-          btn.classList.toggle('hover:text-white', !active);
-          btn.classList.toggle('hover:bg-slate-800', !active);
         }
       });
       if (targetSectionId === 'tab-mes-ventes') applyMobilePersonalSplitLayout();
@@ -4440,31 +4462,31 @@
         const diffSign = diffVsPrev >= 0 ? '+' : '';
         const diffColor = diffVsPrev >= 0 ? 'text-emerald-300' : 'text-rose-300';
         cardsEl.innerHTML = `
-          <div class="bg-white/10 rounded-xl p-3.5 border border-white/10 space-y-1">
-            <div class="text-[11px] text-indigo-200 font-semibold">1. Cadence actuelle</div>
-            <div class="text-xl font-extrabold text-white tabular-nums">${fmtMoney0(dailyPace)} <span class="text-xs font-normal text-slate-300">/ jour</span></div>
-            <div class="text-[11px] text-slate-300 tabular-nums">${fmtMoney0(totSigned)} sur ${elapsedBizDays}j ouvrable(s)</div>
+          <div class="bg-[#FAF9F8] rounded-[10px] p-4 border border-[#E7E3E2] space-y-1">
+            <div class="text-[11px] text-[#68636D] font-semibold">1. Cadence actuelle</div>
+            <div class="text-xl font-bold text-[#201D25] tabular-nums">${fmtMoney0(dailyPace)} <span class="text-xs font-normal text-[#68636D]">/ jour</span></div>
+            <div class="text-[11px] text-[#68636D] tabular-nums">${fmtMoney0(totSigned)} sur ${elapsedBizDays}j ouvrable(s)</div>
           </div>
-          <div class="bg-white/10 rounded-xl p-3.5 border border-white/10 space-y-1">
-            <div class="text-[11px] text-indigo-200 font-semibold">2. Cadence requise (Target)</div>
-            <div class="text-xl font-extrabold ${remainingToTarget === 0 ? 'text-emerald-400' : 'text-amber-300'} tabular-nums">
+          <div class="bg-[#FAF9F8] rounded-[10px] p-4 border border-[#E7E3E2] space-y-1">
+            <div class="text-[11px] text-[#68636D] font-semibold">2. Cadence requise (Target)</div>
+            <div class="text-xl font-bold ${remainingToTarget === 0 ? 'text-[#26644C]' : 'text-[#865823]'} tabular-nums">
               ${remainingToTarget === 0 ? 'Objectif atteint !' : `${fmtMoney0(requiredPace)} / jour`}
             </div>
-            <div class="text-[11px] text-slate-300 tabular-nums">
+            <div class="text-[11px] text-[#68636D] tabular-nums">
               ${remainingToTarget === 0 ? `Surplus : + ${fmtMoney0(totSigned - totObjective)}` : `Reste ${fmtMoney0(remainingToTarget)}${remainingBizDays > 0 ? ` (${remainingBizDays}j rest.)` : ''}`}
             </div>
           </div>
-          <div class="bg-white/10 rounded-xl p-3.5 border border-white/10 space-y-1">
-            <div class="text-[11px] text-indigo-200 font-semibold">3. Vs ${esc(prevLabelFr)}</div>
-            <div class="text-xl font-extrabold ${diffColor} tabular-nums">${diffSign}${fmtMoney0(diffVsPrev)}</div>
-            <div class="text-[11px] text-slate-300 tabular-nums">
+          <div class="bg-[#FAF9F8] rounded-[10px] p-4 border border-[#E7E3E2] space-y-1">
+            <div class="text-[11px] text-[#68636D] font-semibold">3. Vs ${esc(prevLabelFr)}</div>
+            <div class="text-xl font-bold ${diffVsPrev >= 0 ? 'text-[#26644C]' : 'text-[#A43A3D]'} tabular-nums">${diffSign}${fmtMoney0(diffVsPrev)}</div>
+            <div class="text-[11px] text-[#68636D] tabular-nums">
               ${prevComparable > 0 ? `${diffSign}${diffVsPrevPct}% (${esc(prevLabelFr)} : ${fmtMoney0(prevComparable)})` : `Aucune donnée en ${esc(prevLabelFr)}`}
             </div>
           </div>
-          <div class="bg-white/10 rounded-xl p-3.5 border border-white/10 space-y-1">
-            <div class="text-[11px] text-indigo-200 font-semibold">4. Bonus débloqués</div>
-            <div class="text-xl font-extrabold text-emerald-400 tabular-nums">${unlockedCount} / ${activeForecastReps.filter(n => n !== 'Olivier').length} reps</div>
-            <div class="text-[11px] text-slate-300">Bonus actif dès 100 % du target</div>
+          <div class="bg-[#FAF9F8] rounded-[10px] p-4 border border-[#E7E3E2] space-y-1">
+            <div class="text-[11px] text-[#68636D] font-semibold">4. Bonus débloqués</div>
+            <div class="text-xl font-bold text-[#201D25] tabular-nums">${unlockedCount} / ${activeForecastReps.filter(n => n !== 'Olivier').length} reps</div>
+            <div class="text-[11px] text-[#68636D]">Bonus actif dès 100 % du target</div>
           </div>
         `;
       }
@@ -4473,24 +4495,24 @@
       if (tbodyEl) {
         tbodyEl.innerHTML = repRowsData.map(r => {
           const statusBadgeHtml = r.isAdminRep
-            ? `<span class="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 font-bold text-[10px]">Direction</span>`
+            ? `<span class="px-2.5 py-0.5 rounded-full bg-[#EAE6E5] text-[#514D56] font-semibold text-[11px]">Direction</span>`
             : (r.unlocked
-              ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300 border border-emerald-400/40 font-extrabold text-[10px]">🔥 +${esc(r.bonusStr)} ACTIF</span>`
-              : `<span class="px-2 py-0.5 rounded-full bg-white/10 text-slate-300 font-semibold text-[10px]">+${esc(r.bonusStr)} à débloquer</span>`);
+              ? `<span class="px-2.5 py-0.5 rounded-full bg-[#E8F3ED] text-[#26644C] font-semibold text-[11px]">+${esc(r.bonusStr)} ACTIF</span>`
+              : `<span class="px-2.5 py-0.5 rounded-full bg-[#F8EFE0] text-[#865823] font-semibold text-[11px]">+${esc(r.bonusStr)} à débloquer</span>`);
 
           return `
-            <tr class="hover:bg-white/5 transition">
-              <td class="py-2.5 px-4 font-bold text-white">${esc(r.rn)}</td>
-              <td class="py-2.5 px-3 text-right tabular-nums font-bold text-slate-100">${fmtMoney0(r.signed)}</td>
-              <td class="py-2.5 px-3 text-right tabular-nums text-slate-300">${fmtMoney0(r.target)}</td>
+            <tr class="hover:bg-[#F8F6F5] transition">
+              <td class="py-2.5 px-4 font-semibold text-[#201D25]">${esc(r.rn)}</td>
+              <td class="py-2.5 px-3 text-right tabular-nums font-semibold text-[#201D25]">${fmtMoney0(r.signed)}</td>
+              <td class="py-2.5 px-3 text-right tabular-nums text-[#514D56]">${fmtMoney0(r.target)}</td>
               <td class="py-2.5 px-3 text-center tabular-nums">
-                <span class="font-extrabold ${r.pct >= 100 ? 'text-emerald-400' : (r.pct >= 65 ? 'text-amber-300' : 'text-slate-200')}">${r.pct} %</span>
+                <span class="font-bold ${r.pct >= 100 ? 'text-[#26644C]' : (r.pct >= 65 ? 'text-[#865823]' : 'text-[#201D25]')}">${r.pct} %</span>
               </td>
-              <td class="py-2.5 px-3 text-right tabular-nums ${r.gap === 0 ? 'text-emerald-300 font-bold' : 'text-slate-300'}">
-                ${r.gap === 0 ? '✓ Atteint' : fmtMoney0(r.gap)}
+              <td class="py-2.5 px-3 text-right tabular-nums ${r.gap === 0 ? 'text-[#26644C] font-semibold' : 'text-[#514D56]'}">
+                ${r.gap === 0 ? 'Atteint' : fmtMoney0(r.gap)}
               </td>
               <td class="py-2.5 px-3 text-center">${statusBadgeHtml}</td>
-              <td class="py-2.5 px-4 text-right tabular-nums font-extrabold text-emerald-300">${fmtMoney(r.commEarned)}</td>
+              <td class="py-2.5 px-4 text-right tabular-nums font-bold text-[#201D25]">${fmtMoney(r.commEarned)}</td>
             </tr>
           `;
         }).join('');
@@ -5578,8 +5600,8 @@
       document.querySelectorAll('.kpi-pill-btn').forEach(btn => {
         const isAct = btn.dataset.kpiMode === activeKpiMode;
         btn.className = isAct
-          ? 'kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-extrabold rounded-xl bg-indigo-600 text-white shadow-2xs transition whitespace-nowrap cursor-pointer'
-          : 'kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer';
+          ? 'kpi-pill-btn shrink-0 px-3 py-1.5 text-xs font-semibold rounded-[10px] bg-[#181622] text-white transition whitespace-nowrap cursor-pointer'
+          : 'kpi-pill-btn shrink-0 px-3 py-1.5 text-xs font-medium rounded-[10px] bg-[#F5F3F2] text-[#514D56] hover:bg-[#EAE6E5] hover:text-[#201D25] border border-[#E7E3E2] transition whitespace-nowrap cursor-pointer';
       });
       const selMonthEl = document.getElementById('kpi-select-month');
       if (!selMonthEl.value) populateKpiMonthSelect(false);
@@ -5731,16 +5753,16 @@
             `}
         </div>
 
-        <div class="bg-gradient-to-br from-slate-900 to-indigo-950 p-5 rounded-2xl text-white shadow-md space-y-2">
+        <div class="bg-[#181622] p-5 rounded-[10px] border border-[#181622] text-white shadow-[0_1px_2px_rgba(24,22,34,0.04)] space-y-2.5 text-left">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-indigo-200">${isEntFiltered ? `4. Volume ${esc(entFilter)}` : '4. Volume de ventes'}</span>
-            <span class="px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-emerald-500/20 text-emerald-300">${objDol > 0 ? `${dolPct} %` : '—'}</span>
+            <span class="text-xs font-semibold text-[#D8D4DF]">${isEntFiltered ? `4. Volume ${esc(entFilter)}` : '4. Volume de ventes'}</span>
+            <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-[#E6F3ED] text-[#28584B] tabular-nums">${objDol > 0 ? `${dolPct} %` : '—'}</span>
           </div>
-          <div class="text-2xl sm:text-3xl font-extrabold text-emerald-400 tabular-nums">${fmtMoney0(ventesDol)}</div>
-          <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden">
-            <div class="h-full bg-emerald-400 rounded-full" style="width: ${Math.min(100, dolPct)}%"></div>
+          <div class="text-[28px] font-extrabold text-white tracking-tight leading-none tabular-nums">${fmtMoney0(ventesDol)}</div>
+          <div class="w-full h-2 bg-white/15 rounded-full overflow-hidden">
+            <div class="h-full bg-[#6D8C82] rounded-full" style="width: ${Math.min(100, dolPct)}%"></div>
           </div>
-          <div class="text-[11px] text-slate-300">Objectif : ${objDol > 0 ? fmtMoney0(objDol) : 'Non défini'}</div>
+          <div class="text-[12px] text-[#D8D4DF] tabular-nums">Objectif : ${objDol > 0 ? fmtMoney0(objDol) : 'Non défini'}</div>
         </div>
       `;
 
@@ -5828,16 +5850,16 @@
 
       document.getElementById('table-kpi-team-compare').innerHTML = `
         <thead>
-          <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
-            <th class="py-3 px-5">🧑‍💼 Représentant</th>
-            <th class="py-3 px-4 text-center">📅 RDV Réa / Bookés</th>
-            <th class="py-3 px-4 text-center">✍️ Ventes fermées</th>
-            <th class="py-3 px-4 text-center">📈 % Close</th>
-            <th class="py-3 px-4 text-right">💵 Volume généré</th>
-            <th class="py-3 px-5">🎯 Progression objectif</th>
+          <tr class="bg-[#181622] text-white text-[11px] font-semibold uppercase tracking-wider">
+            <th class="py-3 px-5">Représentant</th>
+            <th class="py-3 px-4 text-center">RDV Réa / Bookés</th>
+            <th class="py-3 px-4 text-center">Ventes fermées</th>
+            <th class="py-3 px-4 text-center">% Close</th>
+            <th class="py-3 px-4 text-right">Volume généré</th>
+            <th class="py-3 px-5">Progression objectif</th>
           </tr>
         </thead>
-        <tbody class="divide-y divide-slate-100">${compareRows}</tbody>
+        <tbody class="divide-y divide-[#E7E3E2] bg-white">${compareRows}</tbody>
       `;
 
       const mobileKpiCardsEl = document.getElementById('mobile-kpi-team-cards');
@@ -11697,26 +11719,37 @@
       state.ventes.forEach(v => {
         const sYm = getSaleStatsMonth(v);
         if (!sYm) return;
-        byMonth.set(sYm, (byMonth.get(sYm) || 0) + Number(v.valeur || 0));
+        const prev = byMonth.get(sYm) || { sales: 0, margin: 0 };
+        prev.sales += Number(v.valeur || 0);
+        prev.margin += Number(v.commission_olivier || 0);
+        byMonth.set(sYm, prev);
       });
       const monthsSorted = Array.from(byMonth.entries()).sort((a, b) => a[0].localeCompare(b[0]));
-      const maxVal = Math.max(...monthsSorted.map(x => x[1]), 1);
+      const maxVal = Math.max(...monthsSorted.map(x => x[1].sales), 1);
 
       document.getElementById('dash-monthly-chart').innerHTML = monthsSorted.length
-        ? monthsSorted.map(([ym, total]) => {
-            const hPct = Math.max(10, Math.round((total / maxVal) * 100));
+        ? monthsSorted.map(([ym, rec]) => {
+            const hSalesPct = Math.max(12, Math.round((rec.sales / maxVal) * 100));
+            const hMarginPct = rec.margin > 0 ? Math.max(8, Math.round((rec.margin / maxVal) * 100)) : 4;
             const isSelected = dashPeriod.mode === 'future' ? (ym > currentMonthStr) : (m === ym);
             return `
-              <button onclick="selectDashMonth('${ym}')" class="group flex flex-col items-center gap-2 text-center focus:outline-none">
-                <span class="text-[10px] font-bold text-slate-500 group-hover:text-indigo-600 tabular-nums">${Math.round(total / 1000)}k$</span>
-                <div class="w-full h-28 bg-slate-100 rounded-xl flex items-end p-1">
-                  <div class="w-full rounded-lg transition-all ${isSelected ? 'bg-emerald-500' : 'bg-indigo-600 group-hover:bg-indigo-500'}" style="height: ${hPct}%"></div>
+              <button type="button" onclick="selectDashMonth('${ym}')" class="group relative flex flex-col items-center gap-1.5 text-center focus:outline-none cursor-pointer">
+                <!-- INK HOVER TOOLTIP WITH POINTER -->
+                <div class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 absolute -top-14 left-1/2 -translate-x-1/2 z-20 bg-[#181622] text-white text-[10px] font-semibold px-2.5 py-1.5 rounded-[8px] shadow-lg whitespace-nowrap tabular-nums">
+                  <div>Ventes : <strong>${fmtMoney0(rec.sales)}</strong></div>
+                  <div class="text-[#D8D4DF]">Marge : <strong>${fmtMoney0(rec.margin)}</strong></div>
+                  <div class="w-2 h-2 bg-[#181622] rotate-45 mx-auto -mb-2.5 mt-0.5"></div>
                 </div>
-                <span class="text-[11px] font-bold ${isSelected ? 'text-emerald-600' : 'text-slate-600'}">${esc(formatYearMonthLabelFr(ym, true))}</span>
+                <span class="text-[11px] font-medium text-[#68636D] group-hover:text-[#201D25] tabular-nums">${Math.round(rec.sales / 1000)}k</span>
+                <div class="w-full h-32 bg-[#F5F3F2] rounded-[8px] flex items-end justify-center gap-1 px-1.5 pt-2 pb-1 border ${isSelected ? 'border-[#181622] ring-1 ring-[#181622]/20' : 'border-transparent'}">
+                  <div class="w-1/2 rounded-t-[4px] bg-[#292633] transition-all" style="height: ${hSalesPct}%"></div>
+                  <div class="w-1/2 rounded-t-[4px] bg-[#6D8C82] transition-all" style="height: ${hMarginPct}%"></div>
+                </div>
+                <span class="text-[11px] font-medium ${isSelected ? 'text-[#201D25] font-bold' : 'text-[#68636D]'}">${esc(formatYearMonthLabelFr(ym, true))}</span>
               </button>
             `;
           }).join('')
-        : `<p class="col-span-full text-xs text-slate-400">Aucune donnée mensuelle disponible.</p>`;
+        : `<p class="col-span-full text-xs text-[#68636D]">Aucune donnée mensuelle disponible.</p>`;
 
       const dashRepEntities = [
         ...state.representants.map(r => ({ ...r, _isArchived: false })),
@@ -11801,28 +11834,125 @@
 
       const entMedals = ['🥇', '🥈', '🥉'];
       document.getElementById('tbody-dash-ent').innerHTML = rankedEntreprises.map((item, idx) => {
-        const rankTag = item.commOliVol > 0 && idx < 3
-          ? `<span class="text-sm leading-none">${entMedals[idx]}</span>`
-          : `<span class="text-[11px] font-bold text-slate-400 w-4 text-center">#${idx + 1}</span>`;
+        const rankTag = `<span class="text-[11px] font-bold text-[#68636D] w-4 text-center">#${idx + 1}</span>`;
         return `
-          <tr class="h-11 ${idx === 0 && item.commOliVol > 0 ? 'bg-emerald-50/40' : ''}">
-            <td class="py-2.5 pr-2 whitespace-nowrap align-middle">
-              <div class="inline-flex items-center gap-1.5">
+          <tr class="h-11 hover:bg-[#F8F6F5] transition">
+            <td class="py-2.5 px-4 whitespace-nowrap align-middle">
+              <div class="inline-flex items-center gap-2">
                 ${rankTag}
                 ${entBadge(item.e.nom)}
               </div>
             </td>
-            <td class="py-2.5 px-2 text-right tabular-nums font-medium whitespace-nowrap align-middle">${fmtMoney(item.ventesVol)}</td>
-            <td class="py-2.5 px-2 text-right tabular-nums text-amber-600 font-semibold whitespace-nowrap align-middle">${fmtMoney(item.commRepVol)}</td>
-            <td class="py-2.5 px-2 text-right tabular-nums text-emerald-600 font-extrabold whitespace-nowrap align-middle">${fmtMoney(item.commOliVol)}</td>
-            <td class="py-2.5 pl-2 text-right tabular-nums whitespace-nowrap align-middle">
-              <span class="px-1.5 py-0.5 text-[11px] font-bold rounded-md ${item.margePct > 0 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/80' : 'text-slate-400'}">
+            <td class="py-2.5 px-3 text-right tabular-nums font-semibold text-[#201D25] whitespace-nowrap align-middle">${fmtMoney(item.ventesVol)}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-[#514D56] font-medium whitespace-nowrap align-middle">${fmtMoney(item.commRepVol)}</td>
+            <td class="py-2.5 px-3 text-right tabular-nums text-[#201D25] font-bold whitespace-nowrap align-middle">${fmtMoney(item.commOliVol)}</td>
+            <td class="py-2.5 px-4 text-right tabular-nums whitespace-nowrap align-middle">
+              <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full ${item.margePct > 0 ? 'bg-[#E8F3ED] text-[#26644C]' : 'bg-[#EAE6E5] text-[#514D56]'}">
                 ${item.margePct > 0 ? `${item.margePct.toFixed(2)} %` : '—'}
               </span>
             </td>
           </tr>
         `;
       }).join('');
+
+      // SVG DONUT CHART (GRAPHITE #292633, DUSTY MAUVE #776C82, MUTED OCHRE #AD824F, SAGE #6D8C82)
+      const donutBox = document.getElementById('dash-partner-donut-box');
+      if (donutBox) {
+        const donutPalette = ['#292633', '#776C82', '#AD824F', '#6D8C82'];
+        const sortedBySales = [...rankedEntreprises].filter(x => x.ventesVol > 0).sort((a, b) => b.ventesVol - a.ventesVol);
+        const topSegments = sortedBySales.slice(0, 3).map(x => ({ label: x.e.nom, value: x.ventesVol }));
+        const otherSum = sortedBySales.slice(3).reduce((s, x) => s + x.ventesVol, 0);
+        if (otherSum > 0) topSegments.push({ label: 'Autres partenaires', value: otherSum });
+        const donutTotal = topSegments.reduce((s, x) => s + x.value, 0);
+
+        const radius = 54;
+        const circumference = 2 * Math.PI * radius;
+        let offsetAccum = 0;
+        const arcsHtml = donutTotal > 0
+          ? topSegments.map((seg, i) => {
+              const frac = seg.value / donutTotal;
+              const dashLen = frac * circumference;
+              const color = donutPalette[i % donutPalette.length];
+              const arc = `<circle cx="72" cy="72" r="${radius}" fill="none" stroke="${color}" stroke-width="18" stroke-dasharray="${dashLen.toFixed(2)} ${circumference.toFixed(2)}" stroke-dashoffset="${(-offsetAccum).toFixed(2)}" transform="rotate(-90 72 72)" />`;
+              offsetAccum += dashLen;
+              return arc;
+            }).join('')
+          : '';
+
+        const legendHtml = topSegments.length
+          ? topSegments.map((seg, i) => {
+              const pct = donutTotal > 0 ? Math.round((seg.value / donutTotal) * 100) : 0;
+              const color = donutPalette[i % donutPalette.length];
+              return `
+                <div class="flex items-center justify-between gap-2 text-[12px] py-1">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${color};"></span>
+                    <span class="font-medium text-[#201D25] truncate">${esc(seg.label)}</span>
+                    <span class="text-[11px] text-[#68636D] tabular-nums">(${pct}%)</span>
+                  </div>
+                  <strong class="font-bold text-[#201D25] tabular-nums shrink-0">${fmtMoney0(seg.value)}</strong>
+                </div>
+              `;
+            }).join('')
+          : `<div class="text-xs text-[#68636D] italic">Aucune vente enregistrée sur cette période.</div>`;
+
+        donutBox.innerHTML = `
+          <div class="flex flex-col sm:flex-row items-center gap-5">
+            <div class="relative w-36 h-36 shrink-0 flex items-center justify-center">
+              <svg viewBox="0 0 144 144" class="w-36 h-36">
+                <circle cx="72" cy="72" r="${radius}" fill="none" stroke="#EAE6E5" stroke-width="18" />
+                ${arcsHtml}
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-3">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-[#68636D]">Total</span>
+                <span class="text-sm font-extrabold text-[#201D25] tabular-nums leading-tight mt-0.5">${fmtMoney0(donutTotal)}</span>
+              </div>
+            </div>
+            <div class="flex-1 w-full divide-y divide-[#E7E3E2]">
+              ${legendHtml}
+            </div>
+          </div>
+        `;
+      }
+
+      // ACTIVITY LIST (NEUTRAL #EAE6E5 AVATARS + SEMANTIC STATUS TILES + MUTED #68636D TIMESTAMPS)
+      const activityEl = document.getElementById('dash-recent-activity-list');
+      if (activityEl) {
+        const recentSales = [...statsList]
+          .sort((a, b) => String(b.created_at || b.date_vente || '').localeCompare(String(a.created_at || a.date_vente || '')))
+          .slice(0, 8);
+
+        activityEl.innerHTML = recentSales.length
+          ? recentSales.map(v => {
+              const repN = state.representants.find(r => String(r.id) === String(v.representant_id))?.nom || resolveSaleArchivedRepName(v) || 'Rep';
+              const entN = state.entreprises.find(e => String(e.id) === String(v.entreprise_id))?.nom || resolveSaleArchivedEntName(v) || 'Partenaire';
+              const cliN = state.clients.find(c => String(c.id) === String(v.client_id))?.nom || 'Client';
+              const isConfirmed = v.statut_depot === 'depot_recu';
+              const isHit = isHitSale(v);
+              const statusTile = isHit
+                ? `<span class="w-6 h-6 rounded-[6px] bg-[#F8EAE9] text-[#A43A3D] flex items-center justify-center text-xs font-bold shrink-0" title="HIT">!</span>`
+                : (isConfirmed
+                  ? `<span class="w-6 h-6 rounded-[6px] bg-[#E8F3ED] text-[#26644C] flex items-center justify-center text-xs font-bold shrink-0" title="Confirmé">✓</span>`
+                  : `<span class="w-6 h-6 rounded-[6px] bg-[#F8EFE0] text-[#865823] flex items-center justify-center text-xs font-bold shrink-0" title="En attente">•</span>`);
+
+              return `
+                <div class="px-5 py-3.5 hover:bg-[#F8F6F5] transition flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-8 h-8 rounded-full bg-[#EAE6E5] text-[#181622] text-xs font-bold flex items-center justify-center shrink-0">${esc(repN.slice(0, 2).toUpperCase())}</div>
+                    <div class="min-w-0">
+                      <div class="text-[13px] font-semibold text-[#201D25] truncate">${esc(cliN)} <span class="text-[#68636D] font-normal">• ${esc(entN)}</span></div>
+                      <div class="text-[11px] text-[#68636D] truncate">${esc(repN)} • ${esc(v.date_vente || '')}</div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-[13px] font-bold text-[#201D25] tabular-nums">${fmtMoney0(v.valeur)}</span>
+                    ${statusTile}
+                  </div>
+                </div>
+              `;
+            }).join('')
+          : `<div class="p-6 text-center text-xs text-[#68636D]">Aucune activité récente sur cette période.</div>`;
+      }
     }
 
     function getSaleTargetFutureMonth(v) {
@@ -13165,25 +13295,25 @@ Olivier — Korpo Solutions`;
       }).sort((a, b) => b.volumeSigned - a.volumeSigned);
 
       summaryEl.innerHTML = `
-        <div class="korpo-subpanel bg-slate-50 p-4 rounded-2xl border border-slate-200/80 text-left space-y-1">
-          <div class="text-[11px] font-bold text-slate-500">Partenaires actifs</div>
-          <div class="text-2xl font-extrabold text-slate-900 tabular-nums">${activeEnts.length}</div>
-          <div class="text-[11px] text-slate-400">Compagnies représentées</div>
+        <div class="korpo-subpanel bg-slate-50 p-4 rounded-2xl border border-slate-200/80 text-left flex flex-col justify-between min-h-[104px]">
+          <div class="text-[11px] font-bold text-slate-500 truncate">Partenaires actifs</div>
+          <div class="text-2xl font-extrabold text-slate-900 tabular-nums leading-tight my-1">${activeEnts.length}</div>
+          <div class="text-[11px] text-slate-400 truncate">Compagnies représentées</div>
         </div>
-        <div class="korpo-subpanel bg-slate-50 p-4 rounded-2xl border border-slate-200/80 text-left space-y-1">
-          <div class="text-[11px] font-bold text-slate-500">Volume généré (${esc(periodLabel)})</div>
-          <div class="text-2xl font-extrabold text-indigo-700 tabular-nums">${fmtMoney0(totVolumeAll)}</div>
-          <div class="text-[11px] text-slate-400">Total contrats signés</div>
+        <div class="korpo-subpanel bg-slate-50 p-4 rounded-2xl border border-slate-200/80 text-left flex flex-col justify-between min-h-[104px]">
+          <div class="text-[11px] font-bold text-slate-500 truncate">Volume généré (${esc(periodLabel)})</div>
+          <div class="text-2xl font-extrabold text-indigo-700 tabular-nums leading-tight my-1">${fmtMoney0(totVolumeAll)}</div>
+          <div class="text-[11px] text-slate-400 truncate">Total contrats signés</div>
         </div>
-        <div class="korpo-subpanel bg-slate-50 p-4 rounded-2xl border border-slate-200/80 text-left space-y-1">
-          <div class="text-[11px] font-bold text-slate-500">Marge nette Korpo</div>
-          <div class="text-2xl font-extrabold text-emerald-700 tabular-nums">${fmtMoney(totKorpoNetAll)}</div>
-          <div class="text-[11px] text-slate-400 tabular-nums">Facturable : ${fmtMoney(totKorpoGrossAll)} HT</div>
+        <div class="korpo-subpanel bg-slate-50 p-4 rounded-2xl border border-slate-200/80 text-left flex flex-col justify-between min-h-[104px]">
+          <div class="text-[11px] font-bold text-slate-500 truncate">Marge nette Korpo</div>
+          <div class="text-2xl font-extrabold text-emerald-700 tabular-nums leading-tight my-1">${fmtMoney(totKorpoNetAll)}</div>
+          <div class="text-[11px] text-slate-400 tabular-nums truncate">Facturable : ${fmtMoney(totKorpoGrossAll)} HT</div>
         </div>
-        <div class="korpo-subpanel bg-slate-50 p-4 rounded-2xl border border-slate-200/80 text-left space-y-1">
-          <div class="text-[11px] font-bold text-slate-500">À encaisser (Wave HT)</div>
-          <div class="text-2xl font-extrabold ${totUnbilledOrPendingPartnerAll > 0 ? 'text-amber-700' : 'text-slate-900'} tabular-nums">${fmtMoney(totUnbilledOrPendingPartnerAll)}</div>
-          <div class="text-[11px] text-slate-400">Dossiers confirmés non réglés</div>
+        <div class="korpo-subpanel bg-slate-50 p-4 rounded-2xl border border-slate-200/80 text-left flex flex-col justify-between min-h-[104px]">
+          <div class="text-[11px] font-bold text-slate-500 truncate">À encaisser (Wave HT)</div>
+          <div class="text-2xl font-extrabold ${totUnbilledOrPendingPartnerAll > 0 ? 'text-amber-700' : 'text-slate-900'} tabular-nums leading-tight my-1">${fmtMoney(totUnbilledOrPendingPartnerAll)}</div>
+          <div class="text-[11px] text-slate-400 truncate">Dossiers confirmés non réglés</div>
         </div>
       `;
 
@@ -13271,60 +13401,67 @@ Olivier — Korpo Solutions`;
         ).join('');
 
         return `
-          <div id="partner-card-${esc(e.id)}" class="korpo-entity-card bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-5 text-left">
+          <div id="partner-card-${esc(e.id)}" class="korpo-entity-card h-full bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-4 text-left">
             <div class="space-y-4">
-              <!-- 1. EN-TÊTE ÉPURÉ -->
-              <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
-                <div class="flex flex-wrap items-center gap-2">
+              <!-- 1. EN-TÊTE ÉPURÉ & UNIFORME -->
+              <div class="flex items-center justify-between gap-2 pb-3.5 border-b border-slate-100 min-h-[3.25rem]">
+                <div class="flex flex-wrap items-center gap-1.5 min-w-0">
                   ${entBadge(e.nom)}
-                  <button type="button" onclick="toggleEntrepriseDepot('${esc(e.id)}')" title="Basculer l'exigence de dépôt" class="text-[11px] font-bold px-2.5 py-1 rounded-xl border transition cursor-pointer ${e.depot_requis === false ? 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'}">${e.depot_requis === false ? '🚫 Sans dépôt' : '💵 Dépôt exigé'}</button>
-                  ${isToitexSpecial ? '<span class="px-2.5 py-1 text-[10.5px] font-bold rounded-xl bg-amber-50 text-amber-800 border border-amber-200" title="Seules les ventes d’Olivier (10 %) sont facturées à Toitex">★ 10 % Olivier</span>' : ''}
+                  <button type="button" onclick="toggleEntrepriseDepot('${esc(e.id)}')" title="Basculer l'exigence de dépôt" class="text-[11px] font-bold px-2.5 py-1 rounded-xl border transition cursor-pointer whitespace-nowrap ${e.depot_requis === false ? 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'}">${e.depot_requis === false ? '🚫 Sans dépôt' : '💵 Dépôt exigé'}</button>
+                  ${isToitexSpecial ? '<span class="px-2 py-1 text-[10px] font-bold rounded-xl bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap" title="Seules les ventes d’Olivier (10 %) sont facturées à Toitex">★ 10 % Oli</span>' : ''}
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
-                  <button type="button" onclick="openPartnerStatementModal('${esc(e.id)}')" title="Générer le relevé détaillé PDF / CSV / Courriel" class="h-8 px-3 text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-2xs transition cursor-pointer inline-flex items-center gap-1.5">
-                    <span>🧾</span><span>Relevé PDF / CSV</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onclick="openPartnerStatementModal('${esc(e.id)}')" title="Générer le relevé détaillé PDF / CSV / Courriel" class="h-8 px-3 text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-2xs transition cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap">
+                    <span>🧾</span><span>Relevé</span>
                   </button>
                   <button type="button" onclick="deleteEntreprise('${esc(e.id)}')" title="Supprimer cette entreprise" class="h-8 w-8 text-xs font-bold text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer flex items-center justify-center">✕</button>
                 </div>
               </div>
 
-              <!-- 2. 4 INDICATEURS CHIFFRÉS ALIGNÉS -->
+              <!-- 2. 4 INDICATEURS CHIFFRÉS DE TAILLE STRICTEMENT IDENTIQUE -->
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <div class="korpo-subpanel bg-slate-50/90 rounded-2xl border border-slate-200/70 p-3 flex flex-col justify-between">
-                  <span class="text-[10.5px] font-bold text-slate-400">Volume signé</span>
-                  <strong class="text-sm font-extrabold text-slate-900 tabular-nums mt-1">${fmtMoney0(volumeSigned)}</strong>
+                <div class="korpo-subpanel h-[74px] bg-slate-50/90 rounded-2xl border border-slate-200/70 p-3 flex flex-col justify-between">
+                  <span class="text-[10.5px] font-bold text-slate-400 truncate">Volume signé</span>
+                  <strong class="text-sm font-extrabold text-slate-900 tabular-nums leading-tight truncate">${fmtMoney0(volumeSigned)}</strong>
                 </div>
-                <div class="korpo-subpanel bg-slate-50/90 rounded-2xl border border-slate-200/70 p-3 flex flex-col justify-between">
-                  <span class="text-[10.5px] font-bold text-slate-400">Dossiers</span>
-                  <div class="mt-1">
+                <div class="korpo-subpanel h-[74px] bg-slate-50/90 rounded-2xl border border-slate-200/70 p-3 flex flex-col justify-between">
+                  <span class="text-[10.5px] font-bold text-slate-400 truncate">Dossiers</span>
+                  <div class="leading-tight truncate">
                     <strong class="text-sm font-extrabold text-slate-900 tabular-nums">${entSales.length}</strong>
                     <span class="text-[10px] text-emerald-700 font-semibold ml-1">${confirmedSales.length} conf.</span>
                   </div>
                 </div>
-                <div class="korpo-subpanel bg-slate-50/90 rounded-2xl border border-slate-200/70 p-3 flex flex-col justify-between">
-                  <span class="text-[10.5px] font-bold text-slate-400">Panier moyen</span>
-                  <strong class="text-sm font-extrabold text-slate-900 tabular-nums mt-1">${fmtMoney0(avgTicket)}</strong>
+                <div class="korpo-subpanel h-[74px] bg-slate-50/90 rounded-2xl border border-slate-200/70 p-3 flex flex-col justify-between">
+                  <span class="text-[10.5px] font-bold text-slate-400 truncate">Panier moyen</span>
+                  <strong class="text-sm font-extrabold text-slate-900 tabular-nums leading-tight truncate">${fmtMoney0(avgTicket)}</strong>
                 </div>
-                <div class="korpo-subpanel bg-slate-50/90 rounded-2xl border border-slate-200/70 p-3 flex flex-col justify-between">
-                  <span class="text-[10.5px] font-bold text-emerald-700">Marge Korpo</span>
-                  <strong class="text-sm font-extrabold text-emerald-700 tabular-nums mt-1">${fmtMoney(korpoNetMargin)}</strong>
+                <div class="korpo-subpanel h-[74px] bg-slate-50/90 rounded-2xl border border-slate-200/70 p-3 flex flex-col justify-between">
+                  <span class="text-[10.5px] font-bold text-emerald-700 truncate">Marge Korpo</span>
+                  <strong class="text-sm font-extrabold text-emerald-700 tabular-nums leading-tight truncate">${fmtMoney(korpoNetMargin)}</strong>
                 </div>
               </div>
 
-              <!-- 3. PROGRESSION OBJECTIF & RÉPARTITION ÉQUIPE -->
-              ${periodObj > 0 ? `
-                <div class="space-y-1.5">
-                  <div class="flex items-center justify-between text-[11px] font-bold tabular-nums">
-                    <span class="text-slate-600">Objectif : ${fmtMoney0(volumeSigned)} / ${fmtMoney0(periodObj)}</span>
-                    <span class="${objPct >= 100 ? 'text-emerald-600' : 'text-indigo-700'} font-extrabold">${objPct} %</span>
+              <!-- 3. PROGRESSION OBJECTIF & RÉPARTITION ÉQUIPE (HAUTEURS FIXES UNIFORMES) -->
+              <div class="min-h-[36px] flex flex-col justify-center">
+                ${periodObj > 0 ? `
+                  <div class="space-y-1.5">
+                    <div class="flex items-center justify-between text-[11px] font-bold tabular-nums">
+                      <span class="text-slate-600">Objectif : ${fmtMoney0(volumeSigned)} / ${fmtMoney0(periodObj)}</span>
+                      <span class="${objPct >= 100 ? 'text-emerald-600' : 'text-indigo-700'} font-extrabold">${objPct} %</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                      <div class="h-full ${progressColor(objPct)} rounded-full transition-all duration-500" style="width: ${Math.min(100, objPct)}%"></div>
+                    </div>
                   </div>
-                  <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                    <div class="h-full ${progressColor(objPct)} rounded-full transition-all duration-500" style="width: ${Math.min(100, objPct)}%"></div>
+                ` : `
+                  <div class="flex items-center justify-between text-[11px] text-slate-400 px-3 py-1.5 rounded-xl bg-slate-50/80 border border-slate-200/60">
+                    <span>Objectif mensuel : non défini</span>
+                    <span class="text-[10px] font-semibold">Configurer ci-dessous</span>
                   </div>
-                </div>
-              ` : ''}
+                `}
+              </div>
 
-              <div class="flex flex-wrap items-center gap-1.5">
+              <div class="min-h-[54px] flex flex-wrap items-center content-start gap-1.5">
                 <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400 mr-1">Équipe :</span>
                 ${repPillsHtml}
               </div>
@@ -13388,9 +13525,9 @@ Olivier — Korpo Solutions`;
                   <span class="text-xs font-extrabold text-slate-800">⚙️ Grille des taux (${entRates.length})</span>
                   <span class="text-[10.5px] text-slate-400">Client spécifique prioritaire</span>
                 </div>
-                <div class="border border-slate-200/80 rounded-2xl overflow-x-auto">
+                <div class="h-[136px] overflow-y-auto border border-slate-200/80 rounded-2xl overflow-x-auto">
                   <table class="w-full text-left border-collapse text-xs">
-                    <thead>
+                    <thead class="sticky top-0 z-10">
                       <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase text-slate-500">
                         <th class="py-2 px-3">Rep</th>
                         <th class="py-2 px-2.5">Portée</th>
