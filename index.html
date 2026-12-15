@@ -13,12 +13,12 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261215z" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=20261215r" />
   <script>
     (function() {
       try {
-        var UI_VER = '20261215z';
+        var UI_VER = '20261215r';
         if (localStorage.getItem('korpo_ui_ver') !== UI_VER) {
           localStorage.setItem('korpo_ui_ver', UI_VER);
           if ('caches' in window) {
@@ -33,16 +33,14 @@
           }
         }
         var savedTheme = localStorage.getItem('korpo_theme_v1');
-        if (savedTheme === 'dark') {
+        if (savedTheme === 'dark' || (!savedTheme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
           document.documentElement.classList.add('dark');
-        } else {
-          document.documentElement.classList.remove('dark');
         }
       } catch (e) {}
     })();
   </script>
 </head>
-<body class="korpo-design-system bg-[#FAF9F8] text-[#201D25] min-h-screen antialiased selection:bg-[#181622] selection:text-white">
+<body class="bg-slate-50/90 text-slate-900 min-h-screen antialiased selection:bg-indigo-600 selection:text-white">
 
   <!-- ÉCRAN D'ACCUEIL & CHARGEMENT INITIAL -->
   <div id="korpo-startup-splash" class="fixed inset-0 z-[100] bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-white flex items-center justify-center p-6 transition-opacity duration-300 no-print">
@@ -1205,76 +1203,70 @@
 
   <!-- APPLICATION PRINCIPALE -->
   <div id="screen-app" class="hidden min-h-screen flex flex-col">
-    <!-- HEADER (64px Sticky White Navbar) -->
-    <header id="korpo-top-navbar" class="bg-white text-[#201D25] border-b border-[#E7E3E2] sticky top-0 z-30 no-print">
-      <div class="w-full px-4 sm:px-5 h-16 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3 min-w-0">
-          <button id="btn-toggle-sidebar-rail" type="button" onclick="toggleDesktopSidebarRail()" title="Réduire / Étendre la barre latérale" class="hidden md:inline-flex lg:inline-flex w-9 h-9 rounded-[10px] bg-[#F5F3F2] hover:bg-[#EAE6E5] border border-[#E7E3E2] text-[#201D25] items-center justify-center transition cursor-pointer shrink-0">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"/></svg>
-          </button>
-          <div class="w-9 h-9 shrink-0 rounded-full bg-white border-2 border-[#181622] text-[#181622] flex items-center justify-center font-extrabold text-sm tracking-tight">K</div>
-          <div class="flex items-center gap-2.5 min-w-0">
-            <span class="font-bold text-[20px] tracking-tight text-[#201D25] truncate">Korpo<span class="hidden sm:inline"> Solutions</span></span>
-            <span id="header-role-badge" class="hidden sm:inline-flex text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EAE6E5] text-[#514D56] shrink-0"></span>
+    <!-- HEADER -->
+    <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md no-print">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
+        <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+          <div class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-xl bg-gradient-to-br from-indigo-500 to-emerald-400 text-slate-950 flex items-center justify-center font-extrabold text-sm sm:text-base shadow-sm">K</div>
+          <div class="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+            <span class="font-extrabold text-sm sm:text-base tracking-tight text-white truncate">Korpo<span class="hidden sm:inline"> Solutions</span></span>
+            <span id="header-role-badge" class="hidden sm:inline-flex text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 shrink-0"></span>
           </div>
         </div>
 
-        <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
-          <!-- RECHERCHE GLOBALE RAPIDE PAR CLIENT (CHAMP INSET #F5F3F2) -->
+        <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <!-- RECHERCHE GLOBALE RAPIDE PAR CLIENT (BULLE LOUPE DANS L'EN-TÊTE) -->
           <div id="global-search-wrapper" class="relative">
-            <button id="btn-global-search-open" type="button" onclick="openGlobalClientSearch()" title="Rechercher un client dans toute l'application" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="h-9 px-3 sm:w-56 sm:justify-between inline-flex items-center gap-2 text-[#68636D] hover:text-[#201D25] bg-[#F5F3F2] hover:bg-[#EAE6E5] border border-[#E7E3E2] rounded-[10px] transition active:scale-95 cursor-pointer">
-              <span class="inline-flex items-center gap-2 min-w-0">
-                <svg class="w-4 h-4 text-[#514D56] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                <span id="global-search-label" class="text-[13px] font-medium text-[#68636D] truncate">Rechercher un client...</span>
-              </span>
-              <kbd class="hidden md:inline-block text-[10px] font-semibold text-[#68636D] bg-white px-1.5 py-0.5 rounded border border-[#E7E3E2]">⌘K</kbd>
+            <button id="btn-global-search-open" type="button" onclick="openGlobalClientSearch()" title="Rechercher un client dans toute l'application" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="h-9 px-3 sm:px-3.5 inline-flex items-center gap-1.5 text-slate-200 hover:text-white bg-slate-800/95 hover:bg-slate-700 border border-slate-700/90 rounded-full shadow-xs transition active:scale-95 cursor-pointer">
+              <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              <span class="text-xs font-semibold text-slate-200">Client...</span>
             </button>
           </div>
 
           <!-- BOUTON TÉLÉPHONE ROUGE COMPACT (REPRÉSENTANTS — ACCESSIBLE PARTOUT) -->
-          <button id="btn-header-red-phone" type="button" onclick="openRedPhoneRepModal()" title="Téléphone Rouge — Appel Directeur" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="hidden w-9 h-9 rounded-[10px] bg-[#F8EAE9] hover:bg-rose-200 active:scale-95 text-[#A43A3D] border border-rose-300 inline-flex items-center justify-center text-base transition cursor-pointer shrink-0">
+          <button id="btn-header-red-phone" type="button" onclick="openRedPhoneRepModal()" title="Téléphone Rouge — Appel Directeur" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="hidden w-9 h-9 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-white border border-rose-400/50 shadow-xs inline-flex items-center justify-center text-base transition cursor-pointer shrink-0">
             ☎️
           </button>
 
-          <!-- CLOCHE DE NOTIFICATIONS UNIFIÉE -->
+          <!-- CLOCHE DE NOTIFICATIONS UNIFIÉE (MENTIONS @ + VENTES À CONFIRMER POUR ADMIN) -->
           <div id="admin-notif-wrapper" class="relative">
-            <button id="btn-admin-notif" type="button" title="Centre de notifications" class="relative w-9 h-9 inline-flex items-center justify-center text-[#201D25] bg-[#F5F3F2] hover:bg-[#EAE6E5] border border-[#E7E3E2] rounded-[10px] transition">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/></svg>
-              <span id="admin-notif-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#181622] text-white text-[10px] font-bold inline-flex items-center justify-center ring-2 ring-white">0</span>
+            <button id="btn-admin-notif" type="button" title="Centre de notifications" class="relative w-9 h-9 inline-flex items-center justify-center text-slate-200 hover:text-white bg-slate-800/95 hover:bg-slate-700 border border-slate-700/90 rounded-xl shadow-xs transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/></svg>
+              <span id="admin-notif-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold inline-flex items-center justify-center shadow-sm ring-2 ring-slate-900">0</span>
             </button>
 
             <!-- MENU DÉROULANT DES NOTIFICATIONS (MENTIONS @ + ALERTES ADMIN) -->
-            <div id="admin-notif-dropdown" class="hidden fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 w-auto sm:w-96 bg-white text-[#201D25] rounded-[10px] border border-[#E7E3E2] shadow-xl z-50 overflow-hidden">
-              <div class="px-4 py-3 bg-[#181622] text-white flex items-center justify-between gap-2">
+            <div id="admin-notif-dropdown" class="hidden fixed inset-x-3 top-16 sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 w-auto sm:w-96 bg-white text-slate-900 rounded-2xl border border-slate-200 shadow-2xl z-50 overflow-hidden">
+              <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2">
                 <div class="min-w-0">
-                  <div class="text-xs font-bold">Notifications</div>
-                  <div id="admin-notif-subtitle" class="text-[11px] text-[#D8D4DF] truncate">Mentions (@) et alertes</div>
+                  <div class="text-xs font-extrabold">Notifications</div>
+                  <div id="admin-notif-subtitle" class="text-[11px] text-slate-400 truncate">Mentions (@) et alertes</div>
                 </div>
-                <button id="btn-mark-all-mentions-bell" type="button" onclick="markAllChatMentionsRead()" class="hidden px-2.5 py-1 text-[10px] font-semibold rounded-[8px] bg-white/10 hover:bg-white/20 text-white transition shrink-0">
+                <button id="btn-mark-all-mentions-bell" type="button" onclick="markAllChatMentionsRead()" class="hidden px-2.5 py-1 text-[10px] font-bold rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 transition shrink-0">
                   Tout marquer lu
                 </button>
               </div>
-              <div id="admin-notif-list" class="max-h-96 overflow-y-auto divide-y divide-[#E7E3E2]"></div>
-              <div id="admin-notif-footer" class="px-4 py-2.5 bg-[#FAF9F8] border-t border-[#E7E3E2] flex items-center justify-between gap-2">
-                <button type="button" onclick="document.getElementById('admin-notif-dropdown')?.classList.add('hidden'); openTeamChatModal();" class="text-xs font-semibold text-[#181622] hover:underline">Ouvrir Korpo Top Earner</button>
-                <button id="btn-notif-footer-pending" type="button" onclick="goToPendingSales()" class="hidden text-xs font-semibold text-[#865823] hover:underline">Ventes à confirmer →</button>
+              <div id="admin-notif-list" class="max-h-96 overflow-y-auto divide-y divide-slate-100"></div>
+              <div id="admin-notif-footer" class="px-4 py-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
+                <button type="button" onclick="document.getElementById('admin-notif-dropdown')?.classList.add('hidden'); openTeamChatModal();" class="text-xs font-bold text-indigo-600 hover:underline">Ouvrir Korpo Top Earner 🏆</button>
+                <button id="btn-notif-footer-pending" type="button" onclick="goToPendingSales()" class="hidden text-xs font-bold text-amber-700 hover:underline">Ventes à confirmer →</button>
               </div>
             </div>
           </div>
 
-          <!-- BOUTON ACTUALISER SECONDAIRE (#FFFFFF + #D3CDCB) -->
-          <button id="btn-refresh" type="button" title="Actualiser les données" class="w-9 sm:w-auto h-9 sm:px-3.5 text-xs font-semibold text-[#201D25] bg-white hover:bg-[#F5F3F2] border border-[#D3CDCB] rounded-[10px] inline-flex items-center justify-center gap-1.5 transition">
-            <svg class="w-4 h-4 shrink-0 text-[#514D56]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+          <!-- BOUTON ACTUALISER UNIFORMISÉ -->
+          <button id="btn-refresh" type="button" title="Actualiser les données" class="w-9 sm:w-auto h-9 sm:px-3.5 text-xs font-semibold text-slate-200 hover:text-white bg-slate-800/95 hover:bg-slate-700 border border-slate-700/90 rounded-xl shadow-xs inline-flex items-center justify-center gap-1.5 transition">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
             <span class="hidden sm:inline">Actualiser</span>
           </button>
 
-          <!-- MENU PROFIL AVEC AVATAR NEUTRE (#EAE6E5) ET INITIALES INK (#181622) -->
-          <div class="relative pl-2 border-l border-[#E7E3E2]">
-            <button id="btn-user-menu" type="button" title="Mon compte & Déconnexion" class="flex items-center gap-2.5 rounded-full focus:outline-none focus:ring-2 focus:ring-[#181622]/20 group">
-              <div id="header-avatar" class="w-9 h-9 rounded-full bg-[#EAE6E5] group-hover:bg-[#E7E3E2] text-[#181622] border border-[#D3CDCB] text-xs font-bold flex items-center justify-center transition"></div>
-              <div id="header-profile-text" class="text-left hidden md:block">
-                <div id="header-user-name" class="text-[13px] font-semibold text-[#201D25] leading-tight"></div>
-                <div id="header-user-email" class="text-[11px] text-[#68636D] leading-tight"></div>
+          <!-- MENU PROFIL SUR LA BULLE BLEUE (AVATAR) -->
+          <div class="relative pl-1.5 sm:pl-2 border-l border-slate-800">
+            <button id="btn-user-menu" type="button" title="Mon compte & Déconnexion" class="flex items-center gap-2.5 rounded-full focus:outline-none focus:ring-2 focus:ring-indigo-400 group">
+              <div id="header-avatar" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-indigo-600 group-hover:bg-indigo-500 text-white text-xs font-extrabold flex items-center justify-center shadow-sm ring-2 ring-indigo-400/30 transition"></div>
+              <div class="text-left hidden md:block">
+                <div id="header-user-name" class="text-xs font-bold text-white leading-tight"></div>
+                <div id="header-user-email" class="text-[11px] text-slate-400 leading-tight"></div>
               </div>
             </button>
 
@@ -1323,26 +1315,23 @@
     </header>
 
     <div class="flex-1 flex min-w-0">
-      <!-- MENU LATÉRAL GAUCHE (240px Tinted Sidebar #F3F1F0 / 64px Compact Rail) -->
-      <aside id="desktop-sidebar" class="hidden md:flex md:flex-col w-60 shrink-0 bg-[#F3F1F0] text-[#201D25] border-r border-[#E7E3E2] sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto p-3 justify-between no-print transition-all duration-200">
+      <!-- MENU LATÉRAL GAUCHE (ORDINATEUR >= 1024px) -->
+      <aside id="desktop-sidebar" class="hidden lg:flex lg:flex-col lg:w-60 xl:w-64 shrink-0 bg-slate-900 text-slate-200 border-r border-slate-800 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto p-3.5 justify-between no-print">
         <div id="desktop-sidebar-nav" class="space-y-5"></div>
-        <div id="desktop-sidebar-footer" class="pt-3 border-t border-[#E7E3E2] space-y-2">
-          <button type="button" onclick="openNewSaleDrawer()" title="Déclarer une vente" class="w-full py-2.5 px-3 rounded-[10px] bg-[#181622] hover:bg-[#302C39] active:scale-[0.99] text-white text-xs font-semibold flex items-center justify-center gap-2 transition cursor-pointer">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
-            <span class="sidebar-label truncate">Déclarer une vente</span>
+        <div class="pt-3 border-t border-slate-800/90 space-y-2">
+          <button type="button" onclick="openNewSaleDrawer()" class="w-full py-2.5 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-xs font-extrabold shadow-sm flex items-center justify-center gap-2 transition">
+            <span class="text-base leading-none">💵</span>
+            <span>Déclarer une vente</span>
           </button>
-          <button type="button" onclick="openTeamChatModal()" title="Korpo Top Earner" class="w-full py-2 px-3 rounded-[10px] bg-white hover:bg-[#EAE6E5] border border-[#D3CDCB] text-[#201D25] text-xs font-semibold flex items-center justify-between transition cursor-pointer">
-            <span class="flex items-center gap-2 min-w-0">
-              <svg class="w-4 h-4 shrink-0 text-[#514D56]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 01.865-.501 48.172 48.172 0 003.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z"/></svg>
-              <span class="sidebar-label truncate">Korpo Top Earner</span>
-            </span>
-            <span class="chat-unread-badge hidden px-1.5 py-0.5 rounded-full bg-[#181622] text-white text-[10px] font-bold">0</span>
+          <button type="button" onclick="openTeamChatModal()" class="w-full py-2 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center justify-between transition">
+            <span class="flex items-center gap-2"><span>🏆</span><span>Korpo Top Earner</span></span>
+            <span class="chat-unread-badge hidden px-1.5 py-0.2 rounded-full bg-emerald-500 text-slate-950 text-[10px] font-extrabold">0</span>
           </button>
         </div>
       </aside>
 
       <!-- CONTENU PRINCIPAL -->
-      <main id="korpo-main-content" class="flex-1 min-w-0 max-w-7xl w-full mx-auto px-4 md:px-6 lg:px-8 py-4 md:py-6 lg:py-7 pb-28 md:pb-8 space-y-6 no-print">
+      <main class="flex-1 min-w-0 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-7 pb-28 lg:pb-8 space-y-5 sm:space-y-6 no-print">
       <!-- BANDEAU NOTIFICATION EN HAUT : MENTION @ DANS LE CANAL -->
       <div id="chat-mention-top-banner" class="hidden bg-indigo-50 border border-indigo-300 rounded-2xl px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-xs cursor-pointer transition hover:bg-indigo-100/70" onclick="jumpToLatestUnreadMention()">
         <div class="flex items-center gap-3 min-w-0">
@@ -1397,15 +1386,15 @@
           <div id="rep-deposit-reminder-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
         </div>
 
-        <div class="space-y-4">
+        <div class="space-y-3.5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="text-left">
-              <h2 class="text-[22px] font-extrabold text-[#201D25] tracking-tight flex items-center gap-2.5"><span id="mes-ventes-main-icon" class="w-9 h-9 rounded-[8px] bg-[#F5F3F2] text-[#201D25] border border-[#E7E3E2] flex items-center justify-center text-base">💵</span><span id="mes-ventes-main-title">Mes ventes et commissions</span></h2>
-              <p id="mes-ventes-subtitle" class="text-[13px] text-[#514D56] mt-0.5">Suivi confidentiel de vos dossiers fermés, paiements reçus et soldes à venir</p>
+            <div>
+              <h2 class="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2"><span id="mes-ventes-main-icon" class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/80 flex items-center justify-center text-base">💵</span><span id="mes-ventes-main-title">Mes ventes et commissions</span></h2>
+              <p id="mes-ventes-subtitle" class="text-xs text-slate-500 mt-0.5">Suivi confidentiel de vos dossiers fermés, paiements reçus et soldes à venir</p>
             </div>
             <div class="flex flex-wrap items-center gap-2 self-stretch sm:self-auto">
-              <button id="btn-rep-open-drawer" data-mobile-group="ventes" class="hidden h-9 px-4 text-xs font-semibold text-white bg-[#181622] hover:bg-[#302C39] rounded-[10px] items-center justify-center gap-1.5 transition cursor-pointer">
-                <span>+ Déclarer une vente</span>
+              <button id="btn-rep-open-drawer" data-mobile-group="ventes" class="hidden px-4 py-2.5 text-xs font-extrabold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm shadow-indigo-600/20 items-center justify-center gap-1.5 transition">
+                <span class="text-base leading-none">💵</span> Déclarer une vente
               </button>
             </div>
           </div>
@@ -1635,14 +1624,14 @@
 
         <!-- TABLEAU DES VENTES (DESKTOP >= 768px — SECTION VENTES) -->
         <div data-mobile-group="ventes" class="hidden md:block bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-          <div class="px-5 py-3.5 bg-white border-b border-[#E7E3E2] flex items-center justify-between">
-            <span class="text-[14px] font-bold text-[#201D25]">Dossiers &amp; Ventes enregistrées</span>
-            <button type="button" onclick="switchTab('tab-mes-commissions')" class="text-xs font-semibold text-[#201D25] hover:underline cursor-pointer">Voir mes commissions →</button>
+          <div class="px-5 py-3 bg-indigo-50/70 border-b border-indigo-200/80 flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-900">📊 Dossiers & Ventes enregistrées</span>
+            <button type="button" onclick="switchTab('tab-mes-commissions')" class="text-xs font-bold text-emerald-700 hover:underline">Voir mes commissions →</button>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <thead>
-                <tr class="bg-[#181622] text-white text-[11px] font-semibold uppercase tracking-wider select-none">
+                <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider select-none">
                   <th onclick="toggleSortMesVentes('date_vente')" class="py-3.5 px-4 cursor-pointer hover:text-indigo-600 transition group">Date <span id="sort-ind-mes-date_vente" class="ml-1 text-indigo-600">↓</span></th>
                   <th onclick="toggleSortMesVentes('client_nom')" class="py-3.5 px-4 cursor-pointer hover:text-indigo-600 transition group">Dossier & Client <span id="sort-ind-mes-client_nom" class="ml-1 text-slate-300 group-hover:text-indigo-400">⇅</span></th>
                   <th id="th-rep-col" onclick="toggleSortMesVentes('rep_nom')" class="hidden py-3.5 px-4 cursor-pointer hover:text-indigo-600 transition group">Représentant <span id="sort-ind-mes-rep_nom" class="ml-1 text-slate-300 group-hover:text-indigo-400">⇅</span></th>
@@ -1658,14 +1647,14 @@
 
         <!-- TABLEAU DES COMMISSIONS (DESKTOP >= 768px — SECTION COMMISSIONS) -->
         <div data-mobile-group="commissions" class="hidden md:block bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-          <div class="px-5 py-3.5 bg-white border-b border-[#E7E3E2] flex items-center justify-between">
-            <span class="text-[14px] font-bold text-[#201D25]">Relevé détaillé de mes commissions</span>
-            <button type="button" onclick="switchTab('tab-mes-ventes')" class="text-xs font-semibold text-[#201D25] hover:underline cursor-pointer">← Retour à mes ventes</button>
+          <div class="px-5 py-3 bg-emerald-50/70 border-b border-emerald-200/80 flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-900">💰 Relevé détaillé de mes commissions</span>
+            <button type="button" onclick="switchTab('tab-mes-ventes')" class="text-xs font-bold text-indigo-700 hover:underline">← Retour à mes ventes</button>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
               <thead>
-                <tr class="bg-[#181622] text-white text-[11px] font-semibold uppercase tracking-wider select-none">
+                <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider select-none">
                   <th onclick="toggleSortMesVentes('date_vente')" class="py-3.5 px-4 cursor-pointer hover:text-indigo-600 transition">Date & Paie</th>
                   <th onclick="toggleSortMesVentes('client_nom')" class="py-3.5 px-4 cursor-pointer hover:text-indigo-600 transition">Dossier & Client</th>
                   <th id="th-rep-comm-col" onclick="toggleSortMesVentes('rep_nom')" class="hidden py-3.5 px-4 cursor-pointer hover:text-indigo-600 transition">Représentant</th>
@@ -1686,13 +1675,13 @@
       <!-- ============================================================ -->
       <section id="tab-kpi" class="hidden space-y-6">
         <!-- BARRE SUPÉRIEURE : TITRE + FILTRES CLAIRS -->
-        <div class="bg-white rounded-[10px] border border-[#E7E3E2] p-5 sm:p-6 shadow-[0_1px_2px_rgba(24,22,34,0.04)] flex flex-col lg:flex-row lg:flex-wrap lg:items-center justify-between gap-4">
-          <div class="min-w-0 text-left">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col lg:flex-row lg:flex-wrap lg:items-center justify-between gap-4">
+          <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2.5">
-              <h2 class="text-[22px] font-extrabold text-[#201D25] tracking-tight leading-snug">Performance &amp; Objectifs (KPI)</h2>
-              <span id="kpi-source-badge" class="px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-[#E8F3ED] text-[#26644C] max-w-full truncate">Synchronisé avec les ventes</span>
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2"><span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-200/80 flex items-center justify-center text-base shrink-0">📊</span><span>Performance & Objectifs (KPI)</span></h2>
+              <span id="kpi-source-badge" class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 max-w-full truncate">⚡ Synchronisé avec le fichier de ventes</span>
             </div>
-            <p class="text-[13px] text-[#514D56] mt-0.5 leading-relaxed">Alimenté par votre base condensée et mis à jour automatiquement à chaque vente enregistrée.</p>
+            <p class="text-xs text-slate-500 mt-1 leading-relaxed">Alimenté par votre base condensée et mis à jour automatiquement à chaque vente enregistrée.</p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
@@ -2176,320 +2165,264 @@
       <!-- ONGLET 5 : TABLEAU DE BORD ANALYTIQUE (ADMIN UNIQUEMENT)     -->
       <!-- ============================================================ -->
       <section id="tab-admin-dashboard" class="hidden space-y-6">
-        <!-- PAGE HEADER : TITLE, SUBTITLE & ACTIONS -->
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div class="text-left">
-            <h2 class="text-[22px] font-extrabold text-[#201D25] tracking-tight leading-snug">Tableau de bord exécutif</h2>
-            <p class="text-[13px] text-[#514D56] mt-0.5">Vue consolidée des revenus, marges nettes, objectifs d’équipe et relevés de paie</p>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2"><span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-200/80 flex items-center justify-center text-base">📈</span><span>Tableau de bord exécutif</span></h2>
+            <p class="text-xs text-slate-500 mt-0.5">Vue consolidée, graphique mensuel et relevés de paie imprimables</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button id="btn-open-weekly-digest" type="button" onclick="openWeeklyDigestModal()" class="h-9 px-3.5 text-xs font-semibold text-[#201D25] bg-white hover:bg-[#F5F3F2] border border-[#D3CDCB] rounded-[10px] transition inline-flex items-center gap-1.5 cursor-pointer">
-              <svg class="w-4 h-4 text-[#514D56]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/></svg>
-              <span>Bilan hebdomadaire</span>
+            <button id="btn-open-weekly-digest" type="button" onclick="openWeeklyDigestModal()" class="px-3.5 py-2 text-xs font-extrabold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-xl transition flex items-center gap-1.5 shadow-2xs cursor-pointer">
+              <span>📊</span> Bilan hebdomadaire
             </button>
-            <button id="btn-dash-future-view" type="button" onclick="toggleDashFutureQuickView()" title="Basculer en 1 clic sur toutes les ventes et commissions des mois à venir" class="h-9 px-3.5 text-xs font-semibold text-[#201D25] bg-white hover:bg-[#F5F3F2] border border-[#D3CDCB] rounded-[10px] transition inline-flex items-center gap-1.5 cursor-pointer">
-              <svg class="w-4 h-4 text-[#514D56]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5"/></svg>
+            <button id="btn-open-auto-email-modal" type="button" class="px-3.5 py-2 text-xs font-bold text-indigo-800 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition flex items-center gap-1.5">
+              <span>✉️</span> Envoyer les relevés par courriel
+            </button>
+            <button id="btn-dash-future-view" type="button" onclick="toggleDashFutureQuickView()" title="Basculer en 1 clic sur toutes les ventes et commissions des mois à venir" class="px-3.5 py-2 text-xs font-extrabold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-xl transition flex items-center gap-1.5 shadow-2xs">
+              <span>🔮</span>
               <span>Vue Futur</span>
-              <span id="dash-future-btn-badge" class="px-1.5 py-0.2 text-[10px] font-bold rounded-full bg-[#EAE6E5] text-[#201D25] tabular-nums">0</span>
+              <span id="dash-future-btn-badge" class="px-1.5 py-0.2 text-[10px] font-extrabold rounded-full bg-emerald-600 text-white tabular-nums">0</span>
             </button>
-            <select id="dash-filter-period" class="h-9 px-3 text-xs font-semibold bg-[#F5F3F2] text-[#201D25] border border-[#E7E3E2] rounded-[10px] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#181622]/20 cursor-pointer">
-              <option value="all" selected>Toute l'année / Tout</option>
-              <option value="future">Vue Futur (Mois à venir)</option>
-              <option value="this_week">Cette semaine</option>
-              <option value="this_month">Ce mois-ci</option>
-              <option value="this_quarter">Ce trimestre</option>
-              <option value="this_year">Cette année (2026)</option>
-              <option value="specific_month">Choisir un mois précis...</option>
-              <option value="custom_range">Date précise (Du ... au ...)...</option>
+            <select id="dash-filter-period" class="px-3.5 py-2 text-xs font-bold bg-indigo-50/70 text-indigo-950 border border-indigo-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer">
+              <option value="all" selected>🗓️ Toute l'année / Tout</option>
+              <option value="future">🔮 Vue Futur (Mois à venir)</option>
+              <option value="this_week">📆 Cette semaine</option>
+              <option value="this_month">📅 Ce mois-ci</option>
+              <option value="this_quarter">📊 Ce trimestre</option>
+              <option value="this_year">🗓️ Cette année (2026)</option>
+              <option value="specific_month">🎯 Choisir un mois précis...</option>
+              <option value="custom_range">📌 Choisir une date précise (Du ... au ...)...</option>
             </select>
-            <input id="dash-filter-month" type="month" title="Choisir un mois précis" class="hidden h-9 px-3 text-xs font-semibold bg-[#F5F3F2] border border-[#E7E3E2] rounded-[10px] cursor-pointer" />
-            <div id="dash-filter-custom-box" class="hidden flex flex-wrap items-center gap-2 text-xs">
+            <input id="dash-filter-month" type="month" title="Choisir un mois précis" class="hidden px-3 py-2 text-xs font-semibold bg-white border border-indigo-300 rounded-xl cursor-pointer" />
+            <div id="dash-filter-custom-box" class="hidden flex flex-wrap items-center justify-center gap-2 text-xs">
               <div class="flex items-center gap-1.5 min-w-0">
-                <span class="font-semibold text-[#514D56] shrink-0">Du :</span>
-                <input id="dash-filter-start" type="date" class="w-36 px-3 py-1.5 text-xs font-semibold text-center bg-[#F5F3F2] border border-[#E7E3E2] rounded-[10px] cursor-pointer" />
+                <span class="font-bold text-slate-600 shrink-0">Du :</span>
+                <input id="dash-filter-start" type="date" class="w-36 sm:w-40 px-3 py-2 text-xs font-semibold text-center bg-white border border-indigo-300 rounded-xl cursor-pointer" />
               </div>
               <div class="flex items-center gap-1.5 min-w-0">
-                <span class="font-semibold text-[#514D56] shrink-0">Au :</span>
-                <input id="dash-filter-end" type="date" class="w-36 px-3 py-1.5 text-xs font-semibold text-center bg-[#F5F3F2] border border-[#E7E3E2] rounded-[10px] cursor-pointer" />
-              </div>
-            </div>
-            <button id="btn-open-auto-email-modal" type="button" class="h-9 px-4 text-xs font-semibold text-white bg-[#181622] hover:bg-[#302C39] rounded-[10px] transition inline-flex items-center gap-1.5 cursor-pointer">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"/></svg>
-              <span>Envoyer les relevés</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- BARRE DE MODE DE CALCUL DES COMMISSIONS -->
-        <div class="flex flex-wrap items-center justify-between gap-2 bg-white px-5 py-3 rounded-[10px] border border-[#E7E3E2] shadow-[0_1px_2px_rgba(24,22,34,0.04)]">
-          <span class="text-xs font-semibold text-[#514D56]">Base de calcul des commissions affichées :</span>
-          <div class="inline-flex rounded-[8px] bg-[#F5F3F2] p-1 text-xs font-semibold border border-[#E7E3E2]">
-            <button type="button" onclick="setCommDisplayMode('vendu')" id="btn-dash-comm-mode-vendu" class="px-3 py-1 rounded-[6px] bg-[#181622] text-white transition cursor-pointer">1. Sur total vendu</button>
-            <button type="button" onclick="setCommDisplayMode('confirme')" id="btn-dash-comm-mode-confirme" class="px-3 py-1 rounded-[6px] text-[#514D56] hover:text-[#201D25] transition cursor-pointer">2. Sur total confirmé (Dépôt reçu)</button>
-          </div>
-        </div>
-
-        <!-- 1. FOUR-CARD KPI ROW (16px GRID GAP) -->
-        <div id="dash-kpi-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <!-- CARD 1 : LEAD KPI (SOLID INK #181622 + CIRCULAR MINT DETAIL BUTTON #E6F3ED) -->
-          <div class="bg-[#181622] text-white p-5 sm:p-6 rounded-[10px] border border-[#181622] shadow-[0_1px_2px_rgba(24,22,34,0.04)] flex flex-col justify-between text-left">
-            <div class="flex items-start justify-between gap-2">
-              <span class="text-[13px] font-semibold text-[#D8D4DF]">Volume total des ventes</span>
-              <button type="button" onclick="switchTab('tab-admin-ventes')" title="Voir toutes les ventes" class="w-9 h-9 rounded-full bg-[#E6F3ED] hover:opacity-90 text-[#28584B] flex items-center justify-center shrink-0 transition cursor-pointer">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25"/></svg>
-              </button>
-            </div>
-            <div class="mt-3">
-              <div id="dash-total-ventes" class="text-[30px] font-extrabold text-white tracking-tight leading-none tabular-nums">0,00 $</div>
-              <div class="mt-3 pt-2.5 border-t border-white/15 space-y-1 text-[12px] text-[#D8D4DF] tabular-nums">
-                <div class="flex justify-between">
-                  <span>Volume confirmé :</span>
-                  <strong id="dash-total-ventes-confirme" class="text-white font-semibold">0,00 $</strong>
-                </div>
-                <div id="dash-total-ventes-deplace-row" class="hidden flex justify-between text-[#D8D4DF]">
-                  <span>Reportées dans le mois :</span>
-                  <strong id="dash-total-ventes-deplace" class="text-white font-semibold">0,00 $ (0)</strong>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- CARD 2 : COMMISSIONS REPRÉSENTANTS -->
-          <div class="bg-white p-5 sm:p-6 rounded-[10px] border border-[#E7E3E2] shadow-[0_1px_2px_rgba(24,22,34,0.04)] flex flex-col justify-between text-left">
-            <div class="flex items-center justify-between gap-2">
-              <div class="w-9 h-9 rounded-[8px] bg-[#F5F3F2] border border-[#E7E3E2] text-[#201D25] flex items-center justify-center shrink-0">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z"/></svg>
-              </div>
-              <span id="dash-rep-share-pill" class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-[#F8EFE0] text-[#865823] tabular-nums">Paie équipe</span>
-            </div>
-            <div class="mt-3">
-              <div id="dash-total-comm-rep" class="text-[26px] font-bold text-[#201D25] tracking-tight leading-none tabular-nums">0,00 $</div>
-              <div class="text-[13px] font-medium text-[#514D56] mt-1.5">Commissions représentants</div>
-              <div class="mt-2.5 pt-2 border-t border-[#E7E3E2] space-y-0.5 text-[12px] tabular-nums">
-                <div class="flex justify-between text-[#68636D]"><span>Sur vendu :</span><strong id="dash-comm-rep-vendu" class="text-[#201D25] font-semibold">0,00 $</strong></div>
-                <div class="flex justify-between text-[#26644C]"><span>Sur confirmé :</span><strong id="dash-comm-rep-confirme" class="font-semibold">0,00 $</strong></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- CARD 3 : MARGE NETTE KORPO / OLIVIER -->
-          <div class="bg-white p-5 sm:p-6 rounded-[10px] border border-[#E7E3E2] shadow-[0_1px_2px_rgba(24,22,34,0.04)] flex flex-col justify-between text-left">
-            <div class="flex items-center justify-between gap-2">
-              <div class="w-9 h-9 rounded-[8px] bg-[#F5F3F2] border border-[#E7E3E2] text-[#201D25] flex items-center justify-center shrink-0">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941"/></svg>
-              </div>
-              <span id="dash-oli-margin-pill" class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-[#E8F3ED] text-[#26644C] tabular-nums">Marge net</span>
-            </div>
-            <div class="mt-3">
-              <div id="dash-total-comm-olivier" class="text-[26px] font-bold text-[#201D25] tracking-tight leading-none tabular-nums">0,00 $</div>
-              <div class="text-[13px] font-medium text-[#514D56] mt-1.5">Total commissions Olivier</div>
-              <div class="mt-2.5 pt-2 border-t border-[#E7E3E2] space-y-0.5 text-[12px] tabular-nums">
-                <div class="flex justify-between text-[#68636D]"><span>Sur vendu :</span><strong id="dash-comm-oli-vendu" class="text-[#201D25] font-semibold">0,00 $</strong></div>
-                <div class="flex justify-between text-[#26644C]"><span>Sur confirmé :</span><strong id="dash-comm-oli-confirme" class="font-semibold">0,00 $</strong></div>
-              </div>
-            </div>
-          </div>
-
-          <!-- CARD 4 : DÉPÔTS À CONFIRMER -->
-          <div class="bg-white p-5 sm:p-6 rounded-[10px] border border-[#E7E3E2] shadow-[0_1px_2px_rgba(24,22,34,0.04)] flex flex-col justify-between text-left">
-            <div class="flex items-center justify-between gap-2">
-              <div class="w-9 h-9 rounded-[8px] bg-[#F5F3F2] border border-[#E7E3E2] text-[#201D25] flex items-center justify-center shrink-0">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-              </div>
-              <span id="dash-depots-status-pill" class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-[#F8EAE9] text-[#A43A3D]">À vérifier</span>
-            </div>
-            <div class="mt-3">
-              <div id="dash-depots-attente" class="text-[26px] font-bold text-[#201D25] tracking-tight leading-none tabular-nums">0</div>
-              <div class="text-[13px] font-medium text-[#514D56] mt-1.5">Dépôts à confirmer</div>
-              <div class="mt-2.5 pt-2 border-t border-[#E7E3E2] flex items-center justify-between text-[12px] text-[#68636D]">
-                <span>Dossiers en attente</span>
-                <button type="button" onclick="goToPendingSales()" class="font-semibold text-[#201D25] hover:underline cursor-pointer">Inspecter →</button>
+                <span class="font-bold text-slate-600 shrink-0">Au :</span>
+                <input id="dash-filter-end" type="date" class="w-36 sm:w-40 px-3 py-2 text-xs font-semibold text-center bg-white border border-indigo-300 rounded-xl cursor-pointer" />
               </div>
             </div>
           </div>
         </div>
 
-        <!-- 2. PAIRED CHART PANELS (GROUPED BAR CHART + SVG DONUT CHART) -->
-        <div id="dash-paired-charts-row" class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
-          <!-- LEFT CHART : GROUPED BAR CHART (REVENUE #292633 + GROSS MARGIN #6D8C82) -->
-          <div class="xl:col-span-7 bg-white rounded-[10px] border border-[#E7E3E2] p-5 sm:p-6 shadow-[0_1px_2px_rgba(24,22,34,0.04)] flex flex-col justify-between text-left">
-            <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
-              <div>
-                <h3 class="text-[15px] font-bold text-[#201D25]">Évolution mensuelle : Volume &amp; Marge Korpo</h3>
-                <p class="text-[12px] text-[#68636D] mt-0.5">Cliquez sur un mois pour filtrer l’analytique et les relevés de paie</p>
-              </div>
-              <div class="flex items-center gap-4 text-[12px] font-medium text-[#514D56]">
-                <span class="inline-flex items-center gap-1.5">
-                  <span class="w-2.5 h-2.5 rounded-xs bg-[#292633]"></span>
-                  <span>Volume ventes</span>
-                </span>
-                <span class="inline-flex items-center gap-1.5">
-                  <span class="w-2.5 h-2.5 rounded-xs bg-[#6D8C82]"></span>
-                  <span>Marge Korpo</span>
-                </span>
-              </div>
-            </div>
-            <div id="dash-monthly-chart" class="relative grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-12 gap-2.5 items-end pt-6 min-h-[210px]"></div>
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-2.5 rounded-2xl border border-slate-200/80 shadow-xs">
+          <span class="text-xs font-bold text-slate-700">Base de calcul des commissions affichées :</span>
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-bold">
+            <button type="button" onclick="setCommDisplayMode('vendu')" id="btn-dash-comm-mode-vendu" class="px-3 py-1 rounded-lg bg-indigo-600 text-white shadow-2xs transition">1. Sur total vendu</button>
+            <button type="button" onclick="setCommDisplayMode('confirme')" id="btn-dash-comm-mode-confirme" class="px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition">2. Sur total confirmé (Dépôt reçu)</button>
           </div>
+        </div>
 
-          <!-- RIGHT CHART : SVG DONUT CHART (GRAPHITE, DUSTY MAUVE, MUTED OCHRE, SAGE) -->
-          <div class="xl:col-span-5 bg-white rounded-[10px] border border-[#E7E3E2] p-5 sm:p-6 shadow-[0_1px_2px_rgba(24,22,34,0.04)] flex flex-col justify-between text-left">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
             <div>
-              <h3 class="text-[15px] font-bold text-[#201D25]">Répartition par entreprise partenaire</h3>
-              <p class="text-[12px] text-[#68636D] mt-0.5">Part du volume signé sur la période sélectionnée</p>
+              <div class="text-xs font-semibold text-slate-500">Volume total des ventes</div>
+              <div id="dash-total-ventes" class="text-2xl font-extrabold text-slate-900 mt-2 tabular-nums">0,00 $</div>
             </div>
-            <div id="dash-partner-donut-box" class="my-auto pt-4"></div>
+            <div class="mt-2.5 pt-2 border-t border-slate-100 space-y-1 text-[11px] text-slate-500 tabular-nums">
+              <div class="flex justify-between">
+                <span>Volume confirmé :</span>
+                <strong id="dash-total-ventes-confirme" class="text-emerald-700">0,00 $</strong>
+              </div>
+              <div id="dash-total-ventes-deplace-row" class="hidden flex justify-between text-indigo-700">
+                <span>↪️ Déplacées dans le mois :</span>
+                <strong id="dash-total-ventes-deplace">0,00 $ (0)</strong>
+              </div>
+            </div>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
+            <div>
+              <div class="text-xs font-semibold text-slate-500">Commissions représentants</div>
+              <div id="dash-total-comm-rep" class="text-2xl font-extrabold text-amber-600 mt-2 tabular-nums">0,00 $</div>
+            </div>
+            <div class="mt-2.5 pt-2 border-t border-slate-100 space-y-0.5 text-[11px] tabular-nums">
+              <div class="flex justify-between text-slate-500"><span>Vendu :</span><strong id="dash-comm-rep-vendu" class="text-slate-800">0,00 $</strong></div>
+              <div class="flex justify-between text-emerald-700"><span>Confirmé :</span><strong id="dash-comm-rep-confirme">0,00 $</strong></div>
+            </div>
+          </div>
+          <div class="bg-gradient-to-br from-slate-900 to-indigo-950 p-5 rounded-2xl text-white shadow-md flex flex-col justify-between">
+            <div>
+              <div class="text-xs font-semibold text-indigo-200">Total commissions Olivier</div>
+              <div id="dash-total-comm-olivier" class="text-2xl font-extrabold text-emerald-400 mt-2 tabular-nums">0,00 $</div>
+            </div>
+            <div class="mt-2.5 pt-2 border-t border-white/10 space-y-0.5 text-[11px] tabular-nums">
+              <div class="flex justify-between text-indigo-200"><span>Vendu :</span><strong id="dash-comm-oli-vendu" class="text-white">0,00 $</strong></div>
+              <div class="flex justify-between text-emerald-300"><span>Confirmé :</span><strong id="dash-comm-oli-confirme">0,00 $</strong></div>
+            </div>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
+            <div>
+              <div class="text-xs font-semibold text-slate-500">Dépôts à confirmer</div>
+              <div id="dash-depots-attente" class="text-2xl font-extrabold text-rose-600 mt-2 tabular-nums">0</div>
+            </div>
+            <div class="mt-2.5 pt-2 border-t border-slate-100 text-[11px] text-slate-400">
+              Dossiers en attente de dépôt
+            </div>
           </div>
         </div>
 
-        <!-- 3. DATA TABLE (WIDE) + ACTIVITY LIST (STACKED AT <= 1100px) -->
-        <div id="dash-table-activity-row" class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-          <!-- WIDE DATA TABLE (xl:col-span-8) -->
-          <div class="xl:col-span-8 space-y-4">
-            <div class="bg-white rounded-[10px] border border-[#E7E3E2] shadow-[0_1px_2px_rgba(24,22,34,0.04)] overflow-hidden text-left">
-              <div class="px-5 py-4 bg-white border-b border-[#E7E3E2] flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 class="text-[15px] font-bold text-[#201D25]">Rentabilité &amp; paie par représentant</h3>
-                  <p class="text-[12px] text-[#68636D]">Classement par contribution nette Korpo et accès direct aux relevés</p>
-                </div>
-                <span class="px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-[#E8F3ED] text-[#26644C]">Du + au − rentable</span>
-              </div>
-              <div class="overflow-x-auto">
-                <table class="w-full text-left text-[13px] border-collapse">
-                  <thead>
-                    <tr class="bg-[#181622] text-white text-[11px] font-semibold uppercase tracking-wider">
-                      <th class="py-3 px-4 whitespace-nowrap">Rang &amp; Rep</th>
-                      <th class="py-3 px-3 text-right whitespace-nowrap">Ventes</th>
-                      <th class="py-3 px-3 text-right whitespace-nowrap">Comm. Rep</th>
-                      <th class="py-3 px-3 text-right whitespace-nowrap">Comm. Olivier</th>
-                      <th class="py-3 px-3 text-right whitespace-nowrap">Marge %</th>
-                      <th class="py-3 px-4 text-right whitespace-nowrap">Paie</th>
-                    </tr>
-                  </thead>
-                  <tbody id="tbody-dash-rep" class="divide-y divide-[#E7E3E2] bg-white"></tbody>
-                </table>
-              </div>
-            </div>
-
-            <div class="bg-white rounded-[10px] border border-[#E7E3E2] shadow-[0_1px_2px_rgba(24,22,34,0.04)] overflow-hidden text-left">
-              <div class="px-5 py-4 bg-white border-b border-[#E7E3E2] flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 class="text-[15px] font-bold text-[#201D25]">Rentabilité par entreprise partenaire</h3>
-                  <p class="text-[12px] text-[#68636D]">Volumes et marges générés par compagnie partenaire</p>
-                </div>
-                <span class="px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-[#EAE6E5] text-[#514D56]">Partenaires</span>
-              </div>
-              <div class="overflow-x-auto">
-                <table class="w-full text-left text-[13px] border-collapse">
-                  <thead>
-                    <tr class="bg-[#181622] text-white text-[11px] font-semibold uppercase tracking-wider">
-                      <th class="py-3 px-4 whitespace-nowrap">Rang &amp; Entreprise</th>
-                      <th class="py-3 px-3 text-right whitespace-nowrap">Ventes</th>
-                      <th class="py-3 px-3 text-right whitespace-nowrap">Comm. Rep</th>
-                      <th class="py-3 px-3 text-right whitespace-nowrap">Comm. Olivier</th>
-                      <th class="py-3 px-4 text-right whitespace-nowrap">Marge %</th>
-                    </tr>
-                  </thead>
-                  <tbody id="tbody-dash-ent" class="divide-y divide-[#E7E3E2] bg-white"></tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-
-          <!-- ACTIVITY LIST (xl:col-span-4) -->
-          <div class="xl:col-span-4 bg-white rounded-[10px] border border-[#E7E3E2] shadow-[0_1px_2px_rgba(24,22,34,0.04)] overflow-hidden text-left">
-            <div class="px-5 py-4 bg-white border-b border-[#E7E3E2] flex items-center justify-between gap-2">
-              <div>
-                <h3 class="text-[15px] font-bold text-[#201D25]">Activité récente</h3>
-                <p class="text-[12px] text-[#68636D]">Derniers dossiers et validations</p>
-              </div>
-              <button type="button" onclick="switchTab('tab-admin-ventes')" class="text-xs font-semibold text-[#201D25] hover:underline cursor-pointer">Tout voir →</button>
-            </div>
-            <div id="dash-recent-activity-list" class="divide-y divide-[#E7E3E2]"></div>
-          </div>
-        </div>
-
-        <!-- 4. CADENCE DU MOIS, TARGETS & BONUS ÉQUIPE -->
-        <div class="bg-white rounded-[10px] border border-[#E7E3E2] p-5 sm:p-6 shadow-[0_1px_2px_rgba(24,22,34,0.04)] space-y-5 text-left">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#E7E3E2]">
+        <!-- CADENCE DU MOIS, TARGETS & BONUS ÉQUIPE -->
+        <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 rounded-2xl border border-indigo-500/30 p-5 sm:p-6 text-white shadow-lg space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-[#E8F3ED] text-[#26644C]">Cadence &amp; Targets</span>
-                <h3 id="forecast-title" class="text-[15px] font-bold text-[#201D25]">Rythme quotidien &amp; Suivi des bonus</h3>
+                <span class="px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Cadence & Targets</span>
+                <h3 id="forecast-title" class="text-base font-extrabold text-white">Rythme quotidien & Suivi des bonus</h3>
               </div>
-              <p class="text-[12px] text-[#68636D] mt-1">Cadence par jour ouvrable écoulé, comparatif au mois précédent et progression vers les bonus.</p>
+              <p class="text-xs text-slate-300 mt-1">Cadence par jour ouvrable écoulé, comparatif au même jour du mois précédent et progression exacte vers les bonus de chaque représentant.</p>
             </div>
             <div class="sm:text-right shrink-0">
-              <div id="forecast-cadence-badge-label" class="text-[11px] uppercase tracking-wider text-[#68636D] font-semibold">Cadence actuelle / jour</div>
-              <div id="forecast-total-projected" class="text-[26px] font-bold text-[#201D25] tabular-nums">0 $</div>
+              <div id="forecast-cadence-badge-label" class="text-[11px] uppercase tracking-wider text-indigo-300 font-semibold">Cadence actuelle / jour</div>
+              <div id="forecast-total-projected" class="text-2xl sm:text-3xl font-extrabold text-emerald-400 tabular-nums">0 $</div>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="forecast-kpi-cards"></div>
+          <!-- 4 CARTES : RYTHME QUOTIDIEN, RYTHME REQUIS, COMPARATIF M-1, BONUS DÉBLOQUÉS -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5" id="forecast-kpi-cards"></div>
 
+          <!-- TABLEAU SUIVI DES TARGETS & BONUS PAR REPRÉSENTANT -->
           <div class="space-y-2">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-bold text-[#514D56] uppercase tracking-wider text-[11px]">Suivi des targets &amp; bonus par représentant</span>
-              <span id="forecast-month-progress-label" class="text-[12px] text-[#68636D] tabular-nums"></span>
+            <div class="flex items-center justify-between text-xs px-1">
+              <span class="font-extrabold text-indigo-200 uppercase tracking-wider text-[11px]">🎯 Suivi des targets & bonus par représentant</span>
+              <span id="forecast-month-progress-label" class="text-[11px] text-slate-400 tabular-nums"></span>
             </div>
 
+            <!-- CARTES MOBILES (< 768px) -->
             <div id="mobile-forecast-reps" class="md:hidden space-y-2.5"></div>
 
-            <div class="hidden md:block overflow-x-auto rounded-[10px] border border-[#E7E3E2]">
-              <table class="w-full text-left border-collapse text-[13px]">
+            <!-- TABLEAU DESKTOP (>= 768px) -->
+            <div class="hidden md:block overflow-x-auto bg-white/5 rounded-xl border border-white/10">
+              <table class="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr class="bg-[#181622] text-white text-[11px] font-semibold uppercase tracking-wider">
-                    <th class="py-3 px-4">Représentant</th>
-                    <th class="py-3 px-3 text-right">Volume signé</th>
-                    <th class="py-3 px-3 text-right">Objectif ventes</th>
-                    <th class="py-3 px-3 text-center">Atteinte</th>
-                    <th class="py-3 px-3 text-right">Reste avant boni</th>
-                    <th class="py-3 px-3 text-center">Statut Boni</th>
-                    <th class="py-3 px-4 text-right">Comm. cumulée</th>
+                  <tr class="border-b border-white/10 text-[11px] font-bold uppercase text-indigo-200">
+                    <th class="py-2.5 px-4">Représentant</th>
+                    <th class="py-2.5 px-3 text-right">Volume signé</th>
+                    <th class="py-2.5 px-3 text-right">Objectif ventes</th>
+                    <th class="py-2.5 px-3 text-center">Atteinte</th>
+                    <th class="py-2.5 px-3 text-right">Reste avant boni</th>
+                    <th class="py-2.5 px-3 text-center">Statut Boni</th>
+                    <th class="py-2.5 px-4 text-right text-emerald-300">Comm. cumulée</th>
                   </tr>
                 </thead>
-                <tbody id="tbody-forecast-reps" class="divide-y divide-[#E7E3E2] bg-white"></tbody>
+                <tbody id="tbody-forecast-reps" class="divide-y divide-white/10"></tbody>
               </table>
             </div>
           </div>
         </div>
 
-        <!-- 5. VENTES & COMMISSIONS PLANIFIÉES DANS LES MOIS ULTÉRIEURS -->
-        <div id="dash-future-sales-card" class="bg-white rounded-[10px] border border-[#E7E3E2] p-5 sm:p-6 shadow-[0_1px_2px_rgba(24,22,34,0.04)] space-y-5 text-left">
+        <!-- GRAPHIQUE MENSUEL VISUEL + ACTIVITÉ RÉCENTE CONSERVÉE -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Évolution mensuelle du volume de ventes</h3>
+                <p class="text-xs text-slate-500">Cliquez sur une barre pour filtrer le tableau de bord et les relevés de paie sur ce mois</p>
+              </div>
+            </div>
+            <div id="dash-monthly-chart" class="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-12 gap-3 items-end pt-4 min-h-[180px]"></div>
+          </div>
+
+          <!-- ACTIVITÉ RÉCENTE (CONSERVÉE) -->
+          <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">🕒 Activité récente</h3>
+                <p class="text-[11px] text-slate-500">Derniers dossiers et validations</p>
+              </div>
+              <button type="button" onclick="switchTab('tab-admin-ventes')" class="text-xs font-bold text-indigo-600 hover:underline cursor-pointer">Tout voir →</button>
+            </div>
+            <div id="dash-recent-activity-list" class="divide-y divide-slate-100 max-h-[340px] overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <!-- TABLEAUX RENTABILITÉ PAR REPRÉSENTANT & ENTREPRISE PARTENAIRE -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-900">🏆 Rentabilité & paie par représentant</h3>
+              <span class="text-[11px] font-semibold text-emerald-700">Du + au − rentable</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                    <th class="py-2 pr-2">Rep</th>
+                    <th class="py-2 px-2 text-right">Ventes</th>
+                    <th class="py-2 px-2 text-right">Comm. Rep</th>
+                    <th class="py-2 px-2 text-right">Comm. Olivier</th>
+                    <th class="py-2 px-2 text-right">Marge %</th>
+                    <th class="py-2 pl-2 text-right">Paie</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-dash-rep" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-slate-900">🏢 Rentabilité par entreprise partenaire</h3>
+              <span class="text-[11px] font-semibold text-slate-500">Contribution Korpo</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                    <th class="py-2 pr-2">Entreprise</th>
+                    <th class="py-2 px-2 text-right">Ventes</th>
+                    <th class="py-2 px-2 text-right">Comm. Rep</th>
+                    <th class="py-2 px-2 text-right">Comm. Olivier</th>
+                    <th class="py-2 pl-2 text-right">Marge %</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-dash-ent" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- VENTES & COMMISSIONS PLANIFIÉES DANS LES MOIS ULTÉRIEURS -->
+        <div id="dash-future-sales-card" class="bg-white rounded-2xl border border-indigo-200/90 p-5 sm:p-6 shadow-xs space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-[#EAE6E5] text-[#514D56]">Pipeline futur</span>
-                <h3 class="text-[15px] font-bold text-[#201D25]">Ventes &amp; commissions planifiées (Mois ultérieurs)</h3>
+                <span class="px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">Pipeline futur</span>
+                <h3 class="text-base font-extrabold text-slate-900">📅 Ventes & commissions planifiées (Mois ultérieurs)</h3>
               </div>
-              <p class="text-[12px] text-[#68636D] mt-0.5">Contrats vendus maintenant dont le mois de commission est futur, ventilés par représentant et par mois</p>
+              <p class="text-xs text-slate-500 mt-0.5">Contrats vendus maintenant dont le mois de commission / réalisation est futur (ex. vendu en nov. 2026 pour janv. 2027), ventilés par représentant et par mois</p>
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
-              <select id="dash-future-month-filter" class="h-9 px-3 text-xs font-semibold bg-[#F5F3F2] text-[#201D25] border border-[#E7E3E2] rounded-[10px] focus:outline-none cursor-pointer">
+              <select id="dash-future-month-filter" class="px-3 py-1.5 text-xs font-bold bg-indigo-50/70 text-indigo-950 border border-indigo-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer">
                 <option value="ALL">Tous les mois futurs</option>
               </select>
             </div>
           </div>
 
-          <div id="dash-future-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
+          <!-- 4 CARTES RÉCAPITULATIVES DES MOIS ULTÉRIEURS -->
+          <div id="dash-future-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+          <!-- CARTES MOBILES (< 768px) -->
           <div id="mobile-dash-future-reps" class="md:hidden space-y-2.5"></div>
 
-          <div class="hidden md:block overflow-x-auto border border-[#E7E3E2] rounded-[10px]">
-            <table class="w-full text-left border-collapse text-[13px]">
+          <!-- TABLEAU DESKTOP PAR REPRÉSENTANT (>= 768px) -->
+          <div class="hidden md:block overflow-x-auto border border-slate-200/80 rounded-xl">
+            <table class="w-full text-left border-collapse text-sm">
               <thead>
-                <tr class="bg-[#181622] text-white text-[11px] font-semibold uppercase tracking-wider">
+                <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
                   <th class="py-3 px-4">Représentant</th>
                   <th class="py-3 px-4">Détail par mois ultérieur</th>
                   <th class="py-3 px-3 text-center">Nb ventes</th>
                   <th class="py-3 px-4 text-right">Volume ventes</th>
-                  <th class="py-3 px-4 text-right">Comm. Rep à venir</th>
-                  <th class="py-3 px-4 text-right">Comm. Olivier à venir</th>
+                  <th class="py-3 px-4 text-right text-amber-700">Comm. Rep à venir</th>
+                  <th class="py-3 px-4 text-right text-emerald-700">Comm. Olivier à venir</th>
                 </tr>
               </thead>
-              <tbody id="tbody-dash-future-reps" class="divide-y divide-[#E7E3E2] bg-white"></tbody>
+              <tbody id="tbody-dash-future-reps" class="divide-y divide-slate-100"></tbody>
             </table>
           </div>
 
+          <!-- LISTE DÉTAILLÉE DES CONTRATS FUTURS -->
           <div id="dash-future-contracts-list-box" class="space-y-2 pt-1"></div>
         </div>
       </section>
@@ -3011,8 +2944,8 @@
     </div>
   </div>
 
-  <script src="route-optimizer.js?v=20261215z" defer></script>
-  <script src="guide.js?v=20261215z" defer></script>
-  <script src="app.js?v=20261215z" defer></script>
+  <script src="route-optimizer.js?v=20261215r" defer></script>
+  <script src="guide.js?v=20261215r" defer></script>
+  <script src="app.js?v=20261215r" defer></script>
 </body>
 </html>
