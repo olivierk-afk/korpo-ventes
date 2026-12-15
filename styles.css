@@ -1274,3 +1274,33 @@
       background-color: #2A283A !important;
       color: #E2DFE7 !important;
     }
+
+
+    /* ===================================================================== */
+    /* UNIFORMISATION COMPLÈTE DE TOUS LES ONGLETS (VISTES, FINANCES, ÉQUIPE)*/
+    /* ===================================================================== */
+    html:not(.dark) body.korpo-design-system #tab-admin-ventes > div:first-child,
+    html:not(.dark) body.korpo-design-system #tab-classement > div > div:first-child {
+      text-align: left !important;
+    }
+    html:not(.dark) body.korpo-design-system #tab-admin-ventes > div:first-child h2 {
+      justify-content: flex-start !important;
+    }
+    html:not(.dark) body.korpo-design-system #tab-admin-ventes .bg-indigo-600,
+    html:not(.dark) body.korpo-design-system #tab-admin-finances .bg-indigo-600,
+    html:not(.dark) body.korpo-design-system #tab-admin-finances .bg-emerald-600,
+    html:not(.dark) body.korpo-design-system #tab-admin-entreprises .bg-indigo-600,
+    html:not(.dark) body.korpo-design-system #tab-admin-equipe .bg-indigo-600,
+    html:not(.dark) body.korpo-design-system #tab-admin-equipe .bg-emerald-600 {
+      background-color: #181622 !important;
+      color: #FFFFFF !important;
+    }
+    html:not(.dark) body.korpo-design-system #tab-admin-entreprises .rounded-3xl,
+    html:not(.dark) body.korpo-design-system #tab-admin-equipe .rounded-3xl,
+    html:not(.dark) body.korpo-design-system #tab-admin-finances .rounded-3xl,
+    html:not(.dark) body.korpo-design-system #tab-classement .rounded-3xl,
+    html:not(.dark) body.korpo-design-system #tab-admin-ventes .rounded-2xl {
+      border-radius: 10px !important;
+      border-color: #E7E3E2 !important;
+      box-shadow: 0 1px 2px rgba(24, 22, 34, 0.04) !important;
+    }

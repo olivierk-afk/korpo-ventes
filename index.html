@@ -14,13 +14,29 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=20261215z" />
   <script>
     (function() {
       try {
+        var UI_VER = '20261215z';
+        if (localStorage.getItem('korpo_ui_ver') !== UI_VER) {
+          localStorage.setItem('korpo_ui_ver', UI_VER);
+          if ('caches' in window) {
+            caches.keys().then(function(names) {
+              names.forEach(function(n) { caches.delete(n); });
+            });
+          }
+          if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.getRegistrations().then(function(regs) {
+              regs.forEach(function(r) { r.update(); });
+            });
+          }
+        }
         var savedTheme = localStorage.getItem('korpo_theme_v1');
-        if (savedTheme === 'dark' || (!savedTheme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        if (savedTheme === 'dark') {
           document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
         }
       } catch (e) {}
     })();
@@ -2995,8 +3011,8 @@
     </div>
   </div>
 
-  <script src="route-optimizer.js?v=20261122y" defer></script>
-  <script src="guide.js?v=20261122y" defer></script>
-  <script src="app.js?v=20261122y" defer></script>
+  <script src="route-optimizer.js?v=20261215z" defer></script>
+  <script src="guide.js?v=20261215z" defer></script>
+  <script src="app.js?v=20261215z" defer></script>
 </body>
 </html>
