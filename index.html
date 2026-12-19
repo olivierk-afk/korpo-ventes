@@ -14,11 +14,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261219logo" />
+  <link rel="stylesheet" href="styles.css?v=20261219clean" />
   <script>
     (function() {
       try {
-        var UI_VER = '20261219logo';
+        var UI_VER = '20261219clean';
         if (localStorage.getItem('korpo_ui_ver') !== UI_VER) {
           localStorage.setItem('korpo_ui_ver', UI_VER);
           if ('caches' in window) {
@@ -44,11 +44,27 @@
 
   <!-- ÉCRAN D'ACCUEIL & CHARGEMENT INITIAL -->
   <div id="korpo-startup-splash" class="fixed inset-0 z-[100] bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-white flex items-center justify-center p-6 transition-opacity duration-300 no-print">
-    <div class="flex flex-col items-center justify-center text-center space-y-6">
-      <div class="korpo-logo-spin-wrap">
-        <img src="korpo-logo-k.png" alt="Korpo" class="korpo-logo-k-spin" />
+    <div class="w-full max-w-sm text-center space-y-5">
+      <div class="relative w-16 h-16 mx-auto">
+        <div class="absolute inset-0 rounded-2xl bg-indigo-500/30 blur-xl animate-pulse"></div>
+        <div class="relative w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-emerald-400 text-slate-950 flex items-center justify-center font-extrabold text-3xl shadow-xl">K</div>
       </div>
-      <h2 id="startup-splash-title" class="text-2xl font-extrabold tracking-tight text-white">Bonjour</h2>
+      <div class="space-y-1.5">
+        <div class="text-[11px] font-extrabold uppercase tracking-widest text-indigo-300">Korpo Solutions</div>
+        <h2 id="startup-splash-title" class="text-xl font-extrabold tracking-tight text-white">Bienvenue sur votre portail</h2>
+        <p id="startup-splash-subtitle" class="text-xs text-slate-300">Connexion sécurisée en cours...</p>
+      </div>
+      <div class="space-y-2 pt-1">
+        <div class="w-full h-2 bg-white/10 rounded-full overflow-hidden p-0.5">
+          <div id="startup-splash-bar" class="h-full rounded-full bg-gradient-to-r from-indigo-400 via-sky-400 to-emerald-400 transition-all duration-300 ease-out" style="width: 22%;"></div>
+        </div>
+        <div id="startup-splash-step" class="text-[11px] font-semibold text-slate-400">Vérification de la session...</div>
+      </div>
+      <div class="pt-1">
+        <button type="button" onclick="var e=document.getElementById('korpo-startup-splash');if(e){e.style.display='none';e.classList.add('hidden');}" class="text-[11px] font-semibold text-slate-400 hover:text-white underline cursor-pointer">
+          Accéder directement →
+        </button>
+      </div>
     </div>
   </div>
   <script>
@@ -2819,9 +2835,9 @@
     </div>
   </div>
 
-  <script src="route-optimizer.js?v=20261219logo" defer></script>
-  <script src="guide.js?v=20261219logo" defer></script>
-  <script src="app.js?v=20261219logo" defer></script>
+  <script src="route-optimizer.js?v=20261219clean" defer></script>
+  <script src="guide.js?v=20261219clean" defer></script>
+  <script src="app.js?v=20261219clean" defer></script>
 
 </body>
 </html>
