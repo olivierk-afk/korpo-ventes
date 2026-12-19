@@ -146,3 +146,18 @@ html .chat-sale-pill { border-radius: 8px !important; }
 /* Barres de progression : trait fin, pas de pastille épaisse */
 html #comm-bar-fill, html #goal-bar-fill { border-radius: 2px; }
 html #monthly-goal-card .rounded-full.h-3\.5 { height: 0.5rem; padding: 0; border-radius: 2px; }
+
+/* ---------------------------------------------------------------------- */
+/* 9. ÉCRAN « MES VENTES » : ce que app.js réécrit dynamiquement           */
+/* ---------------------------------------------------------------------- */
+/* app.js assigne des classes de pastille colorée aux pourcentages : on les neutralise */
+html #comm-bar-pct-badge, html #goal-bar-pct-badge {
+  background: transparent !important; color: inherit !important;
+  padding: 0 !important; border-radius: 0 !important;
+  font-size: 0.875rem !important; font-weight: 500 !important;
+}
+/* Barres d'objectif : un seul bleu encre, quel que soit l'état */
+html #comm-bar-fill, html #goal-bar-fill { background-image: none !important; background-color: #274489 !important; }
+html.dark #comm-bar-fill, html.dark #goal-bar-fill { background-color: #8FA8E8 !important; }
+/* La fusée qui voyage sur les barres de progression */
+html .korpo-mini-rocket-badge { display: none !important; }
