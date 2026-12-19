@@ -2848,10 +2848,10 @@
       const titleIconEl = document.getElementById('mes-ventes-main-icon');
       if (titleTextEl && titleIconEl) {
         if (isCommView) {
-          titleIconEl.textContent = '';
+          titleIconEl.textContent = '💰';
           titleTextEl.textContent = 'Mes commissions';
         } else {
-          titleIconEl.textContent = '';
+          titleIconEl.textContent = '💵';
           titleTextEl.textContent = 'Mes ventes';
         }
       }
@@ -9066,7 +9066,6 @@
     }
 
     function syncRocketOnProgressBar(fillEl, pctVal) {
-      return; // fusée supprimée (design sobre)
       if (!fillEl) return;
       ensureMiniBarRocketStyles();
       const track = fillEl.parentElement;
@@ -9182,7 +9181,7 @@
       const cMsg = document.getElementById('comm-bar-status-msg');
 
       if (cTitle && cFill && !commExplicit) {
-        cTitle.textContent = `Objectif de commission (${inspectedRepName})`;
+        cTitle.textContent = `💵 Target Commission (${inspectedRepName})`;
         cSub.textContent = `${fmtMoney(achievedComm)} gagnés • objectif non défini`;
         cBadge.textContent = '—';
         cBadge.className = 'px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-slate-100 text-slate-500 tabular-nums';
@@ -9192,20 +9191,20 @@
         cMsg.textContent = undefinedGoalMsg;
         cMsg.className = 'font-semibold text-slate-500';
       } else if (cTitle && cFill) {
-        cTitle.textContent = `Objectif de commission (${inspectedRepName})`;
+        cTitle.textContent = `💵 Target Commission (${inspectedRepName})`;
         cSub.textContent = `${fmtMoney(achievedComm)} / ${fmtMoney(commTarget)}`;
         cBadge.textContent = `${commPct} %`;
         cFill.style.width = `${Math.min(100, commPct)}%`;
         syncRocketOnProgressBar(cFill, commPct);
         if (commPct >= 100) {
           cBadge.className = 'px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-emerald-600 text-white tabular-nums';
-          cRem.textContent = `Dépassé de ${fmtMoney(achievedComm - commTarget)}`;
-          cMsg.textContent = 'Objectif de commission atteint';
+          cRem.textContent = `Bonus dépassé de + ${fmtMoney(achievedComm - commTarget)} !`;
+          cMsg.textContent = '🔥 Target commission atteint !';
           cMsg.className = 'font-extrabold text-emerald-700';
         } else if (commPct >= 65) {
           cBadge.className = 'px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-amber-100 text-amber-800 tabular-nums';
           cRem.textContent = `Reste à gagner : ${fmtMoney(commRem)}`;
-          cMsg.textContent = 'Bien parti';
+          cMsg.textContent = '💪 En feu !';
           cMsg.className = 'font-bold text-amber-700';
         } else {
           cBadge.className = 'px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-emerald-100 text-emerald-800 tabular-nums';
@@ -9226,7 +9225,7 @@
       const msgEl = document.getElementById('goal-bar-status-msg');
 
       if (!titleEl || !fillEl) return;
-      titleEl.textContent = `Objectif de ventes (${inspectedRepName})`;
+      titleEl.textContent = `🎯 Objectif Ventes (${inspectedRepName})`;
       if (!salesExplicit) {
         subEl.textContent = `${fmtMoney(achievedSales)} vendus • objectif non défini`;
         badgeEl.textContent = '—';
@@ -9246,15 +9245,15 @@
       if (salesPct >= 100) {
         badgeEl.className = 'px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-emerald-100 text-emerald-800 tabular-nums';
         fillEl.className = 'h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-700 ease-out';
-        remEl.textContent = `Dépassé de ${fmtMoney(achievedSales - salesTarget)}`;
+        remEl.textContent = `Objectif dépassé de + ${fmtMoney(achievedSales - salesTarget)} !`;
         const bStr = formatBonusPctShort(getBonusPctForRep(inspectedRepName, activeYm));
-        msgEl.textContent = isAdmin ? `Target atteint (+${bStr} Rep / -${bStr} Oli actif)` : `Bonus +${bStr} actif sur vos nouvelles ventes`;
+        msgEl.textContent = isAdmin ? `🔥 Target atteint (+${bStr} Rep / -${bStr} Oli actif)` : `🔥 Bonus +${bStr} actif sur vos nouvelles ventes !`;
         msgEl.className = 'font-extrabold text-emerald-600';
       } else if (salesPct >= 65) {
         badgeEl.className = 'px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-amber-100 text-amber-800 tabular-nums';
         fillEl.className = 'h-full rounded-full bg-gradient-to-r from-indigo-600 via-amber-400 to-emerald-500 transition-all duration-700 ease-out';
         remEl.textContent = `Reste à vendre : ${fmtMoney(salesRem)}`;
-        msgEl.textContent = 'Dernière ligne droite';
+        msgEl.textContent = '💪 Dernière ligne droite !';
         msgEl.className = 'font-bold text-amber-700';
       } else {
         badgeEl.className = 'px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-indigo-50 text-indigo-700 tabular-nums';
@@ -9381,11 +9380,11 @@
       const rC = document.getElementById('btn-rep-comm-mode-confirme');
       if (rV && rC) {
         rV.className = !isConf
-          ? 'px-2.5 py-1 rounded bg-white text-slate-900 border border-slate-200 transition'
-          : 'px-2.5 py-1 rounded text-slate-500 hover:text-slate-900 transition';
+          ? 'px-2 py-0.5 rounded-md bg-white text-emerald-900 shadow-2xs transition'
+          : 'px-2 py-0.5 rounded-md text-emerald-100 hover:text-white transition';
         rC.className = isConf
-          ? 'px-2.5 py-1 rounded bg-white text-slate-900 border border-slate-200 transition'
-          : 'px-2.5 py-1 rounded text-slate-500 hover:text-slate-900 transition';
+          ? 'px-2 py-0.5 rounded-md bg-white text-emerald-900 shadow-2xs transition'
+          : 'px-2 py-0.5 rounded-md text-emerald-100 hover:text-white transition';
       }
       const dV = document.getElementById('btn-dash-comm-mode-vendu');
       const dC = document.getElementById('btn-dash-comm-mode-confirme');
