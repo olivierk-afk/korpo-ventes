@@ -13,13 +13,12 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js" defer></script>
-  <link rel="stylesheet" href="styles.css?v=20261219mv" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=20261219back" />
   <script>
     (function() {
       try {
-        var UI_VER = '20261219mv';
+        var UI_VER = '20261219back';
         if (localStorage.getItem('korpo_ui_ver') !== UI_VER) {
           localStorage.setItem('korpo_ui_ver', UI_VER);
           if ('caches' in window) {
@@ -1390,12 +1389,12 @@
         <div class="space-y-3.5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 class="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2"><span id="mes-ventes-main-icon" class="w-8 h-8 rounded-md flex items-center justify-center"><i data-lucide="wallet" class="w-4 h-4"></i></span><span id="mes-ventes-main-title">Mes ventes et commissions</span></h2>
+              <h2 class="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2"><span id="mes-ventes-main-icon" class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/80 flex items-center justify-center text-base">💵</span><span id="mes-ventes-main-title">Mes ventes et commissions</span></h2>
               <p id="mes-ventes-subtitle" class="text-xs text-slate-500 mt-0.5">Suivi confidentiel de vos dossiers fermés, paiements reçus et soldes à venir</p>
             </div>
             <div class="flex flex-wrap items-center gap-2 self-stretch sm:self-auto">
               <button id="btn-rep-open-drawer" data-mobile-group="ventes" class="hidden px-4 py-2.5 text-xs font-extrabold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm shadow-indigo-600/20 items-center justify-center gap-1.5 transition">
-                <i data-lucide="plus" class="w-4 h-4"></i> Déclarer une vente
+                <span class="text-base leading-none">💵</span> Déclarer une vente
               </button>
             </div>
           </div>
@@ -1413,7 +1412,7 @@
               <option value="paye">Commission payée</option>
             </select>
             <button id="btn-rep-future-comm" data-mobile-group="commissions" type="button" onclick="toggleRepFutureCommQuickView()" title="Afficher en 1 clic toutes vos commissions prévues dans les prochains mois" class="w-full sm:w-auto px-3.5 py-2 text-xs font-extrabold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-xl transition flex items-center justify-center gap-1.5 shadow-2xs">
-              <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+              <span>🔮</span>
               <span>Commissions futures</span>
               <span id="rep-future-comm-badge" class="px-1.5 py-0.2 text-[10px] font-extrabold rounded-full bg-emerald-600 text-white tabular-nums">0</span>
             </button>
@@ -1462,7 +1461,7 @@
             <!-- BARRE 1 : TARGET COMMISSION ($) -->
             <div data-mobile-group="commissions" class="bg-gradient-to-br from-emerald-50/70 to-teal-50/40 rounded-2xl border border-emerald-200/80 p-3.5 space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <span id="comm-bar-title" class="text-xs font-extrabold text-emerald-950">Objectif Commission (Mois)</span>
+                <span id="comm-bar-title" class="text-xs font-extrabold text-emerald-950">💵 Objectif Commission (Mois)</span>
                 <span id="comm-bar-pct-badge" class="px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-emerald-100 text-emerald-800 tabular-nums">0 %</span>
               </div>
               <div id="comm-bar-subtitle" class="text-xs font-extrabold text-emerald-800 tabular-nums">0,00 $</div>
@@ -1478,7 +1477,7 @@
             <!-- BARRE 2 : OBJECTIF VOLUME DE VENTES ($) -->
             <div data-mobile-group="ventes" class="bg-slate-50/80 rounded-2xl border border-slate-200/80 p-3.5 space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <span id="goal-bar-title" class="text-xs font-extrabold text-slate-900">Objectif Ventes (Mois)</span>
+                <span id="goal-bar-title" class="text-xs font-extrabold text-slate-900">🎯 Objectif Ventes (Mois)</span>
                 <span id="goal-bar-pct-badge" class="px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-indigo-50 text-indigo-700 tabular-nums">0 %</span>
               </div>
               <div id="goal-bar-subtitle" class="text-xs font-bold text-slate-700 tabular-nums">0,00 $</div>
@@ -1500,7 +1499,7 @@
             <div class="flex items-center justify-between px-1">
               <span class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-indigo-800">
                 <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
-                <span>Section Ventes</span>
+                <span>📊 Section Ventes</span>
               </span>
               <span class="text-[11px] font-semibold text-slate-500">Volumes & contrats signés</span>
             </div>
@@ -1550,7 +1549,7 @@
             <div class="flex items-center justify-between px-1">
               <span class="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-emerald-800">
                 <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
-                <span>Section Commissions</span>
+                <span>💰 Section Commissions</span>
               </span>
               <span class="text-[11px] font-semibold text-slate-500">Gains, dépôts & paiements</span>
             </div>
@@ -1608,7 +1607,7 @@
         <!-- CARTES MOBILES DES VENTES (< 768px : ONGLET MES VENTES) -->
         <div data-mobile-group="ventes" class="block md:hidden space-y-3">
           <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-indigo-50/80 border border-indigo-200/80">
-            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-900">Liste des ventes</span>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-900">📊 Liste des ventes</span>
             <button type="button" onclick="switchTab('tab-mes-commissions')" class="text-xs font-bold text-emerald-700 hover:underline">Aller aux commissions →</button>
           </div>
           <div id="mobile-mes-ventes-cards" class="space-y-3 pb-10"></div>
@@ -1617,7 +1616,7 @@
         <!-- CARTES MOBILES DES COMMISSIONS (< 768px : ONGLET MES COMMISSIONS) -->
         <div data-mobile-group="commissions" class="block md:hidden space-y-3">
           <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-50/80 border border-emerald-200/80">
-            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-900">Liste des commissions</span>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-900">💰 Liste des commissions</span>
             <button type="button" onclick="switchTab('tab-mes-ventes')" class="text-xs font-bold text-indigo-700 hover:underline">← Retour aux ventes</button>
           </div>
           <div id="mobile-mes-commissions-cards" class="space-y-3 pb-10"></div>
@@ -1626,7 +1625,7 @@
         <!-- TABLEAU DES VENTES (DESKTOP >= 768px — SECTION VENTES) -->
         <div data-mobile-group="ventes" class="hidden md:block bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
           <div class="px-5 py-3 bg-indigo-50/70 border-b border-indigo-200/80 flex items-center justify-between">
-            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-900">Dossiers & Ventes enregistrées</span>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-900">📊 Dossiers & Ventes enregistrées</span>
             <button type="button" onclick="switchTab('tab-mes-commissions')" class="text-xs font-bold text-emerald-700 hover:underline">Voir mes commissions →</button>
           </div>
           <div class="overflow-x-auto">
@@ -1649,7 +1648,7 @@
         <!-- TABLEAU DES COMMISSIONS (DESKTOP >= 768px — SECTION COMMISSIONS) -->
         <div data-mobile-group="commissions" class="hidden md:block bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
           <div class="px-5 py-3 bg-emerald-50/70 border-b border-emerald-200/80 flex items-center justify-between">
-            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-900">Relevé détaillé de mes commissions</span>
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-900">💰 Relevé détaillé de mes commissions</span>
             <button type="button" onclick="switchTab('tab-mes-ventes')" class="text-xs font-bold text-indigo-700 hover:underline">← Retour à mes ventes</button>
           </div>
           <div class="overflow-x-auto">
@@ -2945,16 +2944,9 @@
     </div>
   </div>
 
-  <script src="route-optimizer.js?v=20261219found" defer></script>
-  <script src="guide.js?v=20261219found" defer></script>
-  <script src="app.js?v=20261219found" defer></script>
+  <script src="route-optimizer.js?v=20261219back" defer></script>
+  <script src="guide.js?v=20261219back" defer></script>
+  <script src="app.js?v=20261219back" defer></script>
 
-  <script>
-    document.addEventListener('DOMContentLoaded', function() {
-      if (window.lucide && typeof window.lucide.createIcons === 'function') {
-        window.lucide.createIcons();
-      }
-    });
-  </script>
 </body>
 </html>
