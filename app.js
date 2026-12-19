@@ -2848,10 +2848,10 @@
       const titleIconEl = document.getElementById('mes-ventes-main-icon');
       if (titleTextEl && titleIconEl) {
         if (isCommView) {
-          titleIconEl.textContent = '';
+          titleIconEl.textContent = '💰';
           titleTextEl.textContent = 'Mes commissions';
         } else {
-          titleIconEl.textContent = '';
+          titleIconEl.textContent = '💵';
           titleTextEl.textContent = 'Mes ventes';
         }
       }
