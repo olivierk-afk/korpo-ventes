@@ -935,3 +935,92 @@ html.dark #daily-rdv-tracker-card .bg-slate-50\/90 {
   background-color: #162033 !important;
   border-color: #26334a !important;
 }
+
+/* ===================================================================== */
+/* FINITION GLOBALE UNIFIÉE — TOUTE L'APPLICATION KORPO                  */
+/* ===================================================================== */
+
+/* Cartes et panneaux cohérents partout */
+main section > div.bg-white,
+main section .rounded-2xl.bg-white,
+main section .rounded-3xl.bg-white {
+  border-radius: 1.25rem !important;
+  transition: border-color var(--transition), box-shadow var(--transition), transform var(--transition);
+}
+
+/* Mode sombre unifié : toutes les sections sur la même palette Slate */
+html.dark body {
+  background-color: #0b1120 !important;
+  color: #f8fafc !important;
+}
+
+html.dark header.bg-slate-900,
+html.dark #desktop-sidebar,
+html.dark #mobile-bottom-nav {
+  background-color: #0b1120 !important;
+  border-color: #1e293b !important;
+}
+
+html.dark .bg-white,
+html.dark .bg-white\/95 {
+  background-color: #0f172a !important;
+  border-color: #1e293b !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.03) !important;
+}
+
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/90,
+html.dark .bg-slate-50\/80,
+html.dark .bg-slate-50\/70,
+html.dark .bg-slate-50\/60,
+html.dark .bg-slate-50\/50,
+html.dark .bg-slate-50\/40 {
+  background-color: #162033 !important;
+  border-color: #26334a !important;
+}
+
+/* Tableaux unifiés et plus lisibles */
+main table thead tr {
+  border-bottom: 1px solid var(--border) !important;
+}
+html.dark main table thead tr {
+  background-color: #162033 !important;
+  border-bottom-color: #26334a !important;
+}
+html.dark main table tbody tr:hover {
+  background-color: rgba(99, 102, 241, 0.08) !important;
+}
+
+/* Boutons d'action principaux et pilules de navigation */
+.nav-btn {
+  transition: background-color var(--transition), color var(--transition), transform 120ms ease;
+}
+.nav-btn:active {
+  transform: scale(0.98);
+}
+
+/* Champs de formulaire homogènes */
+main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+main select,
+main textarea {
+  border-radius: 0.75rem !important;
+}
+
+/* Modales unifiées */
+#sale-drawer-backdrop > div,
+#global-client-search-modal > div,
+#chat-modal-backdrop > div,
+#confirm-modal > div,
+#pwd-modal > div,
+#proof-modal > div,
+#rate-adjust-modal > div,
+#audit-modal > div,
+#dedup-modal > div,
+#trash-modal > div,
+#auto-email-modal > div,
+#weekly-digest-modal > div,
+#push-relance-modal > div,
+#payslip-modal > div,
+#kpi-import-modal > div {
+  border-radius: 1.5rem !important;
+}
