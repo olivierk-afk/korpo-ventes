@@ -7,12 +7,12 @@
 
 :root {
   /* Palette claire */
-  --bg-page: #eef2f7;
+  --bg-page: #f1f5f9;
   --bg-card: #ffffff;
-  --bg-subtle: #f5f7fa;
-  --bg-muted: #e4e9f0;
-  --border: #d2dae6;
-  --border-strong: #bcc7d6;
+  --bg-subtle: #f8fafc;
+  --bg-muted: #f1f5f9;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
   --text-primary: #0f172a;
   --text-secondary: #475569;
   --text-muted: #64748b;
@@ -163,24 +163,21 @@ main input[type="month"]:not(.hidden) {
 }
 
 /* ===================================================================== */
-/* CENTRAGE DES EN-TÊTES DE VOLETS                                       */
+/* ALIGNEMENT DES EN-TÊTES (LECTURE EN F/Z SUR DESKTOP)                  */
 /* ===================================================================== */
 
 main > section > div:first-child,
-#tab-classement > div > div:first-child { text-align: center; }
+#tab-classement > div > div:first-child { text-align: left; }
 main > section > div:first-child h2,
-#tab-classement > div > div:first-child h2 { justify-content: center; }
-main > section > div:first-child > div:first-child {
-  justify-content: center !important;
-  align-items: center !important;
-  flex-direction: column;
+#tab-classement > div > div:first-child h2 { justify-content: flex-start; }
+@media (max-width: 639px) {
+  #tab-kpi > div:first-child > div:nth-child(2),
+  #tab-admin-dashboard > div:first-child > div:nth-child(2),
+  #tab-admin-ventes > div:first-child > div:nth-child(2),
+  #tab-mes-ventes > div:first-child > div:nth-child(2) {
+    width: 100%;
+  }
 }
-#tab-kpi > div:first-child { justify-content: center !important; text-align: center; }
-#tab-kpi > div:first-child > div:first-child > div:first-child { justify-content: center; }
-#tab-kpi > div:first-child > div:nth-child(2) { justify-content: center; width: 100%; }
-#tab-admin-dashboard > div:first-child > div:nth-child(2) { justify-content: center; width: 100%; }
-#tab-admin-ventes > div:first-child > div:nth-child(2) { justify-content: center; }
-#tab-mes-ventes > div:first-child > div:nth-child(2) { justify-content: center; }
 
 input[type="date"]::-webkit-date-and-time-value,
 input[type="month"]::-webkit-date-and-time-value {
@@ -314,7 +311,7 @@ html:not(.dark) #screen-config .bg-white {
 
 html:not(.dark) main .text-slate-400 { color: var(--text-muted) !important; }
 html:not(.dark) main .text-slate-500 { color: var(--text-secondary) !important; }
-html:not(.dark) main .border-slate-100 { border-color: #d2dae6 !important; }
+html:not(.dark) main .border-slate-100 { border-color: var(--border) !important; }
 html:not(.dark) main .border-slate-200,
 html:not(.dark) main .border-slate-200\/80,
 html:not(.dark) main .border-slate-200\/90 { border-color: var(--border-strong) !important; }
@@ -326,8 +323,8 @@ html:not(.dark) main .bg-slate-50\/40,
 html:not(.dark) #chat-messages-feed,
 html:not(.dark) #form-team-chat { background-color: var(--bg-muted) !important; }
 
-html:not(.dark) main table thead tr { background-color: #dfe6ef !important; }
-html:not(.dark) main table tbody tr:hover { background-color: #e6ebf2 !important; }
+html:not(.dark) main table thead tr { background-color: #f1f5f9 !important; }
+html:not(.dark) main table tbody tr:hover { background-color: #f8fafc !important; }
 
 html:not(.dark) main .bg-indigo-50\/30,
 html:not(.dark) main .bg-indigo-50\/50,
@@ -345,8 +342,8 @@ html:not(.dark) main textarea,
 html:not(.dark) #sale-drawer-backdrop input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
 html:not(.dark) #sale-drawer-backdrop select,
 html:not(.dark) #sale-drawer-backdrop textarea {
-  background-color: #f4f6f9 !important;
-  border-color: #b4c0d0 !important;
+  background-color: #ffffff !important;
+  border-color: var(--border-strong) !important;
   color: var(--text-primary) !important;
   transition: border-color var(--transition), box-shadow var(--transition);
 }
@@ -917,96 +914,75 @@ html.dark .korpo-skeleton {
 }
 
 /* ===================================================================== */
-/* HARMONISATION DES COULEURS (UNIFIÉ : SLATE + INDIGO + EMERALD)        */
+/* KORPO DESIGN SYSTEM v5 — AUDIT COMPLET (BLOCS 1 À 6 UNIFIÉS)          */
 /* ===================================================================== */
+
+/* BLOC 1 — Surfaces, contours uniformes & contraste mode clair / sombre */
+html.dark body {
+  background-color: var(--bg-page) !important;
+  color: var(--text-primary) !important;
+}
 html.dark header.bg-slate-900,
 html.dark #desktop-sidebar,
 html.dark #mobile-bottom-nav {
-  background-color: #0b1120 !important;
+  background-color: var(--bg-page) !important;
   border-color: #1e293b !important;
 }
 html.dark .bg-white,
 html.dark .bg-white\/95 {
-  background-color: #0f172a !important;
+  background-color: var(--bg-card) !important;
   border-color: #1e293b !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.03) !important;
+}
+html.dark .bg-gradient-to-br.from-slate-900.to-indigo-950,
+html.dark .bg-gradient-to-br.from-slate-900.via-slate-900.to-indigo-950,
+html.dark .bg-gradient-to-br.from-slate-900.via-indigo-950.to-slate-900,
+html.dark .rank-hero-banner {
+  border: 1px solid var(--border) !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
 }
 html.dark #daily-rdv-tracker-card .bg-emerald-50\/50,
 html.dark #daily-rdv-tracker-card .bg-slate-50\/90 {
-  background-color: #162033 !important;
-  border-color: #26334a !important;
+  background-color: var(--bg-subtle) !important;
+  border-color: var(--border) !important;
+}
+html:not(.dark) .bg-gradient-to-br.from-slate-900.to-indigo-950,
+html:not(.dark) .bg-gradient-to-br.from-slate-900.via-slate-900.to-indigo-950,
+html:not(.dark) .bg-gradient-to-br.from-slate-900.via-indigo-950.to-slate-900,
+html:not(.dark) .rank-hero-banner {
+  border: 1px solid rgba(15, 23, 42, 0.12) !important;
+  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.18) !important;
+}
+html:not(.dark) main .text-slate-400 { color: #64748b !important; }
+html:not(.dark) main .text-slate-500 { color: #475569 !important; }
+
+/* BLOC 2 — Grilles fluides sans débordement horizontal */
+main [data-mobile-group="ventes"].grid,
+main [data-mobile-group="commissions"].grid {
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)) !important;
+  width: 100% !important;
+}
+main [data-mobile-group="ventes"] > div,
+main [data-mobile-group="commissions"] > div {
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+main dl > div {
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
 }
 
-/* ===================================================================== */
-/* FINITION GLOBALE UNIFIÉE — TOUTE L'APPLICATION KORPO                  */
-/* ===================================================================== */
-
-/* Cartes et panneaux cohérents partout */
+/* BLOC 3 — Rayons, paddings & cibles tactiles confortables */
 main section > div.bg-white,
 main section .rounded-2xl.bg-white,
 main section .rounded-3xl.bg-white {
   border-radius: 1.25rem !important;
-  transition: border-color var(--transition), box-shadow var(--transition), transform var(--transition);
 }
-
-/* Mode sombre unifié : toutes les sections sur la même palette Slate */
-html.dark body {
-  background-color: #0b1120 !important;
-  color: #f8fafc !important;
-}
-
-html.dark header.bg-slate-900,
-html.dark #desktop-sidebar,
-html.dark #mobile-bottom-nav {
-  background-color: #0b1120 !important;
-  border-color: #1e293b !important;
-}
-
-html.dark .bg-white,
-html.dark .bg-white\/95 {
-  background-color: #0f172a !important;
-  border-color: #1e293b !important;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.03) !important;
-}
-
-html.dark .bg-slate-50,
-html.dark .bg-slate-50\/90,
-html.dark .bg-slate-50\/80,
-html.dark .bg-slate-50\/70,
-html.dark .bg-slate-50\/60,
-html.dark .bg-slate-50\/50,
-html.dark .bg-slate-50\/40 {
-  background-color: #162033 !important;
-  border-color: #26334a !important;
-}
-
-/* Tableaux unifiés et plus lisibles */
-main table thead tr {
-  border-bottom: 1px solid var(--border) !important;
-}
-html.dark main table thead tr {
-  background-color: #162033 !important;
-  border-bottom-color: #26334a !important;
-}
-html.dark main table tbody tr:hover {
-  background-color: rgba(99, 102, 241, 0.08) !important;
-}
-
-/* Boutons d'action principaux et pilules de navigation */
-.nav-btn {
-  transition: background-color var(--transition), color var(--transition), transform 120ms ease;
-}
-.nav-btn:active {
-  transform: scale(0.98);
-}
-
-/* Champs de formulaire homogènes */
 main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
 main select,
 main textarea {
   border-radius: 0.75rem !important;
 }
-
-/* Modales unifiées */
 #sale-drawer-backdrop > div,
 #global-client-search-modal > div,
 #chat-modal-backdrop > div,
@@ -1024,100 +1000,48 @@ main textarea {
 #kpi-import-modal > div {
   border-radius: 1.5rem !important;
 }
-
-/* ===================================================================== */
-/* CORRECTIF GLOBAL : CONTOURS DARK + MODE CLAIR PROPRE & UNIFIÉ         */
-/* ===================================================================== */
-
-/* 1. Contours uniformes sur TOUTES les cartes sombres / dégradées en mode sombre */
-html.dark .bg-gradient-to-br.from-slate-900.to-indigo-950,
-html.dark .bg-gradient-to-br.from-slate-900.via-slate-900.to-indigo-950,
-html.dark .bg-gradient-to-br.from-slate-900.via-indigo-950.to-slate-900,
-html.dark .rank-hero-banner {
-  border: 1px solid #26334a !important;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+@media (max-width: 639px) {
+  button[title="Fermer"],
+  #btn-close-drawer,
+  #btn-close-proof,
+  #btn-close-audit,
+  #btn-close-dedup,
+  #btn-close-trash,
+  #btn-close-auto-email,
+  #btn-close-payslip,
+  #btn-close-kpi-import {
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+  }
 }
 
-/* 2. Cartes KPI : éviter tout débordement horizontal à droite */
-main [data-mobile-group="ventes"].grid,
-main [data-mobile-group="commissions"].grid {
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)) !important;
-  width: 100% !important;
-}
-main [data-mobile-group="ventes"] > div,
-main [data-mobile-group="commissions"] > div {
-  min-width: 0 !important;
-  overflow: hidden !important;
-}
-
-/* 3. Mode clair : fond doux, cartes blanches nettes et bordures fines */
-html:not(.dark) body {
-  background-color: #f1f5f9 !important;
-  color: #0f172a !important;
+/* BLOC 4 — Typographie lisible & chiffres tabulaires */
+.tabular-nums,
+#global-client-search-count,
+#admin-notif-badge,
+.chat-unread-badge,
+.trash-badge-count,
+#dedup-badge-count,
+#rep-future-comm-badge,
+#dash-future-btn-badge {
+  font-variant-numeric: tabular-nums;
 }
 
-html:not(.dark) main .bg-white,
-html:not(.dark) main section > div.bg-white,
-html:not(.dark) main section .rounded-2xl.bg-white,
-html:not(.dark) main section .rounded-3xl.bg-white,
-html:not(.dark) #sale-drawer-backdrop .bg-white,
-html:not(.dark) #global-client-search-modal .bg-white,
-html:not(.dark) #chat-modal-backdrop > div,
-html:not(.dark) #confirm-modal .bg-white,
-html:not(.dark) #pwd-modal .bg-white,
-html:not(.dark) #proof-modal .bg-white,
-html:not(.dark) #rate-adjust-modal .bg-white,
-html:not(.dark) #audit-modal .bg-white,
-html:not(.dark) #dedup-modal .bg-white,
-html:not(.dark) #trash-modal .bg-white,
-html:not(.dark) #auto-email-modal .bg-white,
-html:not(.dark) #weekly-digest-modal .bg-white,
-html:not(.dark) #push-relance-modal .bg-white,
-html:not(.dark) #payslip-modal .bg-white,
-html:not(.dark) #kpi-import-modal .bg-white {
-  background-color: #ffffff !important;
-  border-color: #e2e8f0 !important;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.03) !important;
+/* BLOC 6 — Micro-interactions, états disabled & lignes de tableaux */
+.nav-btn {
+  transition: background-color var(--transition), color var(--transition), transform 120ms ease;
 }
-
-html:not(.dark) main .bg-slate-50,
-html:not(.dark) main .bg-slate-50\/90,
-html:not(.dark) main .bg-slate-50\/80,
-html:not(.dark) main .bg-slate-50\/70,
-html:not(.dark) main .bg-slate-50\/60,
-html:not(.dark) main .bg-slate-50\/50,
-html:not(.dark) main .bg-slate-50\/40 {
-  background-color: #f8fafc !important;
-  border-color: #e2e8f0 !important;
+.nav-btn:active { transform: scale(0.98); }
+main table thead tr { border-bottom: 1px solid var(--border) !important; }
+html.dark main table thead tr {
+  background-color: var(--bg-subtle) !important;
+  border-bottom-color: var(--border) !important;
 }
-
-html:not(.dark) main table thead tr {
-  background-color: #f1f5f9 !important;
-  border-bottom: 1px solid #cbd5e1 !important;
+main table tbody tr { transition: background-color 140ms ease; }
+html.dark main table tbody tr:hover { background-color: rgba(99, 102, 241, 0.08) !important; }
+button:disabled,
+button[disabled] {
+  opacity: 0.5 !important;
+  pointer-events: none !important;
+  cursor: not-allowed !important;
 }
-html:not(.dark) main table tbody tr:hover {
-  background-color: #f8fafc !important;
-}
-
-html:not(.dark) main input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-html:not(.dark) main select,
-html:not(.dark) main textarea,
-html:not(.dark) #sale-drawer-backdrop input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-html:not(.dark) #sale-drawer-backdrop select,
-html:not(.dark) #sale-drawer-backdrop textarea {
-  background-color: #ffffff !important;
-  border-color: #cbd5e1 !important;
-  color: #0f172a !important;
-}
-
-html:not(.dark) .bg-gradient-to-br.from-slate-900.to-indigo-950,
-html:not(.dark) .bg-gradient-to-br.from-slate-900.via-slate-900.to-indigo-950,
-html:not(.dark) .bg-gradient-to-br.from-slate-900.via-indigo-950.to-slate-900,
-html:not(.dark) .rank-hero-banner {
-  border: 1px solid rgba(15, 23, 42, 0.12) !important;
-  box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.18) !important;
-}
-
-/* 4. Mode clair : texte bien contrasté */
-html:not(.dark) main .text-slate-400 { color: #64748b !important; }
-html:not(.dark) main .text-slate-500 { color: #475569 !important; }
