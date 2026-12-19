@@ -918,35 +918,33 @@ html.dark .korpo-skeleton {
 
 
 /* ===================================================================== */
-/* 10 INTERACTIONS FLUIDES & MOBILES (KORPO UX v5)                       */
+/* INTERACTIONS FLUIDES & MOBILES (KORPO UX v6 — PROPRE & STABLE)        */
 /* ===================================================================== */
 
-/* 1. Shrinks scroll — En-tête qui se compacte au défilement */
+/* 1. Shrinks scroll — En-tête compact au défilement */
 header {
-  transition: height 220ms cubic-bezier(0.22, 1, 0.36, 1),
-              box-shadow 220ms ease,
-              backdrop-filter 220ms ease,
-              background-color 220ms ease;
+  transition: box-shadow 220ms ease, backdrop-filter 220ms ease;
+}
+header > div {
+  transition: height 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 body.korpo-scrolled header > div {
-  height: 3.15rem !important;
-  transition: height 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  height: 3.25rem !important;
 }
 body.korpo-scrolled header {
   box-shadow: 0 6px 20px rgba(15, 23, 42, 0.22) !important;
-  backdrop-filter: blur(12px);
 }
 
-/* 2. Floating pill — Barre de navigation basse en pilule flottante */
+/* 2. Floating pill — Barre de navigation basse mobile en pilule flottante */
 @media (max-width: 1023px) {
   #mobile-bottom-nav {
-    left: 0.75rem !important;
-    right: 0.75rem !important;
-    bottom: calc(0.65rem + env(safe-area-inset-bottom, 0px)) !important;
+    left: 0.65rem !important;
+    right: 0.65rem !important;
+    bottom: calc(0.6rem + env(safe-area-inset-bottom, 0px)) !important;
     border-radius: 9999px !important;
-    padding: 0.35rem 0.5rem !important;
-    border: 1px solid rgba(148, 163, 184, 0.25) !important;
-    box-shadow: 0 12px 32px rgba(2, 6, 23, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+    padding: 0.35rem 0.45rem !important;
+    border: 1px solid rgba(148, 163, 184, 0.28) !important;
+    box-shadow: 0 12px 30px rgba(2, 6, 23, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
     backdrop-filter: blur(16px) !important;
     -webkit-backdrop-filter: blur(16px) !important;
   }
@@ -955,9 +953,14 @@ body.korpo-scrolled header {
     border-radius: 9999px !important;
     min-height: 2.85rem !important;
   }
+  /* Remonter légèrement les boutons Équipe / + Vente au-dessus de la pilule flottante */
+  #btn-floating-chat-bubble,
+  #btn-mobile-fab-sale {
+    bottom: calc(4.95rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
 }
 
-/* 3. Grows into a menu — Menu morphing depuis le bouton + Vente */
+/* 3. Grows into a menu — Menu rapide depuis + Vente */
 #korpo-fab-menu-backdrop {
   position: fixed;
   inset: 0;
@@ -966,7 +969,7 @@ body.korpo-scrolled header {
   backdrop-filter: blur(3px);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 200ms ease;
+  transition: opacity 180ms ease;
 }
 #korpo-fab-menu-backdrop.is-open {
   opacity: 1;
@@ -975,19 +978,19 @@ body.korpo-scrolled header {
 #korpo-fab-grow-menu {
   position: fixed;
   right: 0.875rem;
-  bottom: calc(5.2rem + env(safe-area-inset-bottom, 0px));
+  bottom: calc(8.4rem + env(safe-area-inset-bottom, 0px));
   z-index: 46;
-  width: 240px;
+  width: 230px;
   border-radius: 1.25rem;
   background: #ffffff;
   border: 1px solid #d2dae6;
-  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.22);
-  padding: 0.5rem;
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.24);
+  padding: 0.45rem;
   transform-origin: bottom right;
-  transform: scale(0.25) translateY(18px);
+  transform: scale(0.3) translateY(16px);
   opacity: 0;
   pointer-events: none;
-  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
 }
 html.dark #korpo-fab-grow-menu {
   background: #111827;
@@ -1000,103 +1003,69 @@ html.dark #korpo-fab-grow-menu {
   pointer-events: auto;
 }
 
-/* 4. Swipe between tabs — Transition légère lors du glissement */
+/* 4. Swipe between tabs — Transition douce */
 main > section.korpo-swipe-in-left {
-  animation: korpoSwipeLeft 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: korpoSwipeLeft 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 main > section.korpo-swipe-in-right {
-  animation: korpoSwipeRight 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: korpoSwipeRight 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes korpoSwipeLeft {
-  from { opacity: 0.35; transform: translateX(26px); }
+  from { opacity: 0.4; transform: translateX(22px); }
   to { opacity: 1; transform: translateX(0); }
 }
 @keyframes korpoSwipeRight {
-  from { opacity: 0.35; transform: translateX(-26px); }
+  from { opacity: 0.4; transform: translateX(-22px); }
   to { opacity: 1; transform: translateX(0); }
 }
 
-/* 5. Animated icons — Micro-animation des icônes au tap / onglet actif */
+/* 5. Animated icons — Micro-animation au tap */
 @keyframes korpoIconPop {
   0% { transform: scale(1); }
-  45% { transform: scale(1.28) rotate(-6deg); }
-  75% { transform: scale(0.95) rotate(3deg); }
+  45% { transform: scale(1.24) rotate(-5deg); }
+  75% { transform: scale(0.96) rotate(2deg); }
   100% { transform: scale(1) rotate(0deg); }
 }
 .nav-btn span:first-child,
 #btn-mobile-admin-trigger span:first-child,
 #btn-mobile-fab-sale span:first-child {
   display: inline-block;
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .nav-btn.bg-indigo-600 span:first-child,
 .nav-btn.korpo-icon-pop span:first-child {
-  animation: korpoIconPop 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: korpoIconPop 340ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .nav-btn:active span:first-child {
-  transform: scale(0.82);
+  transform: scale(0.84);
 }
 
-/* 6. Search at the bottom — Bouton recherche rapide au pouce en bas */
-#korpo-bottom-search-pill {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(4.85rem + env(safe-area-inset-bottom, 0px));
-  z-index: 30;
-  height: 2.35rem;
-  padding: 0 0.9rem;
-  border-radius: 9999px;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  background: rgba(15, 23, 42, 0.92);
-  color: #f8fafc;
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  box-shadow: 0 8px 20px rgba(2, 6, 23, 0.32);
-  backdrop-filter: blur(12px);
-  font-size: 0.72rem;
-  font-weight: 700;
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
-}
-#korpo-bottom-search-pill:active {
-  transform: translateX(-50%) scale(0.94);
-}
-body.korpo-scrolled #korpo-bottom-search-pill {
-  transform: translateX(-50%) translateY(4px) scale(0.96);
-}
-@media (min-width: 1024px) {
-  #korpo-bottom-search-pill {
-    display: none !important;
-  }
-}
-
-/* 7. Push-over drawer — Effet de poussée sur la page quand le tiroir s'ouvre */
+/* 6. Push-over drawer — Profondeur quand le tiroir Admin s'ouvre */
 #screen-app main {
-  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 280ms ease, filter 280ms ease;
+  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 260ms ease, filter 260ms ease;
   transform-origin: center top;
 }
 body.korpo-drawer-open #screen-app main {
-  transform: scale(0.96) translateY(-6px);
-  filter: brightness(0.9);
-  border-radius: 1.5rem;
+  transform: scale(0.965) translateY(-4px);
+  filter: brightness(0.92);
+  border-radius: 1.25rem;
 }
 
-/* 8. Hold for shortcuts — Popover d'appui long */
+/* 7. Hold for shortcuts — Menu d'appui long */
 #korpo-shortcut-popover {
   position: fixed;
   z-index: 60;
-  min-width: 210px;
+  min-width: 205px;
   border-radius: 1rem;
   background: #0f172a;
   color: #f8fafc;
   border: 1px solid rgba(129, 140, 248, 0.45);
   box-shadow: 0 18px 40px rgba(2, 6, 23, 0.55);
   padding: 0.45rem;
-  transform: scale(0.88);
+  transform: scale(0.9);
   opacity: 0;
   pointer-events: none;
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease;
 }
 #korpo-shortcut-popover.is-open {
   transform: scale(1);
@@ -1104,25 +1073,25 @@ body.korpo-drawer-open #screen-app main {
   pointer-events: auto;
 }
 
-/* 9. Collapsing title — Titre de section compacté au défilement */
+/* 8. Collapsing title — Titre compact au défilement */
 main > section > div:first-child h2 {
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, font-size 220ms ease;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
   transform-origin: center top;
 }
 body.korpo-scrolled main > section > div:first-child h2 {
-  transform: scale(0.88);
-  opacity: 0.9;
+  transform: scale(0.9);
+  opacity: 0.92;
 }
 
-/* 10. Swipe back anywhere — Indicateur visuel bord gauche */
+/* 9. Swipe back anywhere — Indicateur visuel */
 #korpo-swipe-back-indicator {
   position: fixed;
   left: 0;
   top: 50%;
   transform: translate(-100%, -50%);
   z-index: 55;
-  width: 2.6rem;
-  height: 2.6rem;
+  width: 2.5rem;
+  height: 2.5rem;
   border-radius: 0 9999px 9999px 0;
   background: #4f46e5;
   color: #ffffff;
@@ -1132,6 +1101,6 @@ body.korpo-scrolled main > section > div:first-child h2 {
   font-weight: 800;
   box-shadow: 0 8px 20px rgba(79, 70, 229, 0.45);
   pointer-events: none;
-  transition: transform 140ms ease-out, opacity 140ms ease-out;
+  transition: transform 120ms ease-out, opacity 120ms ease-out;
   opacity: 0;
 }
