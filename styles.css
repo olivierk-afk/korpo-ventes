@@ -28,12 +28,12 @@
 
 html.dark {
   /* Palette sombre — 4 niveaux de profondeur */
-  --bg-page: #060911;
-  --bg-card: #111827;
-  --bg-subtle: #1a2436;
-  --bg-muted: #25334d;
-  --border: #2b3952;
-  --border-strong: #3b4c6b;
+  --bg-page: #0b1120;
+  --bg-card: #0f172a;
+  --bg-subtle: #162033;
+  --bg-muted: #1e293b;
+  --border: #26334a;
+  --border-strong: #334155;
   --text-primary: #ffffff;
   --text-secondary: #e2e8f0;
   --text-muted: #a8b8cf;
@@ -399,22 +399,22 @@ html.dark .rounded-full.bg-slate-200\/70 {
 html.dark .bg-indigo-50, html.dark .bg-indigo-50\/80,
 html.dark .bg-indigo-50\/70, html.dark .bg-indigo-50\/50,
 html.dark .bg-indigo-50\/40, html.dark .bg-indigo-50\/30,
-html.dark .bg-indigo-100 { background-color: rgba(79, 70, 229, 0.24) !important; }
+html.dark .bg-indigo-100 { background-color: rgba(99, 102, 241, 0.14) !important; }
 
 html.dark .bg-emerald-50, html.dark .bg-emerald-50\/80,
 html.dark .bg-emerald-50\/70, html.dark .bg-emerald-50\/60,
 html.dark .bg-emerald-50\/50, html.dark .bg-emerald-50\/40,
 html.dark .bg-emerald-50\/30, html.dark .bg-emerald-50\/20,
-html.dark .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.20) !important; }
+html.dark .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.12) !important; }
 
 html.dark .bg-amber-50, html.dark .bg-amber-50\/80,
 html.dark .bg-amber-50\/70, html.dark .bg-amber-50\/60,
 html.dark .bg-amber-100, html.dark .bg-amber-200 {
-  background-color: rgba(245, 158, 11, 0.22) !important;
+  background-color: rgba(245, 158, 11, 0.14) !important;
 }
-html.dark .bg-rose-50, html.dark .bg-rose-100 { background-color: rgba(244, 63, 94, 0.22) !important; }
-html.dark .bg-sky-50, html.dark .bg-sky-50\/50, html.dark .bg-sky-100 { background-color: rgba(14, 165, 233, 0.22) !important; }
-html.dark .bg-purple-50, html.dark .bg-purple-50\/50, html.dark .bg-purple-100 { background-color: rgba(168, 85, 247, 0.22) !important; }
+html.dark .bg-rose-50, html.dark .bg-rose-100 { background-color: rgba(244, 63, 94, 0.14) !important; }
+html.dark .bg-sky-50, html.dark .bg-sky-50\/50, html.dark .bg-sky-100 { background-color: rgba(14, 165, 233, 0.14) !important; }
+html.dark .bg-purple-50, html.dark .bg-purple-50\/50, html.dark .bg-purple-100 { background-color: rgba(168, 85, 247, 0.14) !important; }
 
 html.dark .from-emerald-50, html.dark .from-emerald-50\/70, html.dark .from-emerald-50\/90 {
   --tw-gradient-from: rgba(16, 185, 129, 0.20) var(--tw-gradient-from-position) !important;
@@ -501,7 +501,7 @@ html.dark #chat-emoji-picker { background-color: #182234 !important; border-colo
 /* ===================================================================== */
 
 html.dark header.bg-slate-900,
-html.dark header .bg-slate-900\/95 { background-color: #04070d !important; border-color: #1e293b !important; }
+html.dark header .bg-slate-900\/95 { background-color: #0b1120 !important; border-color: #1e293b !important; }
 
 html.dark #sale-drawer-backdrop .bg-slate-900,
 html.dark #proof-modal .bg-slate-900,
@@ -589,7 +589,7 @@ html.dark .bg-gradient-to-br.from-emerald-600 .bg-white {
   color: #064e3b !important;
 }
 html.dark .bg-gradient-to-br.from-slate-900.to-indigo-950 {
-  background-image: linear-gradient(to bottom right, #1e1b4b, #0f172a) !important;
+  background-image: linear-gradient(to bottom right, #162033, #0f172a) !important;
   border-color: rgba(129, 140, 248, 0.45) !important;
 }
 
@@ -708,8 +708,8 @@ html.dark .rank-stat-tile { background-color: #162033 !important; border-color: 
   #btn-mobile-fab-sale { bottom: calc(4.65rem + env(safe-area-inset-bottom, 0px)) !important; }
 }
 
-html.dark #mobile-bottom-nav { background-color: rgba(7, 11, 20, 0.96) !important; border-top-color: #1e293b !important; }
-html.dark #desktop-sidebar { background-color: #070b14 !important; border-right-color: #1e293b !important; }
+html.dark #mobile-bottom-nav { background-color: rgba(11, 17, 32, 0.96) !important; border-top-color: #1e293b !important; }
+html.dark #desktop-sidebar { background-color: #0b1120 !important; border-right-color: #1e293b !important; }
 html.dark #mobile-admin-sheet { background-color: var(--bg-card) !important; border-color: #334155 !important; }
 
 /* ===================================================================== */
@@ -914,4 +914,24 @@ html.dark ::-webkit-scrollbar-thumb:hover { background: #475569; background-clip
 html.dark .korpo-skeleton {
   background: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%);
   background-size: 200% 100%;
+}
+
+/* ===================================================================== */
+/* HARMONISATION DES COULEURS (UNIFIÉ : SLATE + INDIGO + EMERALD)        */
+/* ===================================================================== */
+html.dark header.bg-slate-900,
+html.dark #desktop-sidebar,
+html.dark #mobile-bottom-nav {
+  background-color: #0b1120 !important;
+  border-color: #1e293b !important;
+}
+html.dark .bg-white,
+html.dark .bg-white\/95 {
+  background-color: #0f172a !important;
+  border-color: #1e293b !important;
+}
+html.dark #daily-rdv-tracker-card .bg-emerald-50\/50,
+html.dark #daily-rdv-tracker-card .bg-slate-50\/90 {
+  background-color: #162033 !important;
+  border-color: #26334a !important;
 }
