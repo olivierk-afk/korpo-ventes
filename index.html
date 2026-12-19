@@ -14,11 +14,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261215v4" />
+  <link rel="stylesheet" href="styles.css?v=20261219v5" />
   <script>
     (function() {
       try {
-        var UI_VER = '20261215v4';
+        var UI_VER = '20261219v5';
         if (localStorage.getItem('korpo_ui_ver') !== UI_VER) {
           localStorage.setItem('korpo_ui_ver', UI_VER);
           if ('caches' in window) {
@@ -2944,8 +2944,229 @@
     </div>
   </div>
 
-  <script src="route-optimizer.js?v=20261215v4" defer></script>
-  <script src="guide.js?v=20261215v4" defer></script>
-  <script src="app.js?v=20261215v4" defer></script>
+  <script src="route-optimizer.js?v=20261219v5" defer></script>
+  <script src="guide.js?v=20261219v5" defer></script>
+  <script src="app.js?v=20261219v5" defer></script>
+
+  <!-- 10 INTERACTIONS FLUIDES & MOBILES (KORPO UX v5) -->
+  <button id="korpo-bottom-search-pill" type="button" onclick="openGlobalClientSearch()" title="Rechercher un client" class="hidden no-print">
+    <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+    <span>Client...</span>
+  </button>
+
+  <div id="korpo-fab-menu-backdrop" class="no-print" onclick="closeKorpoFabMenu()"></div>
+  <div id="korpo-fab-grow-menu" class="no-print" role="menu" aria-label="Actions rapides">
+    <div class="px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Actions rapides</div>
+    <button type="button" onclick="closeKorpoFabMenu(); openNewSaleDrawer();" class="w-full px-3 py-2.5 rounded-xl hover:bg-emerald-50 dark:hover:bg-emerald-950/40 text-left text-xs font-extrabold text-slate-900 dark:text-white flex items-center gap-2.5 transition">
+      <span class="text-base">💵</span><span>Déclarer une vente</span>
+    </button>
+    <button type="button" onclick="closeKorpoFabMenu(); openGlobalClientSearch();" class="w-full px-3 py-2.5 rounded-xl hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-left text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2.5 transition">
+      <span class="text-base">🔍</span><span>Rechercher un client</span>
+    </button>
+    <button type="button" onclick="closeKorpoFabMenu(); openTeamChatModal();" class="w-full px-3 py-2.5 rounded-xl hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-left text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2.5 transition">
+      <span class="text-base">🏆</span><span>Korpo Top Earner</span>
+    </button>
+    <button type="button" onclick="closeKorpoFabMenu(); if(typeof switchTab==='function') switchTab('tab-kpi');" class="w-full px-3 py-2.5 rounded-xl hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-left text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2.5 transition">
+      <span class="text-base">📊</span><span>Tableau KPI</span>
+    </button>
+  </div>
+
+  <div id="korpo-shortcut-popover" class="no-print" role="menu"></div>
+  <div id="korpo-swipe-back-indicator" class="no-print">←</div>
+
+  <script>
+    (function() {
+      // Historique des onglets pour "swipe back anywhere"
+      var tabHistory = ['tab-mes-ventes'];
+      var SWIPE_TABS = ['tab-mes-ventes', 'tab-mes-commissions', 'tab-kpi', 'tab-classement', 'tab-route'];
+
+      function getCurrentTabId() {
+        var activeBtn = document.querySelector('#mobile-bottom-nav .nav-btn.bg-indigo-600') || document.querySelector('#desktop-sidebar-nav .nav-btn.bg-indigo-600');
+        return activeBtn ? activeBtn.getAttribute('data-tab') : 'tab-mes-ventes';
+      }
+
+      // 1 & 9. Shrinks scroll + Collapsing title
+      var lastScrolled = false;
+      window.addEventListener('scroll', function() {
+        var isScrolled = window.scrollY > 28;
+        if (isScrolled !== lastScrolled) {
+          lastScrolled = isScrolled;
+          document.body.classList.toggle('korpo-scrolled', isScrolled);
+        }
+      }, { passive: true });
+
+      // 6. Synchroniser la visibilité de la pilule recherche en bas avec #screen-app
+      function syncBottomSearchPill() {
+        var app = document.getElementById('screen-app');
+        var pill = document.getElementById('korpo-bottom-search-pill');
+        if (!app || !pill) return;
+        pill.classList.toggle('hidden', app.classList.contains('hidden'));
+      }
+      var appObs = new MutationObserver(syncBottomSearchPill);
+      var appEl = document.getElementById('screen-app');
+      if (appEl) appObs.observe(appEl, { attributes: true, attributeFilter: ['class'] });
+      setTimeout(syncBottomSearchPill, 600);
+
+      // 3. Grows into a menu
+      window.openKorpoFabMenu = function() {
+        document.getElementById('korpo-fab-menu-backdrop')?.classList.add('is-open');
+        document.getElementById('korpo-fab-grow-menu')?.classList.add('is-open');
+      };
+      window.closeKorpoFabMenu = function() {
+        document.getElementById('korpo-fab-menu-backdrop')?.classList.remove('is-open');
+        document.getElementById('korpo-fab-grow-menu')?.classList.remove('is-open');
+      };
+
+      // 7. Push-over drawer (observer l'ouverture du tiroir mobile Admin)
+      var drawerBd = document.getElementById('mobile-admin-drawer-backdrop');
+      if (drawerBd) {
+        new MutationObserver(function() {
+          document.body.classList.toggle('korpo-drawer-open', !drawerBd.classList.contains('hidden'));
+        }).observe(drawerBd, { attributes: true, attributeFilter: ['class'] });
+      }
+
+      // 5. Animated icons + 8. Hold for shortcuts (appui long 500ms)
+      var holdTimer = null;
+      function showShortcutsAt(x, y, items) {
+        var pop = document.getElementById('korpo-shortcut-popover');
+        if (!pop) return;
+        pop.innerHTML = items.map(function(it) {
+          return '<button type="button" class="w-full px-3 py-2 rounded-lg hover:bg-white/10 text-left text-xs font-bold flex items-center gap-2" data-sc-action="' + it.key + '"><span>' + it.icon + '</span><span>' + it.label + '</span></button>';
+        }).join('');
+        pop.style.left = Math.min(window.innerWidth - 225, Math.max(12, x - 105)) + 'px';
+        pop.style.top = Math.min(window.innerHeight - 190, Math.max(16, y - 140)) + 'px';
+        pop.classList.add('is-open');
+        pop.querySelectorAll('button').forEach(function(b) {
+          b.onclick = function() {
+            var act = b.getAttribute('data-sc-action');
+            pop.classList.remove('is-open');
+            if (act === 'new_sale' && typeof openNewSaleDrawer === 'function') openNewSaleDrawer();
+            if (act === 'search' && typeof openGlobalClientSearch === 'function') openGlobalClientSearch();
+            if (act === 'chat' && typeof openTeamChatModal === 'function') openTeamChatModal();
+            if (act === 'kpi' && typeof switchTab === 'function') switchTab('tab-kpi');
+          };
+        });
+      }
+      document.addEventListener('click', function(e) {
+        var pop = document.getElementById('korpo-shortcut-popover');
+        if (pop && pop.classList.contains('is-open') && !pop.contains(e.target)) {
+          pop.classList.remove('is-open');
+        }
+      });
+
+      document.addEventListener('touchstart', function(e) {
+        var btn = e.target.closest('#btn-mobile-fab-sale, #mobile-bottom-nav .nav-btn');
+        if (!btn) return;
+        btn.classList.remove('korpo-icon-pop');
+        void btn.offsetWidth;
+        btn.classList.add('korpo-icon-pop');
+        var t = e.touches[0];
+        clearTimeout(holdTimer);
+        holdTimer = setTimeout(function() {
+          if (btn.id === 'btn-mobile-fab-sale') {
+            openKorpoFabMenu();
+          } else {
+            showShortcutsAt(t.clientX, t.clientY, [
+              { key: 'new_sale', icon: '💵', label: 'Nouvelle vente' },
+              { key: 'search', icon: '🔍', label: 'Rechercher un client' },
+              { key: 'chat', icon: '🏆', label: 'Korpo Top Earner' },
+              { key: 'kpi', icon: '📊', label: 'Aller au KPI' }
+            ]);
+          }
+        }, 500);
+      }, { passive: true });
+      ['touchend', 'touchmove', 'touchcancel'].forEach(function(evt) {
+        document.addEventListener(evt, function() { clearTimeout(holdTimer); }, { passive: true });
+      });
+
+      // Suivre l'historique des onglets
+      document.addEventListener('click', function(e) {
+        var navBtn = e.target.closest('.nav-btn[data-tab]');
+        if (!navBtn) return;
+        var nextTab = navBtn.getAttribute('data-tab');
+        if (nextTab && tabHistory[tabHistory.length - 1] !== nextTab) {
+          tabHistory.push(nextTab);
+          if (tabHistory.length > 12) tabHistory.shift();
+        }
+      });
+
+      // 4. Swipe between tabs + 10. Swipe back anywhere
+      var sX = 0, sY = 0, trackingSwipe = false, edgeBack = false;
+      var backInd = document.getElementById('korpo-swipe-back-indicator');
+      document.addEventListener('touchstart', function(e) {
+        if (!e.touches || e.touches.length !== 1) return;
+        var tag = (e.target.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.closest('#kpi-quick-pills, #rank-quick-pills, .overflow-x-auto')) {
+          trackingSwipe = false;
+          return;
+        }
+        sX = e.touches[0].clientX;
+        sY = e.touches[0].clientY;
+        edgeBack = sX < 28;
+        trackingSwipe = true;
+      }, { passive: true });
+
+      document.addEventListener('touchmove', function(e) {
+        if (!trackingSwipe || !edgeBack || !backInd) return;
+        var dx = e.touches[0].clientX - sX;
+        if (dx > 12) {
+          var p = Math.min(1, dx / 90);
+          backInd.style.opacity = String(p);
+          backInd.style.transform = 'translate(' + Math.round(-100 + p * 100) + '%, -50%)';
+        }
+      }, { passive: true });
+
+      document.addEventListener('touchend', function(e) {
+        if (!trackingSwipe) return;
+        trackingSwipe = false;
+        if (backInd) {
+          backInd.style.opacity = '0';
+          backInd.style.transform = 'translate(-100%, -50%)';
+        }
+        var t = e.changedTouches && e.changedTouches[0];
+        if (!t) return;
+        var dx = t.clientX - sX;
+        var dy = t.clientY - sY;
+        if (Math.abs(dx) < 68 || Math.abs(dy) > Math.abs(dx) * 0.7) return;
+
+        // 10. Swipe back depuis le bord gauche : fermer une modale ou revenir à l'onglet précédent
+        if (edgeBack && dx > 68) {
+          var openModal = document.querySelector('#chat-modal-backdrop:not(.hidden), #sale-drawer-backdrop:not(.hidden), #global-client-search-modal:not(.hidden), #mobile-admin-drawer-backdrop:not(.hidden)');
+          if (openModal) {
+            if (openModal.id === 'chat-modal-backdrop' && typeof closeTeamChatModal === 'function') closeTeamChatModal();
+            else if (openModal.id === 'global-client-search-modal' && typeof closeGlobalClientSearch === 'function') closeGlobalClientSearch();
+            else if (openModal.id === 'mobile-admin-drawer-backdrop' && typeof closeMobileAdminDrawer === 'function') closeMobileAdminDrawer();
+            else openModal.classList.add('hidden');
+            return;
+          }
+          if (tabHistory.length > 1 && typeof switchTab === 'function') {
+            tabHistory.pop();
+            switchTab(tabHistory[tabHistory.length - 1]);
+            return;
+          }
+        }
+
+        // 4. Swipe entre onglets principaux
+        if (!edgeBack && typeof switchTab === 'function') {
+          var cur = getCurrentTabId();
+          var idx = SWIPE_TABS.indexOf(cur);
+          if (idx === -1) return;
+          var nextIdx = dx < 0 ? idx + 1 : idx - 1;
+          if (nextIdx >= 0 && nextIdx < SWIPE_TABS.length) {
+            var targetId = SWIPE_TABS[nextIdx];
+            switchTab(targetId);
+            tabHistory.push(targetId);
+            var sec = document.getElementById(targetId === 'tab-mes-commissions' ? 'tab-mes-ventes' : targetId);
+            if (sec) {
+              sec.classList.remove('korpo-swipe-in-left', 'korpo-swipe-in-right');
+              void sec.offsetWidth;
+              sec.classList.add(dx < 0 ? 'korpo-swipe-in-left' : 'korpo-swipe-in-right');
+            }
+          }
+        }
+      }, { passive: true });
+    })();
+  </script>
+
 </body>
 </html>
