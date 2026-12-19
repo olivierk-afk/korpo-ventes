@@ -1,4 +1,63 @@
 /* ===================================================================== */
+/* FONDATION DESIGN TOKENS — KORPO SOLUTIONS                             */
+/* ===================================================================== */
+:root {
+  /* Couleurs */
+  --bg: #FAFAF9;
+  --surface: #FFFFFF;
+  --border: #E7E5E4;
+  --text: #1C1917;
+  --text-muted: #78716C;
+  --accent: #1D4ED8;
+  --accent-hover: #1E40AF;
+  --success: #15803D;
+  --danger: #B91C1C;
+
+  /* Typo */
+  --font-ui: "Instrument Sans", system-ui, sans-serif;
+  --font-num: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Échelle de texte */
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-base: 15px;
+  --text-lg: 18px;
+  --text-xl: 24px;
+
+  /* Espacement (multiples de 4) */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px;
+  --space-4: 16px; --space-6: 24px; --space-8: 32px;
+
+  /* Forme */
+  --radius: 6px;
+}
+
+html, body {
+  font-family: var(--font-ui) !important;
+  font-size: var(--text-base);
+}
+
+.tabular-nums {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+}
+
+html:not(.dark) body {
+  background-color: var(--bg) !important;
+  color: var(--text) !important;
+}
+
+html:not(.dark) main .bg-white {
+  background-color: var(--surface) !important;
+  border-color: var(--border) !important;
+}
+
+html:not(.dark) main .text-slate-400,
+html:not(.dark) main .text-slate-500 {
+  color: var(--text-muted) !important;
+}
+
+/* ===================================================================== */
 /* KORPO SOLUTIONS — DESIGN SYSTEM v4                                    */
 /* Typographie : Plus Jakarta Sans (titres) + Inter (corps)              */
 /* ===================================================================== */
@@ -914,4 +973,325 @@ html.dark ::-webkit-scrollbar-thumb:hover { background: #475569; background-clip
 html.dark .korpo-skeleton {
   background: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%);
   background-size: 200% 100%;
+}
+
+/* ===================================================================== */
+/* ÉCRAN : MES VENTES & COMMISSIONS — B2B SOBRE (LINEAR / STRIPE)        */
+/* Utilise exclusivement les tokens :root de la fondation.               */
+/* ===================================================================== */
+
+#tab-mes-ventes {
+  font-family: var(--font-ui);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+/* Suppression de tout arrondi > 6px, ombre décorative, dégradé et mauve/violet */
+#tab-mes-ventes *,
+#tab-mes-ventes *::before,
+#tab-mes-ventes *::after {
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  background-image: none !important;
+}
+
+#tab-mes-ventes .rounded-xl,
+#tab-mes-ventes .rounded-2xl,
+#tab-mes-ventes .rounded-3xl,
+#tab-mes-ventes .rounded-lg,
+#tab-mes-ventes .rounded-full,
+#tab-mes-ventes button,
+#tab-mes-ventes select,
+#tab-mes-ventes input {
+  border-radius: var(--radius) !important;
+}
+
+/* Hiérarchie : En-tête compact */
+#tab-mes-ventes h2 {
+  font-family: var(--font-ui) !important;
+  font-size: var(--text-xl) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--text) !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
+  gap: var(--space-2) !important;
+}
+
+#tab-mes-ventes #mes-ventes-main-icon {
+  background-color: transparent !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text-muted) !important;
+  width: var(--space-8) !important;
+  height: var(--space-8) !important;
+  font-size: var(--text-sm) !important;
+}
+
+#tab-mes-ventes #mes-ventes-subtitle {
+  font-size: var(--text-sm) !important;
+  color: var(--text-muted) !important;
+  text-align: left !important;
+}
+
+/* Action principale unique : bouton accent plein */
+#tab-mes-ventes #btn-rep-open-drawer {
+  background-color: var(--accent) !important;
+  border: 1px solid var(--accent) !important;
+  color: var(--surface) !important;
+  font-size: var(--text-sm) !important;
+  font-weight: 600 !important;
+  padding: var(--space-2) var(--space-4) !important;
+  border-radius: var(--radius) !important;
+}
+#tab-mes-ventes #btn-rep-open-drawer:hover {
+  background-color: var(--accent-hover) !important;
+  border-color: var(--accent-hover) !important;
+}
+
+/* Barre de filtres : plate, bordure fine, boutons contour */
+#tab-mes-ventes > div:nth-child(2) > div:nth-child(2) {
+  background-color: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  padding: var(--space-3) var(--space-4) !important;
+  justify-content: flex-start !important;
+  gap: var(--space-2) !important;
+}
+
+#tab-mes-ventes select,
+#tab-mes-ventes input[type="month"],
+#tab-mes-ventes input[type="date"],
+#tab-mes-ventes #btn-rep-future-comm {
+  background-color: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text) !important;
+  font-family: var(--font-ui) !important;
+  font-size: var(--text-sm) !important;
+  font-weight: 500 !important;
+  min-height: 36px !important;
+  padding: var(--space-1) var(--space-3) !important;
+}
+
+#tab-mes-ventes select:hover,
+#tab-mes-ventes #btn-rep-future-comm:hover {
+  background-color: var(--bg) !important;
+  border-color: var(--text-muted) !important;
+}
+
+#tab-mes-ventes #rep-future-comm-badge {
+  background-color: var(--bg) !important;
+  color: var(--text) !important;
+  border: 1px solid var(--border) !important;
+  font-family: var(--font-num) !important;
+  font-size: var(--text-xs) !important;
+  padding: 0 var(--space-2) !important;
+}
+
+/* Bandeau d'alerte dépôts : bordure fine, sobre */
+#tab-mes-ventes #rep-deposit-reminder-banner {
+  background-color: var(--surface) !important;
+  border: 1px solid var(--danger) !important;
+  border-left: 3px solid var(--danger) !important;
+  padding: var(--space-4) !important;
+}
+#tab-mes-ventes #rep-deposit-reminder-title {
+  color: var(--danger) !important;
+  font-size: var(--text-sm) !important;
+}
+#tab-mes-ventes #rep-deposit-reminder-desc {
+  color: var(--text-muted) !important;
+  font-size: var(--text-xs) !important;
+}
+
+/* Cartes d'objectifs et KPI : pas de cartes dans des cartes */
+#tab-mes-ventes #monthly-goal-card {
+  background-color: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  padding: var(--space-4) !important;
+  gap: var(--space-4) !important;
+}
+
+#tab-mes-ventes #monthly-goal-card [data-mobile-group],
+#tab-mes-ventes [data-mobile-group="ventes"],
+#tab-mes-ventes [data-mobile-group="commissions"] {
+  background-color: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+}
+
+/* Grille horizontale plate pour les 4 KPI */
+#tab-mes-ventes [data-mobile-group="ventes"] .grid,
+#tab-mes-ventes [data-mobile-group="commissions"] .grid {
+  gap: 0 !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius) !important;
+  overflow: hidden !important;
+  background-color: var(--surface) !important;
+}
+
+#tab-mes-ventes [data-mobile-group="ventes"] .grid > div,
+#tab-mes-ventes [data-mobile-group="commissions"] .grid > div {
+  background-color: var(--surface) !important;
+  color: var(--text) !important;
+  border: none !important;
+  border-right: 1px solid var(--border) !important;
+  border-bottom: 1px solid var(--border) !important;
+  border-radius: 0 !important;
+  padding: var(--space-4) !important;
+}
+
+#tab-mes-ventes [data-mobile-group="ventes"] .grid > div:last-child,
+#tab-mes-ventes [data-mobile-group="commissions"] .grid > div:last-child {
+  border-right: none !important;
+}
+
+/* Chiffres KPI en JetBrains Mono, alignés à droite */
+#tab-mes-ventes #kpi-rep-ventes-mois,
+#tab-mes-ventes #kpi-rep-ventes-annee,
+#tab-mes-ventes #kpi-rep-comm-mois,
+#tab-mes-ventes #kpi-rep-comm-annee {
+  font-family: var(--font-num) !important;
+  font-size: var(--text-xl) !important;
+  font-weight: 600 !important;
+  color: var(--text) !important;
+  text-align: right !important;
+}
+
+#tab-mes-ventes #kpi-rep-comm-mois,
+#tab-mes-ventes #kpi-rep-comm-annee {
+  color: var(--success) !important;
+}
+
+/* Titres de section : 14px, semi-gras, majuscules espacées, muted */
+#tab-mes-ventes [data-mobile-group="ventes"] > div:first-child > span:first-child,
+#tab-mes-ventes [data-mobile-group="commissions"] > div:first-child > span:first-child,
+#tab-mes-ventes .overflow-x-auto > table ~ div {
+  font-family: var(--font-ui) !important;
+  font-size: var(--text-sm) !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+  color: var(--text-muted) !important;
+}
+
+/* Barres de progression sobres */
+#tab-mes-ventes #comm-bar-fill {
+  background-color: var(--success) !important;
+  border-radius: var(--radius) !important;
+}
+#tab-mes-ventes #goal-bar-fill {
+  background-color: var(--accent) !important;
+  border-radius: var(--radius) !important;
+}
+#tab-mes-ventes #comm-bar-pct-badge,
+#tab-mes-ventes #goal-bar-pct-badge {
+  background-color: var(--bg) !important;
+  border: 1px solid var(--border) !important;
+  color: var(--text) !important;
+  font-family: var(--font-num) !important;
+  font-size: var(--text-xs) !important;
+}
+
+/* Boutons toggle Vendu / Confirmé sobres */
+#tab-mes-ventes #btn-rep-comm-mode-vendu,
+#tab-mes-ventes #btn-rep-comm-mode-confirme {
+  color: var(--text-muted) !important;
+  background-color: transparent !important;
+  border: 1px solid var(--border) !important;
+  font-size: var(--text-xs) !important;
+}
+#tab-mes-ventes #btn-rep-comm-mode-vendu.bg-white,
+#tab-mes-ventes #btn-rep-comm-mode-confirme.bg-white {
+  background-color: var(--text) !important;
+  color: var(--surface) !important;
+  border-color: var(--text) !important;
+}
+
+/* Tableaux denses : en-têtes 12px muted, lignes 44px, bordure basse fine, chiffres mono alignés à droite */
+#tab-mes-ventes .md\:block.bg-white {
+  background-color: var(--surface) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: var(--radius) !important;
+  overflow: hidden !important;
+}
+
+#tab-mes-ventes table {
+  width: 100% !important;
+  border-collapse: collapse !important;
+  background-color: var(--surface) !important;
+}
+
+#tab-mes-ventes table thead tr {
+  background-color: var(--bg) !important;
+  border-bottom: 1px solid var(--border) !important;
+}
+
+#tab-mes-ventes table thead th {
+  font-family: var(--font-ui) !important;
+  font-size: var(--text-xs) !important;
+  font-weight: 500 !important;
+  color: var(--text-muted) !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+  padding: var(--space-2) var(--space-4) !important;
+  height: 36px !important;
+  white-space: nowrap !important;
+}
+
+#tab-mes-ventes table tbody tr {
+  height: 44px !important;
+  border-bottom: 1px solid var(--border) !important;
+  background-color: var(--surface) !important;
+  transition: background-color 120ms ease !important;
+}
+
+#tab-mes-ventes table tbody tr:hover {
+  background-color: var(--bg) !important;
+}
+
+#tab-mes-ventes table tbody td {
+  padding: var(--space-2) var(--space-4) !important;
+  font-size: var(--text-sm) !important;
+  color: var(--text) !important;
+  vertical-align: middle !important;
+}
+
+#tab-mes-ventes table tbody td.text-right,
+#tab-mes-ventes table tbody td.tabular-nums {
+  font-family: var(--font-num) !important;
+  font-variant-numeric: tabular-nums !important;
+  text-align: right !important;
+}
+
+/* États : Vide, Chargement, Erreur */
+.korpo-mv-state-empty,
+.korpo-mv-state-loading,
+.korpo-mv-state-error {
+  padding: var(--space-6) var(--space-4);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  text-align: center;
+  border-top: 1px solid var(--border);
+  background-color: var(--surface);
+}
+.korpo-mv-state-empty {
+  color: var(--text-muted);
+}
+.korpo-mv-state-error {
+  color: var(--danger);
+  border-left: 3px solid var(--danger);
+  text-align: left;
+  padding: var(--space-3) var(--space-4);
+}
+.korpo-mv-skeleton-line {
+  height: 12px;
+  border-radius: var(--radius);
+  background-color: var(--border);
+}
+
+/* Suppression de la couleur violette/indigo sur les liens secondaires */
+#tab-mes-ventes a,
+#tab-mes-ventes button.hover\:underline {
+  color: var(--accent) !important;
 }
