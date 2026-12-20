@@ -14,11 +14,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261219glassforest" />
+  <link rel="stylesheet" href="styles.css?v=20261219restorev6" />
   <script>
     (function() {
       try {
-        var UI_VER = '20261219glassforest';
+        var UI_VER = '20261219restorev6';
         if (localStorage.getItem('korpo_ui_ver') !== UI_VER) {
           localStorage.setItem('korpo_ui_ver', UI_VER);
           if ('caches' in window) {
@@ -197,13 +197,13 @@
   </div>
 
   <!-- BOUTON FLOTTANT DROITE : DÉCLARER UNE VENTE (UNIFORME AVEC LE CANAL) -->
-  <button id="btn-mobile-fab-sale" type="button" title="Déclarer une vente" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="lg:hidden fixed right-3.5 z-40 h-11 px-4 rounded-full bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white border border-emerald-400/40 shadow-[0_8px_22px_rgba(5,150,105,0.38)] flex items-center justify-center gap-2 text-xs font-extrabold tracking-tight transition no-print">
+  <button id="btn-mobile-fab-sale" type="button" title="Déclarer une vente" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="hidden lg:hidden fixed right-3.5 z-30 h-11 px-4 rounded-full bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white border border-emerald-400/40 shadow-[0_8px_22px_rgba(5,150,105,0.38)] flex items-center justify-center gap-2 text-xs font-extrabold tracking-tight transition no-print">
     <span class="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center text-xs leading-none">💵</span>
     <span>+ Vente</span>
   </button>
 
   <!-- BOUTON FLOTTANT GAUCHE : CANAL DE CONVERSATION ÉQUIPE (UNIFORME AVEC + VENTE) -->
-  <button id="btn-floating-chat-bubble" type="button" onclick="openTeamChatModal()" title="Ouvrir Korpo Top Earner 🏆" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="lg:hidden fixed left-3.5 z-40 h-11 px-4 rounded-full bg-slate-900/95 hover:bg-slate-800 active:scale-95 text-white border border-indigo-400/40 shadow-[0_8px_22px_rgba(15,23,42,0.42)] backdrop-blur-md flex items-center justify-center gap-2 text-xs font-extrabold tracking-tight transition no-print group">
+  <button id="btn-floating-chat-bubble" type="button" onclick="openTeamChatModal()" title="Ouvrir Korpo Top Earner 🏆" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="hidden lg:hidden fixed left-3.5 z-30 h-11 px-4 rounded-full bg-slate-900/95 hover:bg-slate-800 active:scale-95 text-white border border-indigo-400/40 shadow-[0_8px_22px_rgba(15,23,42,0.42)] backdrop-blur-md flex items-center justify-center gap-2 text-xs font-extrabold tracking-tight transition no-print group">
     <span class="w-6 h-6 rounded-full bg-indigo-500/25 text-indigo-300 flex items-center justify-center shrink-0">
       <svg class="w-3.5 h-3.5 transition-transform group-hover:scale-105" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M12 3C6.477 3 2 6.805 2 11.5c0 2.31 1.084 4.404 2.845 5.936-.234 1.32-.833 2.573-1.456 3.553a.5.5 0 0 0 .485.764c2.01-.245 3.927-.968 5.29-1.716.905.298 1.855.463 2.836.463 5.523 0 10-3.805 10-8.5S17.523 3 12 3Zm-4 9.75a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Zm4 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Zm4 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Z"/>
@@ -1368,142 +1368,6 @@
           </button>
         </div>
       </div>
-
-      <!-- ============================================================ -->
-      <!-- ONGLET 0 : VUE D'ENSEMBLE (ACCUEIL FORÊT & LIME)             -->
-      <!-- ============================================================ -->
-      <section id="tab-overview" class="space-y-6">
-        <!-- BANNIÈRE D'ACCUEIL VERT FORÊT & LIME -->
-        <div class="ov-hero-banner rounded-3xl p-6 sm:p-8 text-white shadow-lg flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative overflow-hidden">
-          <div class="relative z-10 space-y-3 max-w-xl">
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] font-extrabold uppercase tracking-wider text-emerald-100">
-              <span class="w-2 h-2 rounded-full bg-[#d9f96e]"></span>
-              <span id="ov-hero-badge">Espace représentant</span>
-            </div>
-            <h1 id="ov-hero-title" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">Bonjour.</h1>
-            <p class="text-xs sm:text-sm text-emerald-100/85 leading-relaxed">
-              Suivez vos dossiers, vos commissions et votre objectif de ventes en temps réel.
-            </p>
-            <div class="pt-1">
-              <button type="button" onclick="openNewSaleDrawer()" class="ov-btn-lime px-5 py-2.5 text-xs sm:text-sm font-extrabold rounded-xl shadow-md transition inline-flex items-center gap-2 cursor-pointer">
-                <span>+ Nouvelle vente</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="relative z-10 w-full lg:w-80 bg-white/10 backdrop-blur-md rounded-2xl border border-white/15 p-4 space-y-2.5 shrink-0">
-            <div class="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-[#d9f96e]">
-              <span class="w-1.5 h-1.5 rounded-full bg-[#d9f96e]"></span>
-              <span>Suivi prioritaire</span>
-            </div>
-            <button type="button" onclick="switchTab('tab-mes-ventes'); var fs=document.getElementById('filter-rep-statut'); if(fs){fs.value='depot_attente'; renderMesVentes();}" class="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 transition text-left cursor-pointer">
-              <span class="text-xs font-semibold text-white">Dépôts à confirmer</span>
-              <span id="ov-prio-pending-count" class="text-xs font-extrabold text-[#d9f96e] tabular-nums">0 ›</span>
-            </button>
-            <button type="button" onclick="switchTab('tab-mes-commissions'); var fs=document.getElementById('filter-rep-statut'); if(fs){fs.value='non_paye'; renderMesVentes();}" class="w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/10 transition text-left cursor-pointer">
-              <span class="text-xs font-semibold text-white">Commissions à venir</span>
-              <span id="ov-prio-comm-due" class="text-xs font-extrabold text-[#d9f96e] tabular-nums">0,00 $ ›</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- EN-TÊTE INDICATEURS CLÉS + SÉLECTEUR DE PÉRIODE -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 class="text-lg font-extrabold text-slate-900 tracking-tight">Indicateurs clés</h2>
-            <p id="ov-period-subtitle" class="text-xs text-slate-500">Ce mois-ci • CAD</p>
-          </div>
-          <select id="ov-period-select" onchange="renderOverviewDashboard()" class="w-full sm:w-auto px-3.5 py-2 text-xs font-bold bg-white border border-slate-200 rounded-xl shadow-2xs cursor-pointer">
-            <option value="this_month" selected>📅 Ce mois-ci</option>
-            <option value="last_30">📆 30 derniers jours</option>
-            <option value="this_quarter">📊 Ce trimestre</option>
-            <option value="this_year">🗓️ Cette année</option>
-          </select>
-        </div>
-
-        <!-- 4 CARTES KPI -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-2">
-            <div class="flex items-center gap-2 text-xs font-bold text-slate-500">
-              <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center text-xs font-extrabold">$</span>
-              <span>Volume de ventes</span>
-            </div>
-            <div id="ov-kpi-volume" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">0 $</div>
-            <div id="ov-kpi-volume-sub" class="text-[11px] font-semibold text-slate-500">Sur la période choisie</div>
-          </div>
-
-          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-2">
-            <div class="flex items-center gap-2 text-xs font-bold text-slate-500">
-              <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center text-xs">📄</span>
-              <span>Ventes enregistrées</span>
-            </div>
-            <div id="ov-kpi-count" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">0</div>
-            <div id="ov-kpi-count-sub" class="text-[11px] font-semibold text-slate-500">Dossiers signés</div>
-          </div>
-
-          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-2">
-            <div class="flex items-center gap-2 text-xs font-bold text-slate-500">
-              <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center text-xs">💰</span>
-              <span>Commissions acquises</span>
-            </div>
-            <div id="ov-kpi-comm" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">0 $</div>
-            <div id="ov-kpi-comm-sub" class="text-[11px] font-semibold text-slate-500">Dépôts confirmés &amp; vendus</div>
-          </div>
-
-          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-2">
-            <div class="flex items-center gap-2 text-xs font-bold text-slate-500">
-              <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center text-xs">🎯</span>
-              <span>Objectif de ventes</span>
-            </div>
-            <div id="ov-kpi-goal-pct" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">0 %</div>
-            <div class="space-y-1.5">
-              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                <div id="ov-kpi-goal-bar" class="h-full rounded-full bg-emerald-700 transition-all duration-500" style="width: 0%"></div>
-              </div>
-              <div id="ov-kpi-goal-sub" class="text-[11px] font-semibold text-slate-500 tabular-nums">sur 0 $</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 2 GRAPHIQUES CÔTE À CÔTE -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-4">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <h3 class="text-base font-extrabold text-slate-900">Évolution des ventes</h3>
-                <p class="text-xs text-slate-500">Volume des ventes sur la période</p>
-              </div>
-              <span class="px-2.5 py-1 text-[11px] font-bold rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80">● Ventes • CAD</span>
-            </div>
-            <div id="ov-sales-chart" class="h-44 w-full flex items-end gap-2 pt-4 px-1"></div>
-          </div>
-
-          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-4">
-            <div>
-              <h3 class="text-base font-extrabold text-slate-900">Statut des ventes</h3>
-              <p class="text-xs text-slate-500">Répartition des dossiers sur la période</p>
-            </div>
-            <div class="flex items-center justify-center sm:justify-start gap-6 py-2 flex-wrap">
-              <div id="ov-status-donut" class="relative w-32 h-32 rounded-full flex items-center justify-center shrink-0" style="background: conic-gradient(#0f5132 0% 100%);">
-                <div class="w-22 h-22 w-[88px] h-[88px] rounded-full bg-white flex flex-col items-center justify-center shadow-inner">
-                  <span id="ov-donut-total" class="text-2xl font-extrabold text-slate-900 leading-none tabular-nums">0</span>
-                  <span class="text-[11px] font-semibold text-slate-500 mt-0.5">ventes</span>
-                </div>
-              </div>
-              <div class="space-y-3 text-xs min-w-[140px]">
-                <div class="flex items-center justify-between gap-4">
-                  <span class="flex items-center gap-2 font-semibold text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-[#0f5132]"></span>Dépôt reçu</span>
-                  <strong id="ov-donut-confirmed" class="font-extrabold text-slate-900 tabular-nums">0</strong>
-                </div>
-                <div class="flex items-center justify-between gap-4">
-                  <span class="flex items-center gap-2 font-semibold text-slate-700"><span class="w-2.5 h-2.5 rounded-full bg-[#d9f96e]"></span>À confirmer</span>
-                  <strong id="ov-donut-pending" class="font-extrabold text-slate-900 tabular-nums">0</strong>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
 
       <!-- ============================================================ -->
       <!-- ONGLET 1 : MES VENTES & COMMISSIONS (REP + ADMIN)            -->
@@ -3008,9 +2872,9 @@
     </div>
   </div>
 
-  <script src="route-optimizer.js?v=20261219glassforest" defer></script>
-  <script src="guide.js?v=20261219glassforest" defer></script>
-  <script src="app.js?v=20261219glassforest" defer></script>
+  <script src="route-optimizer.js?v=20261219restorev6" defer></script>
+  <script src="guide.js?v=20261219restorev6" defer></script>
+  <script src="app.js?v=20261219restorev6" defer></script>
 
 </body>
 </html>
