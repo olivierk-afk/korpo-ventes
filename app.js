@@ -2751,6 +2751,7 @@
       const isAdmin = currentProfile.role === 'admin';
 
       const primaryItems = [
+        { id: 'tab-overview', icon: '⊞', shortLabel: 'Accueil', label: "Vue d'ensemble" },
         { id: 'tab-mes-ventes', icon: '💵', shortLabel: 'Ventes', label: 'Mes ventes' },
         { id: 'tab-mes-commissions', icon: '💰', shortLabel: 'Comm.', label: 'Mes commissions' },
         { id: 'tab-kpi', icon: '📊', shortLabel: 'KPI', label: 'Tableau KPI' },
@@ -2834,7 +2835,7 @@
           switchTab(btn.dataset.tab);
         });
       });
-      switchTab('tab-mes-ventes');
+      switchTab('tab-overview');
       setTimeout(() => window.KorpoGuide?.maybeStart(), 900);
     }
 
@@ -2936,6 +2937,7 @@
         }
       });
       if (targetSectionId === 'tab-mes-ventes') applyMobilePersonalSplitLayout();
+      if (tabId === 'tab-overview') renderOverviewDashboard();
       if (tabId === 'tab-kpi') renderKpiDashboard();
       if (tabId === 'tab-route') window.KorpoRoute?.render();
       if (tabId === 'tab-admin-finances') renderAdminFinances();
@@ -18100,3 +18102,108 @@ serve(async (req) => {
       m.querySelector('#glossary-close').onclick = () => m.classList.add('hidden');
     };
 
+
+
+    // =========================================================================
+    // VUE D'ENSEMBLE (ACCUEIL REPRÉSENTANT / DIRECTION)
+    // =========================================================================
+    window.renderOverviewDashboard = () => {
+      if (!currentProfile) return;
+      const firstName = String(currentProfile.nom || '').trim().split(/\s+/)[0] || 'équipe';
+      const titleEl = document.getElementById('ov-hero-title');
+      if (titleEl) titleEl.textContent = `Bonjour, ${firstName}.`;
+      const badgeEl = document.getElementById('ov-hero-badge');
+      if (badgeEl) badgeEl.textContent = currentProfile.role === 'admin' ? 'Espace direction' : 'Espace représentant';
+
+      const periodVal = document.getElementById('ov-period-select')?.value || 'this_month';
+      const subLabels = {
+        this_month: 'Ce mois-ci • CAD',
+        last_30: '30 derniers jours • CAD',
+        this_quarter: 'Ce trimestre • CAD',
+        this_year: 'Cette année • CAD'
+      };
+      const subEl = document.getElementById('ov-period-subtitle');
+      if (subEl) subEl.textContent = subLabels[periodVal] || 'Ce mois-ci • CAD';
+
+      const allMine = Array.isArray(state.mesVentes) && state.mesVentes.length
+        ? state.mesVentes
+        : (state.ventes || []).filter(v => String(v.representant_id) === String(currentProfile.id));
+
+      const todayStr = localYmd(new Date());
+      const curYm = todayStr.slice(0, 7);
+      const curYr = todayStr.slice(0, 4);
+      const curQ = getQuarterForMonth(curYm);
+      const d30 = new Date(); d30.setDate(d30.getDate() - 30);
+      const d30Str = localYmd(d30);
+
+      const filtered = allMine.filter(v => {
+        const dv = String(v.date_vente || '');
+        const ym = getSaleStatsMonth(v);
+        if (periodVal === 'last_30') return dv >= d30Str && dv <= todayStr;
+        if (periodVal === 'this_quarter') return getQuarterForMonth(ym) === curQ;
+        if (periodVal === 'this_year') return ym.startsWith(curYr);
+        return ym === curYm;
+      });
+
+      const vol = filtered.reduce((s, v) => s + Number(v.valeur || 0), 0);
+      const comm = filtered.reduce((s, v) => s + Number(v.commission_rep || 0), 0);
+      const confirmedCount = filtered.filter(v => v.statut_depot === 'depot_recu').length;
+      const pendingList = filtered.filter(v => v.statut_depot !== 'depot_recu');
+      const pendingCount = pendingList.length;
+      const dueComm = filtered.filter(v => v.statut_paiement !== 'paye').reduce((s, v) => s + Number(v.commission_rep || 0), 0);
+
+      const repNorm = resolveKpiRepName(currentProfile.nom || '') || currentProfile.nom;
+      const monthlyTarget = Number(getSalesTargetForRep(repNorm, curYm) || 150000);
+      const periodFactor = periodVal === 'this_quarter' ? 3 : (periodVal === 'this_year' ? 12 : 1);
+      const target = monthlyTarget * periodFactor;
+      const pct = target > 0 ? Math.round((vol / target) * 100) : 0;
+
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt('ov-prio-pending-count', `${pendingCount} ›`);
+      setTxt('ov-prio-comm-due', `${fmtMoney(dueComm)} ›`);
+      setTxt('ov-kpi-volume', fmtMoney0(vol));
+      setTxt('ov-kpi-count', String(filtered.length));
+      setTxt('ov-kpi-comm', fmtMoney0(comm));
+      setTxt('ov-kpi-goal-pct', `${pct} %`);
+      setTxt('ov-kpi-goal-sub', `sur ${fmtMoney0(target)}`);
+      const bar = document.getElementById('ov-kpi-goal-bar');
+      if (bar) bar.style.width = `${Math.min(100, pct)}%`;
+
+      // Donut Statut des ventes
+      const totCnt = filtered.length;
+      const confPct = totCnt > 0 ? Math.round((confirmedCount / totCnt) * 100) : 0;
+      const donut = document.getElementById('ov-status-donut');
+      if (donut) {
+        donut.style.background = totCnt > 0
+          ? `conic-gradient(#0f5132 0% ${confPct}%, #d9f96e ${confPct}% 100%)`
+          : `conic-gradient(#e2e8f0 0% 100%)`;
+      }
+      setTxt('ov-donut-total', String(totCnt));
+      setTxt('ov-donut-confirmed', String(confirmedCount));
+      setTxt('ov-donut-pending', String(pendingCount));
+
+      // Mini-graphique d'évolution des ventes
+      const chart = document.getElementById('ov-sales-chart');
+      if (chart) {
+        const buckets = new Map();
+        filtered.forEach(v => {
+          const key = periodVal === 'this_year' ? getSaleStatsMonth(v) : String(v.date_vente || curYm).slice(5, 10);
+          buckets.set(key, (buckets.get(key) || 0) + Number(v.valeur || 0));
+        });
+        const entries = Array.from(buckets.entries()).sort((a, b) => a[0].localeCompare(b[0])).slice(-12);
+        if (!entries.length) {
+          chart.innerHTML = `<div class="w-full h-full flex items-center justify-center text-xs text-slate-400">Aucune vente enregistrée sur cette période</div>`;
+        } else {
+          const maxV = Math.max(1, ...entries.map(e => e[1]));
+          chart.innerHTML = entries.map(([lbl, val]) => {
+            const hPct = Math.max(10, Math.round((val / maxV) * 100));
+            return `
+              <div class="flex-1 min-w-0 flex flex-col items-center gap-1.5 h-full justify-end" title="${esc(lbl)} : ${fmtMoney0(val)}">
+                <div class="w-full max-w-[34px] rounded-t-lg bg-[#0f5132] hover:bg-[#198754] transition-all" style="height: ${hPct}%"></div>
+                <span class="text-[10px] font-semibold text-slate-500 truncate w-full text-center">${esc(lbl)}</span>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+    };
