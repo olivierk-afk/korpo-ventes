@@ -1045,3 +1045,20 @@ button[disabled] {
   pointer-events: none !important;
   cursor: not-allowed !important;
 }
+/* Centrage parfait du '0' dans les compteurs RDV Bookés / RDV Réalisés */
+#daily-rdv-booke-input,
+#daily-rdv-realise-input {
+  text-align: center !important;
+  padding: 0 !important;
+  line-height: 2.25rem !important;
+  -moz-appearance: textfield !important;
+  appearance: textfield !important;
+}
+
+#daily-rdv-booke-input::-webkit-inner-spin-button,
+#daily-rdv-booke-input::-webkit-outer-spin-button,
+#daily-rdv-realise-input::-webkit-inner-spin-button,
+#daily-rdv-realise-input::-webkit-outer-spin-button {
+  -webkit-appearance: none !important;
+  margin: 0 !important;
+}
