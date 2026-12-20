@@ -65,8 +65,7 @@
       'korpo_personal_comm_targets_v1':    { store: 'personal_comm_targets',    shared: false, type: 'map' },
       'korpo_personal_bonus_pct_v1':       { store: 'personal_bonus_pct',       shared: false, type: 'map' },
       'korpo_read_mention_ids_v1':         { store: 'read_mention_ids',         shared: false, type: 'array' },
-      'korpo_chat_last_seen_v1':         { store: 'chat_last_seen',           shared: false, type: 'map' },
-      'korpo_chat_reactions_v1':         { store: 'chat_reactions',           shared: true,  type: 'map' }
+      'korpo_chat_last_seen_v1':         { store: 'chat_last_seen',           shared: false, type: 'map' }
     };
     // Magasins qu'un représentant (non admin) peut écrire : les autres sont réservés à l'admin (voir le RLS)
     const KV_REP_SHARED = new Set(['sale_audit', 'sale_bonus_overrides', 'sale_trash', 'carried_over_sales', 'daily_rdv_logs', 'rep_mileage_logs']);
@@ -137,7 +136,6 @@
       archivedEntreprisesStore = lsGetJson('korpo_archived_entreprises_v1', '{}');
       readMentionIds = new Set(lsGetJson('korpo_read_mention_ids_v1', '[]'));
       lastSeenChatTimestamp = readSavedChatLastSeenTimestamp();
-      if (typeof chatReactionsStore !== 'undefined') chatReactionsStore = lsGetJson('korpo_chat_reactions_v1', '{}');
       personalMonthlyTargets = lsGetJson('korpo_personal_monthly_targets_v1', '{}');
       personalCommTargets = lsGetJson('korpo_personal_comm_targets_v1', '{}');
       personalBonusPctTargets = lsGetJson('korpo_personal_bonus_pct_v1', '{}');
@@ -8207,11 +8205,8 @@
 
 
     // =========================================================================
-    // AVATARS, COULEURS D'ÉQUIPE & RÉACTIONS RAPIDES (🔥, 👏, 💪, 👍)
+    // AVATARS & COULEURS D'ÉQUIPE
     // =========================================================================
-    const CHAT_QUICK_REACTIONS = ['🔥', '👏', '💪', '👍'];
-    let chatReactionsStore = lsGetJson('korpo_chat_reactions_v1', '{}');
-
     function getChatAvatarInitials(name) {
       const parts = String(name || '?').trim().split(/[\s-]+/).filter(Boolean);
       if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
@@ -8224,50 +8219,6 @@
       let h = 0;
       for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
       return palette[h % palette.length];
-    }
-
-    window.toggleChatReaction = (msgId, emoji) => {
-      if (!currentProfile) return;
-      const myName = String(currentProfile.nom || 'Membre').trim();
-      const mid = String(msgId);
-      if (!chatReactionsStore || typeof chatReactionsStore !== 'object') chatReactionsStore = {};
-      if (!chatReactionsStore[mid] || typeof chatReactionsStore[mid] !== 'object') chatReactionsStore[mid] = {};
-      const currentList = Array.isArray(chatReactionsStore[mid][emoji]) ? chatReactionsStore[mid][emoji] : [];
-      const existsIdx = currentList.indexOf(myName);
-      if (existsIdx >= 0) {
-        currentList.splice(existsIdx, 1);
-      } else {
-        currentList.push(myName);
-      }
-      if (currentList.length === 0) {
-        delete chatReactionsStore[mid][emoji];
-      } else {
-        chatReactionsStore[mid][emoji] = currentList;
-      }
-      if (Object.keys(chatReactionsStore[mid]).length === 0) {
-        delete chatReactionsStore[mid];
-      }
-      lsSet('korpo_chat_reactions_v1', JSON.stringify(chatReactionsStore));
-      if (typeof kvFlush === 'function') kvFlush().catch(() => {});
-      renderTeamChatFeed(false);
-    };
-
-    function renderChatReactionsHtml(msgId) {
-      const myName = String(currentProfile?.nom || '').trim();
-      const entry = chatReactionsStore?.[String(msgId)] || {};
-      const emojis = Object.keys(entry).filter(e => Array.isArray(entry[e]) && entry[e].length > 0);
-      if (!emojis.length) return '';
-      return `<div class="chat-reactions-row">${emojis.map(em => {
-        const users = entry[em];
-        const isMine = myName && users.includes(myName);
-        return `<button type="button" onclick="toggleChatReaction('${esc(msgId)}', '${em}')" title="${esc(users.join(', '))}" class="chat-reaction-pill ${isMine ? 'is-mine' : ''}"><span>${em}</span><span class="tabular-nums">${users.length}</span></button>`;
-      }).join('')}</div>`;
-    }
-
-    function renderChatQuickReactBarHtml(msgId) {
-      return `<div class="chat-quick-react-bar">${CHAT_QUICK_REACTIONS.map(em =>
-        `<button type="button" onclick="toggleChatReaction('${esc(msgId)}', '${em}')" class="chat-quick-react-btn" title="Réagir ${em}">${em}</button>`
-      ).join('')}</div>`;
     }
 
     function renderTeamChatFeed(scrollToBottom = false) {
@@ -8417,8 +8368,6 @@
               : `<span class="chat-avatar-spacer"></span>`)
           : '';
 
-        const reactionsHtml = renderChatReactionsHtml(m.id);
-        const quickReactBarHtml = renderChatQuickReactBarHtml(m.id);
 
         return dayDividerHtml + unreadDividerHtml + `
           <div id="chat-item-${esc(m.id)}" ondblclick="setChatReplyTarget('${esc(m.id)}')" ontouchstart="handleChatTouchStart(event, this)" ontouchmove="handleChatTouchMove(event)" ontouchend="handleChatTouchEnd(event, '${esc(m.id)}')" class="group flex items-end gap-2 ${isMe ? 'justify-end' : 'justify-start'} ${isGroupedWithPrev ? 'mt-[2px]' : 'mt-2.5'}">
@@ -8443,9 +8392,7 @@
                   </div>
                 ` : ''}
               </div>
-              ${reactionsHtml}
               <div class="flex items-center ${isMe ? 'justify-end' : 'justify-start'} gap-2 mt-0.5 px-1 text-[10.5px] text-slate-400">
-                ${quickReactBarHtml}
                 <button type="button" onclick="setChatReplyTarget('${esc(m.id)}')" class="hover:text-indigo-600 dark:hover:text-indigo-300 font-semibold transition cursor-pointer">Répondre</button>
                 ${canDel ? `<button type="button" onclick="deleteTeamChatMessage('${esc(m.id)}')" class="hover:text-rose-600 transition cursor-pointer">Supprimer</button>` : ''}
               </div>
