@@ -1463,3 +1463,197 @@ html:not(.dark) main table tbody tr:hover {
     border-color: #d9f96e !important;
   }
 }
+
+/* ===================================================================== */
+/* REFONTE COMPLÈTE UI — THÈME VERT FORÊT, LIME & GLASSMORPHISME (ALL)   */
+/* Applique l'esthétique exacte de la bannière d'accueil à TOUS les      */
+/* onglets, cartes, modales, tableaux, boutons et barres (Clair & Sombre)*/
+/* ===================================================================== */
+
+:root {
+  --korpo-forest-deep: #0b2b1d;
+  --korpo-forest-mid: #14432e;
+  --korpo-forest-glow: rgba(217, 249, 110, 0.14);
+  --korpo-lime: #d9f96e;
+  --korpo-lime-hover: #cef44e;
+  --korpo-glass-bg: rgba(255, 255, 255, 0.08);
+  --korpo-glass-border: rgba(217, 249, 110, 0.22);
+}
+
+/* 1. MODE SOMBRE COMPLET : FOND NUIT + CARTES & EN-TÊTES FORÊT GLASSMORPHISME */
+html.dark body {
+  background: radial-gradient(circle at 18% 0%, rgba(20, 67, 46, 0.28) 0%, rgba(11, 17, 32, 0) 42%),
+              linear-gradient(180deg, #0c1322 0%, #090f1b 100%) !important;
+  color: #f8fafc !important;
+}
+
+html.dark #desktop-sidebar,
+html.dark #mobile-bottom-nav,
+html.dark header.bg-slate-900 {
+  background: linear-gradient(180deg, rgba(11, 43, 29, 0.96) 0%, rgba(9, 26, 20, 0.98) 100%) !important;
+  border-color: rgba(217, 249, 110, 0.18) !important;
+  backdrop-filter: blur(14px) !important;
+}
+
+/* Toutes les cartes blanches en mode sombre -> Vert Forêt subtilement dégradé */
+html.dark main section > div.bg-white,
+html.dark main section .rounded-2xl.bg-white,
+html.dark main section .rounded-3xl.bg-white,
+html.dark #sale-drawer-backdrop > div,
+html.dark #chat-modal-backdrop > div,
+html.dark #global-client-search-modal > div,
+html.dark #confirm-modal > div,
+html.dark #pwd-modal > div,
+html.dark #proof-modal > div,
+html.dark #rate-adjust-modal > div,
+html.dark #audit-modal > div,
+html.dark #dedup-modal > div,
+html.dark #trash-modal > div,
+html.dark #auto-email-modal > div,
+html.dark #weekly-digest-modal > div,
+html.dark #push-relance-modal > div,
+html.dark #payslip-modal > div,
+html.dark #kpi-import-modal > div {
+  background-image:
+    radial-gradient(circle at 88% 12%, rgba(217, 249, 110, 0.08) 0%, rgba(20, 67, 46, 0) 45%),
+    linear-gradient(145deg, #0d2e20 0%, #102a20 55%, #0a1f17 100%) !important;
+  border: 1px solid rgba(217, 249, 110, 0.20) !important;
+  box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(217, 249, 110, 0.08) !important;
+}
+
+/* Sous-panneaux et tuiles internes en mode sombre -> Effet verre translucide */
+html.dark main section .bg-slate-50,
+html.dark main section .bg-slate-50\/40,
+html.dark main section .bg-slate-50\/70,
+html.dark main section .bg-slate-50\/80,
+html.dark main section .bg-slate-50\/90,
+html.dark main section .bg-slate-100,
+html.dark .korpo-subpanel {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  backdrop-filter: blur(8px) !important;
+}
+
+/* Onglets actifs, boutons principaux & accents Lime en mode sombre */
+html.dark .nav-btn.bg-indigo-600,
+html.dark .kpi-pill-btn.bg-indigo-600,
+html.dark .rank-pill-btn.bg-indigo-600,
+html.dark .bg-indigo-600,
+html.dark #btn-submit-drawer,
+html.dark #login-submit,
+html.dark #btn-send-chat,
+html.dark #btn-mobile-fab-sale {
+  background-color: #d9f96e !important;
+  background-image: none !important;
+  color: #0b2b1d !important;
+  border-color: #d9f96e !important;
+  font-weight: 800 !important;
+  box-shadow: 0 6px 18px rgba(217, 249, 110, 0.22) !important;
+}
+
+html.dark .nav-btn.bg-indigo-600:hover,
+html.dark .bg-indigo-600:hover,
+html.dark #btn-submit-drawer:hover,
+html.dark #login-submit:hover,
+html.dark #btn-mobile-fab-sale:hover {
+  background-color: #cef44e !important;
+}
+
+/* Barres de progression en Lime lumineux */
+html.dark #comm-bar-fill,
+html.dark #goal-bar-fill,
+html.dark #ov-kpi-goal-bar,
+html.dark .bg-emerald-500,
+html.dark .bg-emerald-400 {
+  background-color: #d9f96e !important;
+}
+
+/* Badges et textes d'accent en Lime */
+html.dark .text-emerald-400,
+html.dark .text-emerald-300,
+html.dark .text-indigo-600,
+html.dark .text-indigo-700,
+html.dark .text-indigo-200 {
+  color: #d9f96e !important;
+}
+
+/* Tableaux en mode sombre */
+html.dark main table thead tr {
+  background-color: rgba(255, 255, 255, 0.05) !important;
+  border-bottom: 1px solid rgba(217, 249, 110, 0.16) !important;
+}
+html.dark main table thead th {
+  color: #d9f96e !important;
+}
+html.dark main table tbody tr:hover {
+  background-color: rgba(217, 249, 110, 0.06) !important;
+}
+html.dark main table tbody tr {
+  border-color: rgba(255, 255, 255, 0.07) !important;
+}
+
+/* Champs de saisie & listes déroulantes (Style verre sombre de la capture) */
+html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html.dark select,
+html.dark textarea {
+  background-color: rgba(11, 20, 28, 0.72) !important;
+  border: 1px solid rgba(217, 249, 110, 0.25) !important;
+  color: #f8fafc !important;
+  border-radius: 0.85rem !important;
+}
+html.dark input:focus,
+html.dark select:focus,
+html.dark textarea:focus {
+  border-color: #d9f96e !important;
+  box-shadow: 0 0 0 3px rgba(217, 249, 110, 0.18) !important;
+}
+
+/* En-têtes de modales et du chat en mode sombre */
+html.dark .chat-header,
+html.dark #sale-drawer-backdrop > div > div:first-child,
+html.dark #proof-modal .bg-slate-900,
+html.dark #rate-adjust-modal .bg-slate-900,
+html.dark #audit-modal .bg-slate-900,
+html.dark #dedup-modal .bg-slate-900,
+html.dark #trash-modal .bg-slate-900,
+html.dark #auto-email-modal .bg-slate-900,
+html.dark #weekly-digest-modal .bg-gradient-to-r,
+html.dark #push-relance-modal .bg-gradient-to-r,
+html.dark #payslip-modal .bg-slate-900,
+html.dark #kpi-import-modal .bg-slate-900,
+html.dark #global-client-search-modal .bg-slate-900 {
+  background-image:
+    radial-gradient(circle at 82% 35%, rgba(217, 249, 110, 0.16) 0%, rgba(18, 60, 42, 0) 48%),
+    linear-gradient(135deg, #0b2b1d 0%, #14432e 58%, #0e3323 100%) !important;
+  border-bottom: 1px solid rgba(217, 249, 110, 0.22) !important;
+}
+
+html.dark .chat-bubble-out {
+  background-color: #164b34 !important;
+  border: 1px solid rgba(217, 249, 110, 0.25) !important;
+  color: #ffffff !important;
+}
+
+html.dark .chat-bubble-in {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark #btn-floating-chat-bubble {
+  background-color: #0b2b1d !important;
+  border: 1px solid rgba(217, 249, 110, 0.45) !important;
+  color: #ffffff !important;
+}
+
+/* 2. BOUTON + VENTE & ÉQUIPE SUR MOBILE TOUJOURS VISIBLES (CLAIR & SOMBRE) */
+@media (max-width: 1023px) {
+  #btn-floating-chat-bubble:not(.hidden),
+  #btn-mobile-fab-sale:not(.hidden) {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    z-index: 45 !important;
+    bottom: calc(5.2rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
