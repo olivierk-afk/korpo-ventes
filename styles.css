@@ -496,15 +496,18 @@ html.dark .chat-input-box textarea.chat-fluid-textarea:focus-visible {
 
 @media (hover: hover) and (pointer: fine) {
   #chat-messages-feed [id^="chat-item-"] button[onclick*="setChatReplyTarget"],
+  #chat-messages-feed [id^="chat-item-"] button[onclick*="deleteTeamChatMessage"],
   #chat-messages-feed [id^="chat-item-"] button[onclick*="deleteChatMessage"],
   #chat-messages-feed [id^="chat-item-"] button[onclick*="removeChat"] {
     opacity: 0;
     transition: opacity 140ms ease;
   }
   #chat-messages-feed [id^="chat-item-"]:hover button[onclick*="setChatReplyTarget"],
+  #chat-messages-feed [id^="chat-item-"]:hover button[onclick*="deleteTeamChatMessage"],
   #chat-messages-feed [id^="chat-item-"]:hover button[onclick*="deleteChatMessage"],
   #chat-messages-feed [id^="chat-item-"]:hover button[onclick*="removeChat"],
   #chat-messages-feed [id^="chat-item-"]:focus-within button[onclick*="setChatReplyTarget"],
+  #chat-messages-feed [id^="chat-item-"]:focus-within button[onclick*="deleteTeamChatMessage"],
   #chat-messages-feed [id^="chat-item-"]:focus-within button[onclick*="deleteChatMessage"],
   #chat-messages-feed [id^="chat-item-"]:focus-within button[onclick*="removeChat"] {
     opacity: 1;
@@ -1093,4 +1096,29 @@ button[disabled] {
   opacity: 0.5 !important;
   pointer-events: none !important;
   cursor: not-allowed !important;
+}
+
+/* Force l'alignement à gauche des textes dans les bulles et l'heure en bas à droite */
+#chat-messages-feed .chat-bubble-out,
+#chat-messages-feed .chat-bubble-in {
+  align-items: flex-start !important;
+  text-align: left !important;
+}
+#chat-messages-feed .chat-bubble-out > div.whitespace-pre-wrap,
+#chat-messages-feed .chat-bubble-in > div.whitespace-pre-wrap {
+  text-align: left !important;
+}
+#chat-messages-feed .chat-bubble-out > div:last-child,
+#chat-messages-feed .chat-bubble-in > div:last-child {
+  justify-content: flex-end !important;
+}
+#chat-messages-feed [id^="chat-item-"] > div:last-child {
+  margin-top: 2px !important;
+  min-height: 16px;
+}
+#chat-messages-feed .chat-bubble-out .border-l-3,
+#chat-messages-feed .chat-bubble-in .border-l-3 {
+  border-left-width: 3px !important;
+  width: 100%;
+  text-align: left !important;
 }
