@@ -8267,7 +8267,7 @@
           `;
         }
 
-        // CARTE DE NOUVELLE VENTE COMPACTE (MÊME TAILLE QU'UN MESSAGE NORMAL)
+        // CARTE DE NOUVELLE VENTE (2 LIGNES PROPRES, NON TRONQUÉES)
         if (m.kind === 'sale') {
           const sd = m.saleData || {};
           const localSaleMatch = (isAdminUser || isMe)
@@ -8281,21 +8281,24 @@
             : '';
           const showClient = Boolean(displayCli);
           return dayDividerHtml + unreadDividerHtml + `
-            <div id="chat-item-${esc(m.id)}" ontouchstart="handleChatTouchStart(event, this)" ontouchmove="handleChatTouchMove(event)" ontouchend="handleChatTouchEnd(event, '${esc(m.id)}')" class="my-1.5 flex justify-center">
-              <div class="chat-sale-pill max-w-[94%] sm:max-w-md px-3 py-1.5 flex items-center gap-2 text-xs shadow-2xs">
-                <span class="text-sm shrink-0">💵</span>
-                <div class="min-w-0 flex-1 truncate text-slate-700 dark:text-slate-200">
-                  <strong class="font-extrabold text-slate-900 dark:text-white">${esc(sd.repNom || m.authorName)}</strong>
-                  <span class="text-slate-400 mx-1">•</span>
-                  <span class="font-bold text-indigo-700 dark:text-indigo-300">${esc(sd.entNom || '')}</span>
-                  ${showClient ? `<span class="text-slate-500 dark:text-slate-400"> (${esc(displayCli)})</span>` : ''}
-                  <span class="text-slate-400 mx-1">•</span>
-                  <strong class="font-extrabold text-emerald-700 dark:text-emerald-300 tabular-nums">${fmtMoney(sd.valeur)}</strong>
+            <div id="chat-item-${esc(m.id)}" ontouchstart="handleChatTouchStart(event, this)" ontouchmove="handleChatTouchMove(event)" ontouchend="handleChatTouchEnd(event, '${esc(m.id)}')" class="my-2 flex justify-center">
+              <div class="chat-sale-pill w-full max-w-[96%] sm:max-w-md px-3.5 py-2.5 flex flex-col gap-1.5 text-xs shadow-2xs">
+                <div class="flex items-center justify-between gap-2 w-full">
+                  <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+                    <span class="text-sm shrink-0">💵</span>
+                    <strong class="font-extrabold text-slate-900 dark:text-white">${esc(sd.repNom || m.authorName)}</strong>
+                    <span class="text-slate-400">•</span>
+                    <span class="font-bold text-indigo-700 dark:text-indigo-300">${esc(sd.entNom || '')}</span>
+                    ${showClient ? `<span class="text-slate-500 dark:text-slate-400">(${esc(displayCli)})</span>` : ''}
+                  </div>
+                  <span class="text-[10.5px] text-slate-400 tabular-nums shrink-0">${esc(formatChatHourOnly(m.at))}</span>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                  <button type="button" onclick="setChatReplyTarget('${esc(m.id)}')" class="text-[10.5px] font-bold text-indigo-600 dark:text-indigo-300 hover:underline cursor-pointer">Répondre</button>
-                  ${!isMe ? `<button type="button" onclick="sendQuickBravoInChat('${esc(sd.repNom || m.authorName)}', '${esc(sd.entNom || '')}', ${Number(sd.valeur || 0)})" class="px-2 py-0.5 text-[10px] font-extrabold rounded-md bg-amber-100 hover:bg-amber-200 text-amber-900 transition cursor-pointer">👏 Bravo</button>` : ''}
-                  <span class="text-[10px] text-slate-400 tabular-nums">${esc(formatChatHourOnly(m.at))}</span>
+                <div class="flex items-center justify-between gap-2 w-full pt-0.5 border-t border-emerald-200/40 dark:border-emerald-500/20">
+                  <strong class="text-sm font-extrabold text-emerald-700 dark:text-emerald-300 tabular-nums">${fmtMoney(sd.valeur)}</strong>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" onclick="setChatReplyTarget('${esc(m.id)}')" class="text-[11px] font-bold text-indigo-600 dark:text-indigo-300 hover:underline cursor-pointer">Répondre</button>
+                    ${!isMe ? `<button type="button" onclick="sendQuickBravoInChat('${esc(sd.repNom || m.authorName)}', '${esc(sd.entNom || '')}', ${Number(sd.valeur || 0)})" class="px-2.5 py-0.5 text-[10.5px] font-extrabold rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 transition cursor-pointer">👏 Bravo</button>` : ''}
+                  </div>
                 </div>
               </div>
             </div>
@@ -8334,10 +8337,10 @@
           : `chat-bubble-in ${isMentionedMe ? 'ring-2 ring-amber-400' : ''}`;
 
         return dayDividerHtml + unreadDividerHtml + `
-          <div id="chat-item-${esc(m.id)}" ondblclick="setChatReplyTarget('${esc(m.id)}')" ontouchstart="handleChatTouchStart(event, this)" ontouchmove="handleChatTouchMove(event)" ontouchend="handleChatTouchEnd(event, '${esc(m.id)}')" class="group flex flex-col ${isMe ? 'items-end' : 'items-start'} ${isGroupedWithPrev ? 'mt-0.5' : 'mt-2'}">
-            <div class="max-w-[86%] sm:max-w-[76%] px-3.5 py-2.5 text-[13.5px] leading-snug break-words text-center flex flex-col items-center ${bubbleClass}">
+          <div id="chat-item-${esc(m.id)}" ondblclick="setChatReplyTarget('${esc(m.id)}')" ontouchstart="handleChatTouchStart(event, this)" ontouchmove="handleChatTouchMove(event)" ontouchend="handleChatTouchEnd(event, '${esc(m.id)}')" class="group flex flex-col ${isMe ? 'items-end' : 'items-start'} ${isGroupedWithPrev ? 'mt-1' : 'mt-2.5'}">
+            <div class="max-w-[86%] sm:max-w-[76%] px-3.5 py-2 text-[13.5px] leading-snug break-words text-left flex flex-col items-start ${bubbleClass}">
               ${!isMe && !isGroupedWithPrev ? `
-                <div class="flex items-center justify-center gap-1.5 mb-1 w-full">
+                <div class="flex items-center justify-start gap-1.5 mb-1 w-full">
                   <span class="text-[11px] font-extrabold ${senderColor}">${esc(m.authorName)}</span>
                   ${isAuthorAdmin ? '<span class="text-[9.5px] font-bold text-slate-400">Admin</span>' : ''}
                   ${isMentionedMe ? '<span class="px-1.5 py-0.2 text-[9px] font-extrabold rounded bg-amber-200 text-amber-950">@Vous</span>' : ''}
@@ -8346,15 +8349,15 @@
               ${quotedHtml}
               ${photoHtml || chatMediaPendingHtml(m.imageRef, 'Photo')}
               ${audioHtml}
-              ${formattedBody ? `<div class="whitespace-pre-wrap text-center w-full">${formattedBody}</div>` : ''}
+              ${formattedBody ? `<div class="whitespace-pre-wrap text-left w-full">${formattedBody}</div>` : ''}
               ${!(audioUrl && !formattedBody && !imgUrl) ? `
-                <div class="flex items-center justify-center gap-1 mt-1 text-[9.5px] opacity-70 tabular-nums select-none w-full">
+                <div class="flex items-center justify-end gap-1 mt-1 text-[10px] opacity-75 tabular-nums select-none w-full">
                   <span>${esc(formatChatHourOnly(m.at))}</span>
                   ${isMe ? '<span>✓✓</span>' : ''}
                 </div>
               ` : ''}
             </div>
-            <div class="flex items-center justify-center gap-2.5 mt-0.5 px-1.5 text-[10.5px] text-slate-400">
+            <div class="flex items-center ${isMe ? 'justify-end' : 'justify-start'} gap-2.5 mt-0.5 px-1.5 text-[10.5px] text-slate-400">
               <button type="button" onclick="setChatReplyTarget('${esc(m.id)}')" class="hover:text-indigo-600 dark:hover:text-indigo-300 font-semibold transition cursor-pointer">Répondre</button>
               ${canDel ? `<button type="button" onclick="deleteTeamChatMessage('${esc(m.id)}')" class="hover:text-rose-600 transition cursor-pointer">Supprimer</button>` : ''}
             </div>
