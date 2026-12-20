@@ -1321,3 +1321,145 @@ html:not(.dark) .rank-pill-btn.bg-indigo-600 {
 .ov-btn-lime:hover {
   background-color: #cef44e !important;
 }
+
+/* ===================================================================== */
+/* UNIFICATION COMPLÈTE — THÈME VERT FORÊT & LIME (TOUTE L'APPLICATION)  */
+/* Remplace les teintes indigo/slate/bleues restantes par la palette     */
+/* Korpo (#0b2b1d Forêt, #14432e Forêt 2, #d9f96e Lime, #f4f7f5 Sauge)   */
+/* ===================================================================== */
+
+html:not(.dark) {
+  --accent: #0b2b1d;
+  --accent-2: #14432e;
+  --accent-soft: #e6f2eb;
+  --accent-lime: #d9f96e;
+}
+
+/* Boutons principaux (indigo / emerald / slate-900) */
+html:not(.dark) .bg-indigo-600,
+html:not(.dark) .bg-indigo-700,
+html:not(.dark) #btn-submit-drawer,
+html:not(.dark) #login-submit {
+  background-color: var(--korpo-forest) !important;
+  background-image: none !important;
+  color: var(--korpo-lime) !important;
+  border-color: var(--korpo-forest) !important;
+}
+html:not(.dark) .bg-indigo-600:hover,
+html:not(.dark) .hover\:bg-indigo-700:hover,
+html:not(.dark) #btn-submit-drawer:hover,
+html:not(.dark) #login-submit:hover {
+  background-color: var(--korpo-forest-2) !important;
+}
+
+/* Badges, encadrés et fonds clairs indigo -> Vert sauge doux */
+html:not(.dark) .bg-indigo-50,
+html:not(.dark) .bg-indigo-50\/40,
+html:not(.dark) .bg-indigo-50\/50,
+html:not(.dark) .bg-indigo-50\/60,
+html:not(.dark) .bg-indigo-50\/70,
+html:not(.dark) .bg-indigo-50\/80,
+html:not(.dark) .bg-indigo-50\/90,
+html:not(.dark) .bg-indigo-100 {
+  background-color: #e9f2ed !important;
+}
+
+html:not(.dark) .border-indigo-100,
+html:not(.dark) .border-indigo-200,
+html:not(.dark) .border-indigo-200\/70,
+html:not(.dark) .border-indigo-200\/80,
+html:not(.dark) .border-indigo-200\/90,
+html:not(.dark) .border-indigo-300 {
+  border-color: #c2d7cb !important;
+}
+
+html:not(.dark) .text-indigo-600,
+html:not(.dark) .text-indigo-700,
+html:not(.dark) .text-indigo-800,
+html:not(.dark) .text-indigo-900,
+html:not(.dark) .text-indigo-950 {
+  color: #0b2b1d !important;
+}
+
+/* En-têtes de modales et tiroirs en vert forêt profond */
+html:not(.dark) #sale-drawer-backdrop > div > div:first-child,
+html:not(.dark) #proof-modal .bg-slate-900,
+html:not(.dark) #rate-adjust-modal .bg-slate-900,
+html:not(.dark) #audit-modal .bg-slate-900,
+html:not(.dark) #dedup-modal .bg-slate-900,
+html:not(.dark) #trash-modal .bg-slate-900,
+html:not(.dark) #auto-email-modal .bg-slate-900,
+html:not(.dark) #weekly-digest-modal .bg-gradient-to-r,
+html:not(.dark) #push-relance-modal .bg-gradient-to-r,
+html:not(.dark) #payslip-modal .bg-slate-900,
+html:not(.dark) #kpi-import-modal .bg-slate-900,
+html:not(.dark) #global-client-search-modal .bg-slate-900,
+html:not(.dark) #admin-notif-dropdown .bg-slate-900,
+html:not(.dark) #user-menu-dropdown .bg-slate-900 {
+  background-color: var(--korpo-forest) !important;
+  background-image: linear-gradient(135deg, #0b2b1d 0%, #14432e 100%) !important;
+  color: #ffffff !important;
+}
+
+/* Barres de progression & onglets actifs */
+html:not(.dark) #comm-bar-fill,
+html:not(.dark) #goal-bar-fill,
+html:not(.dark) #ov-kpi-goal-bar {
+  background-color: #0f5132 !important;
+}
+
+/* Focus des champs de formulaire unifié en vert forêt */
+html:not(.dark) input:focus,
+html:not(.dark) select:focus,
+html:not(.dark) textarea:focus {
+  border-color: #14432e !important;
+  box-shadow: 0 0 0 3px rgba(20, 67, 46, 0.14) !important;
+}
+
+/* Cartes de l'écran de connexion */
+html:not(.dark) #screen-login {
+  background-image: linear-gradient(135deg, #0b2b1d 0%, #14432e 58%, #0e3323 100%) !important;
+}
+
+/* Cartes blanches : coins très doux et ombre légère façon portail moderne */
+html:not(.dark) main section > div.bg-white,
+html:not(.dark) main section .rounded-2xl.bg-white,
+html:not(.dark) main section .rounded-3xl.bg-white {
+  border-color: #dfe7e2 !important;
+  box-shadow: 0 2px 10px rgba(11, 43, 29, 0.04) !important;
+}
+
+/* Tableaux : en-têtes sauge doux & survol subtil */
+html:not(.dark) main table thead tr {
+  background-color: #edf3ef !important;
+  color: #2f483d !important;
+}
+html:not(.dark) main table tbody tr:hover {
+  background-color: #f4f8f5 !important;
+}
+
+/* ===================================================================== */
+/* CORRECTIF MOBILE : BOUTONS FLOTTANTS + VENTE & ÉQUIPE TOUJOURS VISIBLES */
+/* ===================================================================== */
+@media (max-width: 1023px) {
+  #btn-floating-chat-bubble:not(.hidden),
+  #btn-mobile-fab-sale:not(.hidden) {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    z-index: 45 !important;
+    bottom: calc(5.2rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  #btn-floating-chat-bubble {
+    background-color: #0b2b1d !important;
+    color: #ffffff !important;
+    border-color: rgba(217, 249, 110, 0.45) !important;
+  }
+
+  #btn-mobile-fab-sale {
+    background-color: #d9f96e !important;
+    color: #0b2b1d !important;
+    border-color: #d9f96e !important;
+  }
+}

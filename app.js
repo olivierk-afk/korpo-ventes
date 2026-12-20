@@ -2774,7 +2774,8 @@
           ? 'grid grid-cols-6 gap-1 max-w-lg mx-auto'
           : 'grid grid-cols-5 gap-1 max-w-lg mx-auto';
 
-        const primaryHtml = primaryItems.map(t => `
+        const mobilePrimaryItems = primaryItems.filter(t => t.id !== 'tab-route');
+        const primaryHtml = mobilePrimaryItems.map(t => `
           <button type="button" data-tab="${t.id}" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="nav-btn relative flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-[11px] font-bold transition text-slate-300 hover:text-white active:scale-95">
             <span class="text-lg leading-none mb-0.5">${t.icon}</span>
             <span class="truncate max-w-full">${t.shortLabel}</span>
