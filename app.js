@@ -3958,24 +3958,6 @@
           }
         });
       }
-
-       else if (Notification.permission === 'granted') {
-            btnPush.textContent = '✓ Alertes actives';
-            btnPush.classList.replace('bg-indigo-600', 'bg-emerald-600');
-          }
-        };
-        updatePushBtnState();
-        btnPush.addEventListener('click', async () => {
-          if (!('Notification' in window)) return;
-          const perm = await Notification.requestPermission();
-          updatePushBtnState();
-          if (perm === 'granted') {
-            toast('Notifications bureau activées ! Vous recevrez une alerte dès qu’une vente est déclarée.');
-          } else {
-            toast('Autorisez les notifications dans les paramètres de votre navigateur.', 'error');
-          }
-        });
-      }
     }
 
     // =========================================================================
