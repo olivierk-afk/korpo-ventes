@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261221calv2" />
+  <link rel="stylesheet" href="styles.css?v=20261221pctv1" />
   <script>
     (function() {
       try {
@@ -61,10 +61,13 @@
         <p id="startup-splash-subtitle" class="text-xs font-medium text-slate-300">Connexion sécurisée en cours...</p>
       </div>
 
-      <!-- Éléments cachés conservés pour compatibilité avec updateStartupSplash() dans app.js -->
-      <div class="hidden" aria-hidden="true">
-        <div id="startup-splash-bar" style="width: 22%;"></div>
-        <div id="startup-splash-step"></div>
+      <!-- Pourcentage & barre de chargement visibles sous le cercle animé -->
+      <div class="space-y-2 pt-1">
+        <div id="startup-splash-pct" class="text-2xl font-black tracking-tight text-sky-400 tabular-nums">0 %</div>
+        <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+          <div id="startup-splash-bar" class="h-full rounded-full bg-gradient-to-r from-sky-400 to-indigo-400 transition-all duration-300 ease-out" style="width: 5%;"></div>
+        </div>
+        <div id="startup-splash-step" class="text-[11px] font-medium text-slate-400">Initialisation...</div>
       </div>
 
       <div class="pt-1">
@@ -3178,7 +3181,7 @@
 
   <script src="route-optimizer.js?v=20261221cmd8lightclean" defer></script>
   <script src="guide.js?v=20261221cmd8lightclean" defer></script>
-  <script src="app.js?v=20261221calv2" defer></script>
+  <script src="app.js?v=20261221pctv1" defer></script>
 
 
   <!-- MODALE DÉTAIL JOURNALIER CALENDRIER (ADMIN UNIQUEMENT) -->

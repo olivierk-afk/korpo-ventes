@@ -2536,13 +2536,23 @@
       _startupSafetyTimer = setTimeout(() => hideStartupSplash(0), 4000);
     }
 
+    let _splashCurrentPct = 0;
+    function setStartupSplashPct(targetPct) {
+      const pctEl = document.getElementById('startup-splash-pct');
+      const bar = document.getElementById('startup-splash-bar');
+      const safePct = Math.round(Math.min(100, Math.max(0, Number(targetPct) || 0)));
+      if (safePct < _splashCurrentPct && safePct !== 0) return;
+      _splashCurrentPct = safePct;
+      if (pctEl) pctEl.textContent = `${safePct} %`;
+      if (bar) bar.style.width = `${Math.max(5, safePct)}%`;
+    }
+
     function updateStartupSplash(pct, title, subtitle, stepText) {
       if (_startupSplashDismissed) return;
-      const bar = document.getElementById('startup-splash-bar');
+      if (typeof pct === 'number') setStartupSplashPct(pct);
       const tEl = document.getElementById('startup-splash-title');
       const sEl = document.getElementById('startup-splash-subtitle');
       const stEl = document.getElementById('startup-splash-step');
-      if (bar && typeof pct === 'number') bar.style.width = `${Math.min(100, Math.max(5, pct))}%`;
       if (tEl && title) tEl.textContent = title;
       if (sEl && subtitle) sEl.textContent = subtitle;
       if (stEl && stepText) stEl.textContent = stepText;
@@ -2552,9 +2562,8 @@
       _startupSplashDismissed = true;
       clearTimeout(_startupSafetyTimer);
       clearTimeout(window._korpoSplashWatchdog);
-      const bar = document.getElementById('startup-splash-bar');
+      setStartupSplashPct(100);
       const stEl = document.getElementById('startup-splash-step');
-      if (bar) bar.style.width = '100%';
       if (stEl) stEl.textContent = 'Portail prêt ✓';
       setTimeout(() => {
         if (typeof window._korpoForceHideSplash === 'function') {
