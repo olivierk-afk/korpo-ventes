@@ -17628,13 +17628,6 @@ serve(async (req) => {
     });
     syncAllMonthPickers();
     
-      const blob = new Blob(['\ufeff' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `korpo-paie-equipe-${m || 'cumul'}.csv`;
-      a.click();
-      toast('Fichier de paie consolidé exporté ✓');
-    });
 
     document.getElementById('btn-delete-all-ventes')?.addEventListener('click', async () => {
       if (!state.ventes.length) return toast('Aucune vente à supprimer.', 'error');
@@ -17672,13 +17665,6 @@ serve(async (req) => {
 
     
 
-      if (error) {
-        if (backupRows && backupRows.length) await sb.from('taux_commission').insert(backupRows);
-        return toast(`${error.message} (ancien taux conservé)`, 'error');
-      }
-      toast('Taux enregistré');
-      await loadAllData();
-    });
 
     document.getElementById('form-new-entreprise')?.addEventListener('submit', async (e) => {
       e.preventDefault();
