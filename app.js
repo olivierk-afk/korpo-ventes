@@ -2676,7 +2676,7 @@
 
       currentProfile = profile;
       document.getElementById('header-user-name').textContent = profile.nom;
-      document.getElementById('header-user-email').textContent = profile.courriel;
+      if (document.getElementById('header-user-email')) document.getElementById('header-user-email').textContent = profile.courriel;
       const menuNameEl = document.getElementById('menu-user-name');
       const menuEmailEl = document.getElementById('menu-user-email');
       if (menuNameEl) menuNameEl.textContent = profile.nom;
@@ -4537,6 +4537,7 @@
       populateKpiMonthSelect(false);
       const selMonth = document.getElementById('kpi-select-month');
 
+      if (!selMonth) return;
       selMonth.addEventListener('change', () => {
         const v = selMonth.value || '';
         const modeEl = document.getElementById('kpi-period-mode');
@@ -16961,8 +16962,8 @@ serve(async (req) => {
     if (document.getElementById('filter-rep-month')) document.getElementById('filter-rep-month').value = currentMonthStr;
     if (document.getElementById('filter-rep-start')) document.getElementById('filter-rep-start').value = `${currentMonthStr}-01`;
     if (document.getElementById('filter-rep-end')) document.getElementById('filter-rep-end').value = currentDateStr;
-    document.getElementById('vente-date').value = currentDateStr;
-    document.getElementById('vente-mois-comm').value = currentMonthStr;
+    if (document.getElementById('vente-date')) document.getElementById('vente-date').value = currentDateStr;
+    if (document.getElementById('vente-mois-comm')) document.getElementById('vente-mois-comm').value = currentMonthStr;
 
     function getCurrentWeekBounds(refDate = new Date()) {
       const d = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate());

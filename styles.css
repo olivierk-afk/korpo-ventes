@@ -1,7 +1,7 @@
 /* ===================================================================== */
 /* KORPO SOLUTIONS — DESIGN SYSTEM v5 (AVEC AMÉLIORATIONS CHAT) */
 /* Typographie : Plus Jakarta Sans (titres) + Inter (corps) */
-/ ===================================================================== */
+/* ===================================================================== */
 *, *::before, *::after { box-sizing: border-box; }
 :root {
 --bg-page: #f1f5f9;
@@ -50,7 +50,7 @@ letter-spacing: -0.01em;
 }
 /* ===================================================================== */
 /* CONTRÔLES DE FORMULAIRE UNIFIÉS */
-/ ===================================================================== */
+/* ===================================================================== */
 input[type="date"]:not(.hidden),
 input[type="month"]:not(.hidden) {
 -webkit-appearance: none;
@@ -116,7 +116,7 @@ font-size: 16px !important;
 }
 /* ===================================================================== */
 /* PILULES & BOUTONS PÉRIODE */
-/ ===================================================================== */
+/* ===================================================================== */
 #kpi-quick-pills, #rank-quick-pills {
 justify-content: flex-start;
 flex-wrap: nowrap;
@@ -196,7 +196,7 @@ select, textarea { font-size: 16px !important; }
 }
 /* ===================================================================== */
 /* ANIMATIONS */
-/ ===================================================================== */
+/* ===================================================================== */
 @keyframes modalPopIn {
 from { transform: translateY(14px) scale(0.97); opacity: 0; }
 to { transform: translateY(0) scale(1); opacity: 1; }
@@ -243,7 +243,7 @@ will-change: transform;
 .rank-card-smooth:hover { transform: translateY(-2px); }
 /* ===================================================================== */
 /* MODE CLAIR — DOUX & PROFESSIONNEL */
-/ ===================================================================== */
+/* ===================================================================== */
 html:not(.dark) body {
 background-color: var(--bg-page) !important;
 color: var(--text-primary) !important;
@@ -312,7 +312,7 @@ box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12) !important;
 }
 /* ===================================================================== */
 /* MODE SOMBRE — PROFESSIONNEL & PROFOND */
-/ ===================================================================== */
+/* ===================================================================== */
 html.dark { color-scheme: dark; }
 html.dark body {
 background-color: var(--bg-page) !important;
@@ -371,7 +371,7 @@ border-color: rgba(129, 140, 248, 0.45) !important;
 html.dark #voice-sale-live-box { background-color: #0f172a !important; border-color: #334155 !important; }
 /* ===================================================================== */
 /* CANAL DE CONVERSATION — KORPO TOP EARNER (DESIGN AMÉLIORÉ) */
-/ ===================================================================== */
+/* ===================================================================== */
 .chat-input-box {
 border: 1px solid #cbd5e1;
 transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
@@ -497,7 +497,7 @@ html.dark #chat-mention-autocomplete,
 html.dark #chat-emoji-picker { background-color: #182234 !important; border-color: #334155 !important; }
 /* ===================================================================== */
 /* EN-TÊTES & MODALES */
-/ ===================================================================== */
+/* ===================================================================== */
 html.dark header.bg-slate-900,
 html.dark header .bg-slate-900/95 { background-color: #0b1120 !important; border-color: #1e293b !important; }
 html.dark #sale-drawer-backdrop .bg-slate-900,
@@ -518,7 +518,7 @@ border: 1px solid #64748b !important;
 }
 /* ===================================================================== */
 /* BORDURES & CONTRASTE */
-/ ===================================================================== */
+/* ===================================================================== */
 html.dark .border-slate-100 { border-color: #243047 !important; }
 html.dark .border-slate-200,
 html.dark .border-slate-200/90,
@@ -600,7 +600,7 @@ html.dark .hover:bg-emerald-50:hover, html.dark .hover:bg-emerald-100:hover { ba
 html.dark .hover:bg-rose-50:hover { background-color: rgba(244, 63, 94, 0.32) !important; }
 /* ===================================================================== */
 /* PODIUM CLASSEMENT */
-/ ===================================================================== */
+/* ===================================================================== */
 .rank-podium-gold {
 background: linear-gradient(180deg, rgba(254, 243, 199, 0.72) 0%, rgba(255, 255, 255, 0.98) 58%, #ffffff 100%);
 border-color: rgba(245, 158, 11, 0.55) !important;
@@ -634,7 +634,7 @@ border-color: rgba(129, 140, 248, 0.40) !important;
 html.dark .rank-stat-tile { background-color: #162033 !important; border-color: #283652 !important; }
 /* ===================================================================== */
 /* IMPRESSION */
-/ ===================================================================== */
+/* ===================================================================== */
 @media print {
 body > *:not(#payslip-modal) { display: none !important; }
 #payslip-modal {
@@ -665,7 +665,7 @@ html.dark #payslip-print-area { background: #ffffff !important; color: #0f172a !
 }
 /* ===================================================================== */
 /* NAVIGATION */
-/ ===================================================================== */
+/* ===================================================================== */
 #mobile-bottom-nav {
 bottom: 0 !important;
 padding-top: 0.45rem !important;
@@ -686,7 +686,7 @@ html.dark #desktop-sidebar { background-color: #0b1120 !important; border-right-
 html.dark #mobile-admin-sheet { background-color: var(--bg-card) !important; border-color: #334155 !important; }
 /* ===================================================================== */
 /* LECTEUR VOCAL WHATSAPP */
-/ ===================================================================== */
+/* ===================================================================== */
 @keyframes waMicPulse {
 0%, 100% { transform: scale(1); opacity: 1; }
 50% { transform: scale(1.25); opacity: 0.65; }
@@ -763,7 +763,7 @@ user-select: none;
 .wa-speed-pill:active { transform: scale(0.92); }
 /* ===================================================================== */
 /* CARTES ENTREPRISES & ÉQUIPE */
-/ ===================================================================== */
+/* ===================================================================== */
 #tab-admin-entreprises .korpo-entity-card,
 #tab-admin-equipe .korpo-entity-card {
 transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
@@ -819,7 +819,7 @@ border-color: #2b3a54 !important;
 }
 /* ===================================================================== */
 /* FOCUS STATES ACCESSIBLES */
-/ ===================================================================== */
+/* ===================================================================== */
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
@@ -839,7 +839,7 @@ outline-color: #a5b4fc !important;
 }
 /* ===================================================================== */
 /* SCROLLBAR CUSTOM */
-/ ===================================================================== */
+/* ===================================================================== */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
@@ -853,7 +853,7 @@ html.dark ::-webkit-scrollbar-thumb { background: #334155; background-clip: padd
 html.dark ::-webkit-scrollbar-thumb:hover { background: #475569; background-clip: padding-box; border: 2px solid transparent; }
 /* ===================================================================== */
 /* SKELETON LOADING */
-/ ===================================================================== */
+/* ===================================================================== */
 @keyframes korpoSkeleton {
 0% { background-position: -200% 0; }
 100% { background-position: 200% 0; }
@@ -870,7 +870,7 @@ background-size: 200% 100%;
 }
 /* ===================================================================== */
 /* KORPO DESIGN SYSTEM v5 — AUDIT COMPLET (BLOCS 1 À 6 UNIFIÉS) */
-/ ===================================================================== */
+/* ===================================================================== */
 html.dark body {
 background-color: var(--bg-page) !important;
 color: var(--text-primary) !important;
@@ -1016,7 +1016,7 @@ text-align: left !important;
 }
 /* ===================================================================== */
 /* AMÉLIORATIONS CHAT v4 : AVATARS, REGROUPEMENT & RÉACTIONS */
-/ ===================================================================== */
+/* ===================================================================== */
 .chat-avatar-dot {
 width: 28px;
 height: 28px;
@@ -1061,7 +1061,7 @@ border-bottom-left-radius: 18px !important;
 }
 /* ===================================================================== */
 /* EFFET GLASSMORPHISME UNIQUEMENT (CONSERVE EXACTEMENT TES COULEURS) */
-/ ===================================================================== */
+/* ===================================================================== */
 /* Cartes et sections en mode clair : translucides avec flou d'arrière-plan */
 html:not(.dark) main section  > div.bg-white,
 html:not(.dark) main section .rounded-2xl.bg-white,
@@ -1142,7 +1142,7 @@ border-color: rgba(255, 255, 255, 0.09) !important;
 /* - Textes, titres, labels, formulaires, dates, cartes : à gauche */
 /* - Colonnes de montants ($) / tabular-nums .text-right : à droite */
 /* - Boutons courts, badges, pilules, nav mobile, splash : centrés */
-/ ===================================================================== */
+/* ===================================================================== */
 main,
 main section,
 main section > div:first-child,
@@ -1234,7 +1234,7 @@ text-align: left !important;
 /* - Padding interne des cartes : 20px (16px sur mobile) */
 /* - Lignes de tableaux : 12px 16px */
 /* - Formulaires et modales : 14px */
-/ ===================================================================== */
+/* ===================================================================== */
 :root {
 --sp-section: 1.5rem;    /* 24px */
 --sp-grid: 1rem;         /* 16px */
@@ -1295,7 +1295,7 @@ margin-top: var(--sp-form) !important;
 }
 /* ===================================================================== */
 /* COMMANDE 4 : VUE D'ENSEMBLE (BENTO GRID) & MENU OUTILS (SLATE/INDIGO) */
-/ ===================================================================== */
+/* ===================================================================== */
 .ov-bento-card {
 border-radius: 1.25rem;
 transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
@@ -1374,7 +1374,7 @@ max-width: 1.75rem;
 }
 /* ===================================================================== */
 /* COMMANDE 5 : MENU POP-UP MOBILE AVEC FOND FLOU (BACKDROP BLUR) */
-/ ===================================================================== */
+/* ===================================================================== */
 #mobile-nav-popup-backdrop {
 position: fixed;
 inset: 0;
@@ -1442,7 +1442,7 @@ background-color: rgba(129, 140, 248, 0.16);
 }
 /* ===================================================================== */
 /* COMMANDE 7 : UNIFORMISATION GLOBALE DES 11 PAGES (SLATE/INDIGO) */
-/ ===================================================================== */
+/* ===================================================================== */
 main > section {
 --page-radius: 1.25rem;
 }
@@ -1465,7 +1465,7 @@ border-radius: 0.75rem !important;
 }
 /* ===================================================================== */
 /* COMMANDE 8 : REFONTE & CORRECTION COMPLÈTE DU MODE CLAIR */
-/ ===================================================================== */
+/* ===================================================================== */
 html:not(.dark) {
 color-scheme: light;
 }
