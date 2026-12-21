@@ -2773,19 +2773,24 @@
       if (mobileGrid) {
         mobileGrid.className = 'grid grid-cols-5 gap-1 max-w-lg mx-auto';
 
-        const mobilePrimary = [
-          { id: 'tab-overview', icon: '🏠', shortLabel: 'Accueil' },
-          { id: 'tab-mes-ventes', icon: '💵', shortLabel: 'Ventes' },
-          { id: 'tab-kpi', icon: '📊', shortLabel: 'Perf.' },
-          { id: 'tab-outils', icon: '🧰', shortLabel: 'Outils' }
-        ];
-
-        const primaryHtml = mobilePrimary.map(t => `
-          <button type="button" data-tab="${t.id}" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="nav-btn relative flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-[11px] font-bold transition text-slate-300 hover:text-white active:scale-95">
-            <span class="text-lg leading-none mb-0.5">${t.icon}</span>
-            <span class="truncate max-w-full">${t.shortLabel}</span>
+        const primaryHtml = `
+          <button type="button" data-tab="tab-overview" onclick="closeMobileNavPopup()" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="nav-btn relative flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-[11px] font-bold transition text-slate-300 hover:text-white active:scale-95">
+            <span class="text-lg leading-none mb-0.5">🏠</span>
+            <span class="truncate max-w-full">Accueil</span>
           </button>
-        `).join('');
+          <button type="button" onclick="openMobileNavPopup('ventes')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="relative flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-[11px] font-bold transition text-slate-300 hover:text-white active:scale-95">
+            <span class="text-lg leading-none mb-0.5">💵</span>
+            <span class="truncate max-w-full">Ventes</span>
+          </button>
+          <button type="button" onclick="openMobileNavPopup('perf')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="relative flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-[11px] font-bold transition text-slate-300 hover:text-white active:scale-95">
+            <span class="text-lg leading-none mb-0.5">📊</span>
+            <span class="truncate max-w-full">Perf.</span>
+          </button>
+          <button type="button" onclick="openMobileNavPopup('outils')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="relative flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-[11px] font-bold transition text-slate-300 hover:text-white active:scale-95">
+            <span class="text-lg leading-none mb-0.5">🧰</span>
+            <span class="truncate max-w-full">Outils</span>
+          </button>
+        `;
 
         const lastBtnHtml = isAdmin ? `
           <button type="button" id="btn-mobile-admin-trigger" onclick="openMobileAdminDrawer()" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="relative flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-[11px] font-bold transition text-amber-300 hover:text-white active:scale-95">
@@ -18336,3 +18341,71 @@ function renderOverviewRecentSales() {
     }).join('');
   }
 }
+
+
+// =========================================================================
+// COMMANDE 5 : POP-UP MENU MOBILE AVEC FOND FLOU
+// =========================================================================
+let _activeMobilePopupGroup = null;
+
+window.closeMobileNavPopup = () => {
+  const backdrop = document.getElementById('mobile-nav-popup-backdrop');
+  if (backdrop) backdrop.classList.add('hidden');
+  _activeMobilePopupGroup = null;
+};
+
+window.openMobileNavPopup = (group) => {
+  const backdrop = document.getElementById('mobile-nav-popup-backdrop');
+  const titleEl = document.getElementById('mobile-nav-popup-title');
+  const itemsEl = document.getElementById('mobile-nav-popup-items');
+  if (!backdrop || !titleEl || !itemsEl) return;
+
+  // Toggle if tapping the same group twice
+  if (_activeMobilePopupGroup === group && !backdrop.classList.contains('hidden')) {
+    closeMobileNavPopup();
+    return;
+  }
+  _activeMobilePopupGroup = group;
+
+  const menus = {
+    ventes: {
+      title: 'Ventes & Commissions',
+      items: [
+        { icon: '💵', label: 'Mes ventes', desc: 'Dossiers fermés et dépôts', action: "switchTab('tab-mes-ventes')" },
+        { icon: '💰', label: 'Mes commissions', desc: 'Gains confirmés et paiements', action: "switchTab('tab-mes-commissions')" },
+        { icon: '＋', label: 'Nouvelle vente', desc: 'Déclarer un dossier rapidement', action: 'openNewSaleDrawer()' }
+      ]
+    },
+    perf: {
+      title: 'Performance',
+      items: [
+        { icon: '📊', label: 'Tableau KPI', desc: 'RDV, closing et objectifs', action: "switchTab('tab-kpi')" },
+        { icon: '🏆', label: 'Classement équipe', desc: 'Podium et volumes', action: "switchTab('tab-classement')" }
+      ]
+    },
+    outils: {
+      title: 'Outils & Ressources',
+      items: [
+        { icon: '🧭', label: 'Optimiseur de trajet', desc: 'Itinéraires et kilométrage', action: "switchTab('tab-route')" },
+        { icon: '🏆', label: 'Korpo Top Earner', desc: "Canal d'équipe en direct", action: 'openTeamChatModal()' },
+        { icon: '📖', label: 'Glossaire Korpo', desc: 'OTS, Suivi, HIT et statuts', action: 'openGlossaryModal()' },
+        { icon: '🧭', label: 'Guide de démarrage', desc: 'Visite rapide du portail', action: 'KorpoGuide.start()' }
+      ]
+    }
+  };
+
+  const cfg = menus[group];
+  if (!cfg) return;
+  titleEl.textContent = cfg.title;
+  itemsEl.innerHTML = cfg.items.map(it => `
+    <button type="button" onclick="closeMobileNavPopup(); ${it.action}" class="mobile-nav-popup-item cursor-pointer">
+      <span class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg shrink-0">${it.icon}</span>
+      <span class="min-w-0 flex-1">
+        <span class="block text-sm font-extrabold text-slate-900 dark:text-white leading-tight">${it.label}</span>
+        <span class="block text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">${it.desc}</span>
+      </span>
+    </button>
+  `).join('');
+
+  backdrop.classList.remove('hidden');
+};

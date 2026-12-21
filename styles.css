@@ -1523,3 +1523,81 @@ html.dark .ov-sub-switcher button:not(.is-active) {
     max-width: 1.75rem;
   }
 }
+
+/* ===================================================================== */
+/* COMMANDE 5 : MENU POP-UP MOBILE AVEC FOND FLOU (BACKDROP BLUR)         */
+/* ===================================================================== */
+
+#mobile-nav-popup-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  background-color: rgba(2, 6, 23, 0.45);
+  backdrop-filter: blur(8px) saturate(120%);
+  -webkit-backdrop-filter: blur(8px) saturate(120%);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 1rem;
+  padding-bottom: calc(5.2rem + env(safe-area-inset-bottom, 0px));
+  transition: opacity 180ms ease;
+}
+
+#mobile-nav-popup-backdrop.hidden {
+  display: none !important;
+}
+
+#mobile-nav-popup-card {
+  width: 100%;
+  max-width: 24rem;
+  border-radius: 1.5rem;
+  padding: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background-color: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  animation: modalPopIn 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+html.dark #mobile-nav-popup-card {
+  background-color: rgba(15, 23, 42, 0.82);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+#mobile-nav-popup-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #64748b;
+  padding: 0.25rem 0.5rem 0.5rem;
+  text-align: left;
+}
+
+html.dark #mobile-nav-popup-title {
+  color: #94a3b8;
+}
+
+.mobile-nav-popup-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.875rem;
+  border-radius: 1rem;
+  text-align: left !important;
+  transition: background-color 140ms ease, transform 120ms ease;
+}
+
+.mobile-nav-popup-item:hover,
+.mobile-nav-popup-item:active {
+  background-color: rgba(99, 102, 241, 0.12);
+  transform: scale(0.99);
+}
+
+html.dark .mobile-nav-popup-item:hover,
+html.dark .mobile-nav-popup-item:active {
+  background-color: rgba(129, 140, 248, 0.16);
+}

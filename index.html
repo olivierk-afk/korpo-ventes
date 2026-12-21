@@ -14,11 +14,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261221cmd4overview" />
+  <link rel="stylesheet" href="styles.css?v=20261221cmd5navpopup" />
   <script>
     (function() {
       try {
-        var UI_VER = '20261221cmd4overview';
+        var UI_VER = '20261221cmd5navpopup';
         if (localStorage.getItem('korpo_ui_ver') !== UI_VER) {
           localStorage.setItem('korpo_ui_ver', UI_VER);
           if ('caches' in window) {
@@ -3119,6 +3119,17 @@
       </main>
     </div>
 
+    <!-- POP-UP MENU MOBILE AVEC FOND FLOU -->
+    <div id="mobile-nav-popup-backdrop" class="hidden lg:hidden no-print" onclick="if(event.target.id==='mobile-nav-popup-backdrop') closeMobileNavPopup();">
+      <div id="mobile-nav-popup-card" role="dialog" aria-modal="true" aria-labelledby="mobile-nav-popup-title">
+        <div class="flex items-center justify-between border-b border-slate-200/70 dark:border-slate-700/70 pb-1.5 mb-1.5">
+          <div id="mobile-nav-popup-title">Menu</div>
+          <button type="button" onclick="closeMobileNavPopup()" class="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center justify-center text-xs font-bold cursor-pointer">✕</button>
+        </div>
+        <div id="mobile-nav-popup-items" class="space-y-1"></div>
+      </div>
+    </div>
+
     <!-- BARRE DE NAVIGATION BASSE ERGONOMIQUE (CELLULAIRE & TABLETTE < 1024px) -->
     <nav id="mobile-bottom-nav" aria-label="Navigation principale mobile" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-slate-900/98 backdrop-blur-md border-t border-slate-800 px-2 pt-2 shadow-[0_-4px_18px_rgba(0,0,0,0.28)] no-print">
       <div id="mobile-bottom-nav-grid" class="grid grid-cols-4 gap-1 max-w-lg mx-auto"></div>
@@ -3140,9 +3151,9 @@
     </div>
   </div>
 
-  <script src="route-optimizer.js?v=20261221cmd4overview" defer></script>
-  <script src="guide.js?v=20261221cmd4overview" defer></script>
-  <script src="app.js?v=20261221cmd4overview" defer></script>
+  <script src="route-optimizer.js?v=20261221cmd5navpopup" defer></script>
+  <script src="guide.js?v=20261221cmd5navpopup" defer></script>
+  <script src="app.js?v=20261221cmd5navpopup" defer></script>
 
 </body>
 </html>
