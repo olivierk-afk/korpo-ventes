@@ -18175,7 +18175,13 @@ function renderOverviewDashboard() {
     return ym === currentMonthStr;
   };
 
-  const mySales = (state.mesVentes || []).filter(inPeriod);
+  // Filtrer STRICTEMENT sur les ventes personnelles de l'utilisateur connecté (éviter de mélanger avec la vue Admin)
+  const isAdminUser = currentProfile?.role === 'admin';
+  const myOwnSalesOnly = (state.mesVentes || []).filter(v => {
+    if (!isAdminUser) return true;
+    return String(v.representant_id) === String(currentProfile.id);
+  });
+  const mySales = myOwnSalesOnly.filter(inPeriod);
   const confirmedSales = mySales.filter(v => v.statut_depot === 'depot_recu');
   const pendingSales = mySales.filter(v => v.statut_depot !== 'depot_recu');
 
@@ -18231,8 +18237,8 @@ function renderOverviewDashboard() {
   // Objectifs du mois (barres épaisses)
   const salesGoal = getSalesTargetForRep(repName, currentMonthStr) || 150000;
   const commGoal = getCommissionTargetForRep(repName, currentMonthStr) || 8000;
-  const salesMonthVol = (state.mesVentes || []).filter(v => getSaleStatsMonth(v) === currentMonthStr).reduce((s, v) => s + Number(v.valeur || 0), 0);
-  const commMonthVol = (state.mesVentes || []).filter(v => getSaleStatsMonth(v) === currentMonthStr).reduce((s, v) => s + Number(v.commission_rep || 0), 0);
+  const salesMonthVol = myOwnSalesOnly.filter(v => getSaleStatsMonth(v) === currentMonthStr).reduce((s, v) => s + Number(v.valeur || 0), 0);
+  const commMonthVol = myOwnSalesOnly.filter(v => getSaleStatsMonth(v) === currentMonthStr).reduce((s, v) => s + Number(v.commission_rep || 0), 0);
   const salesPct = salesGoal > 0 ? Math.round((salesMonthVol / salesGoal) * 100) : 0;
   const commPct = commGoal > 0 ? Math.round((commMonthVol / commGoal) * 100) : 0;
 
