@@ -4537,6 +4537,7 @@
       populateKpiMonthSelect(false);
       const selMonth = document.getElementById('kpi-select-month');
 
+      if (!selMonth) return;
       selMonth.addEventListener('change', () => {
         const v = selMonth.value || '';
         const modeEl = document.getElementById('kpi-period-mode');
