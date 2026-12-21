@@ -1804,3 +1804,10 @@ html.dark .ov-cal-day.has-activity {
 .ov-cal-day.tip-right:hover .ov-cal-tooltip {
   transform: translateX(0) translateY(0);
 }
+
+.ov-cal-day.is-admin-clickable {
+  cursor: pointer;
+}
+.ov-cal-day.is-admin-clickable:active {
+  transform: scale(0.98);
+}

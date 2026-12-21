@@ -18513,8 +18513,10 @@ window.openMobileNavPopup = (group) => {
 
         const commLabel = stats.isAdmin ? 'Commission' : 'Ma commission';
 
+        const clickAttr = stats.isAdmin ? `onclick="openOverviewCalendarDayModal('${dateStr}')"` : '';
+        const clickableCls = stats.isAdmin ? 'is-admin-clickable' : '';
         cells.push(`
-          <div class="ov-cal-day ${hasActivity ? 'has-activity' : ''} ${isToday ? 'is-today' : ''} ${tipAlignCls}">
+          <div ${clickAttr} class="ov-cal-day ${clickableCls} ${hasActivity ? 'has-activity' : ''} ${isToday ? 'is-today' : ''} ${tipAlignCls}">
             <div class="flex items-center justify-between gap-1">
               <span class="text-xs font-extrabold ${isToday ? 'text-indigo-600' : 'text-slate-800 dark:text-slate-100'} tabular-nums">${day}</span>
               ${stats.nbVentes > 0 ? `<span class="text-[10px] font-extrabold text-emerald-600 tabular-nums">${stats.nbVentes}</span>` : ''}
@@ -18545,3 +18547,76 @@ window.openMobileNavPopup = (group) => {
 
       grid.innerHTML = cells.join('');
     }
+
+    window.closeOverviewCalendarDayModal = () => {
+      document.getElementById('ov-cal-day-modal')?.classList.add('hidden');
+    };
+
+    window.openOverviewCalendarDayModal = (dateStr) => {
+      if (currentProfile?.role !== 'admin') return;
+      const modal = document.getElementById('ov-cal-day-modal');
+      const titleEl = document.getElementById('ov-cal-day-modal-title');
+      const sumEl = document.getElementById('ov-cal-day-modal-summary');
+      const bodyEl = document.getElementById('ov-cal-day-modal-body');
+      if (!modal || !titleEl || !sumEl || !bodyEl) return;
+
+      titleEl.textContent = formatDateLabelFr(dateStr);
+
+      const daySales = (state.ventes || []).filter(v => v && String(v.date_vente || '').slice(0, 10) === dateStr);
+      const totalVentes = daySales.reduce((s, v) => s + Number(v.valeur || 0), 0);
+      const totalCommRep = daySales.reduce((s, v) => s + Number(v.commission_rep || 0), 0);
+      const totalCommOli = daySales.reduce((s, v) => s + Number(v.commission_olivier || 0), 0);
+
+      sumEl.innerHTML = `
+        <div>
+          <div class="text-[10px] font-bold uppercase text-slate-500">Ventes</div>
+          <div class="text-sm font-extrabold text-slate-900 dark:text-white tabular-nums">${daySales.length} dossier(s)</div>
+        </div>
+        <div>
+          <div class="text-[10px] font-bold uppercase text-slate-500">Montant total</div>
+          <div class="text-sm font-extrabold text-emerald-700 dark:text-emerald-400 tabular-nums">${fmtMoney(totalVentes)}</div>
+        </div>
+        <div>
+          <div class="text-[10px] font-bold uppercase text-slate-500">Comm. Reps</div>
+          <div class="text-sm font-extrabold text-indigo-700 dark:text-indigo-300 tabular-nums">${fmtMoney(totalCommRep)}</div>
+        </div>
+        <div>
+          <div class="text-[10px] font-bold uppercase text-slate-500">Comm. Olivier</div>
+          <div class="text-sm font-extrabold text-amber-700 dark:text-amber-300 tabular-nums">${fmtMoney(totalCommOli)}</div>
+        </div>
+      `;
+
+      if (!daySales.length) {
+        bodyEl.innerHTML = `<div class="py-10 text-center text-xs text-slate-400">Aucune vente enregistrée pour cette journée.</div>`;
+      } else {
+        bodyEl.innerHTML = daySales.map(v => {
+          const repNom = v.rep_nom || state.representants.find(r => String(r.id) === String(v.representant_id))?.nom || '—';
+          const entNom = v.entreprise_nom || state.entreprises.find(e => String(e.id) === String(v.entreprise_id))?.nom || '—';
+          const cliNom = v.client_nom || state.clients.find(c => String(c.id) === String(v.client_id))?.nom || '—';
+          const cRep = Number(v.commission_rep || 0);
+          const cOli = Number(v.commission_olivier || 0);
+          const badge = v.statut_depot === 'depot_recu'
+            ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Confirmé</span>`
+            : `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-50 text-amber-800 border border-amber-200">À confirmer</span>`;
+
+          return `
+            <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div class="min-w-0 space-y-1">
+                <div class="flex items-center flex-wrap gap-2">
+                  <span class="text-xs font-extrabold text-slate-900 dark:text-white">${esc(repNom)}</span>
+                  ${entBadge(entNom)}
+                  ${badge}
+                </div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Client : <strong class="text-slate-700 dark:text-slate-200">${esc(cliNom)}</strong></div>
+              </div>
+              <div class="text-left sm:text-right shrink-0 tabular-nums space-y-0.5">
+                <div class="text-sm font-extrabold text-slate-900 dark:text-white">${fmtMoney(v.valeur)}</div>
+                <div class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-300">Rep : ${fmtMoney(cRep)} • Oli : ${fmtMoney(cOli)}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      modal.classList.remove('hidden');
+    };

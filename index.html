@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261221calv1" />
+  <link rel="stylesheet" href="styles.css?v=20261221calv2" />
   <script>
     (function() {
       try {
@@ -3178,7 +3178,23 @@
 
   <script src="route-optimizer.js?v=20261221cmd8lightclean" defer></script>
   <script src="guide.js?v=20261221cmd8lightclean" defer></script>
-  <script src="app.js?v=20261221calv1" defer></script>
+  <script src="app.js?v=20261221calv2" defer></script>
+
+
+  <!-- MODALE DÉTAIL JOURNALIER CALENDRIER (ADMIN UNIQUEMENT) -->
+  <div id="ov-cal-day-modal" class="hidden fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-4 no-print" onclick="if(event.target.id==='ov-cal-day-modal') closeOverviewCalendarDayModal();">
+    <div class="animate-drawer bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
+        <div class="min-w-0">
+          <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-300">Détail de la journée (Admin)</div>
+          <h3 id="ov-cal-day-modal-title" class="text-base font-extrabold truncate">Ventes du jour</h3>
+        </div>
+        <button type="button" onclick="closeOverviewCalendarDayModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-sm font-bold shrink-0 cursor-pointer">✕</button>
+      </div>
+      <div id="ov-cal-day-modal-summary" class="px-5 py-3 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs shrink-0"></div>
+      <div id="ov-cal-day-modal-body" class="p-4 sm:p-5 overflow-y-auto space-y-2.5 flex-1"></div>
+    </div>
+  </div>
 
 </body>
 </html>
