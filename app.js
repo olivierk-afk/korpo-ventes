@@ -1698,8 +1698,12 @@
       }
       if (hdrIcon) hdrIcon.textContent = isSellerMode ? '👤' : '🛡️';
       if (hdrLbl) hdrLbl.textContent = isSellerMode ? 'Vue Vendeur' : 'Vue Admin';
-      if (roleBadge && isRealAdmin) {
-        roleBadge.textContent = isSellerMode ? 'Vendeur (Olivier)' : 'Administrateur';
+      if (roleBadge) {
+        if (isRealAdmin) {
+          roleBadge.textContent = isSellerMode ? 'Vendeur (Olivier)' : 'Administrateur';
+        } else {
+          roleBadge.textContent = currentProfile?.nom ? `Rep (${currentProfile.nom})` : 'Représentant';
+        }
       }
       if (menuBtn) menuBtn.classList.toggle('hidden', !isRealAdmin);
       if (menuIcon) menuIcon.textContent = isSellerMode ? '🛡️' : '👤';
@@ -18623,7 +18627,7 @@ window.openMobileNavPopup = (group) => {
               <span class="text-[11px] sm:text-xs font-extrabold ${isToday ? 'text-indigo-600' : 'text-slate-800 dark:text-slate-100'} tabular-nums">${day}</span>
               ${stats.nbVentes > 0 ? `<span class="text-[9px] sm:text-[10px] font-extrabold text-emerald-600 tabular-nums leading-none">${stats.nbVentes}v</span>` : ''}
             </div>
-            ${stats.montantVentes > 0 ? `<div class="text-[8.5px] sm:text-[10px] font-extrabold text-indigo-600 dark:text-indigo-300 tabular-nums leading-tight truncate mt-0.5">${fmtMoney0(stats.montantVentes)}</div>` : dotsHtml}
+            ${stats.montantComm > 0 ? `<div class="text-[8.5px] sm:text-[10px] font-extrabold text-indigo-600 dark:text-indigo-300 tabular-nums leading-tight truncate mt-0.5">${fmtMoney0(stats.montantComm)}</div>` : dotsHtml}
             <div class="ov-cal-tooltip">
               <div class="font-extrabold text-indigo-300 border-b border-white/10 pb-1 mb-1.5">${esc(formatDateLabelFr(dateStr))}</div>
               <div class="flex justify-between gap-2 tabular-nums">

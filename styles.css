@@ -1813,11 +1813,16 @@ html.dark .ov-cal-day.has-activity {
 }
 
 
-/* Calendrier vue d'ensemble compact sur mobile */
+/* Calendrier vue d'ensemble clair et lisible sur mobile */
 @media (max-width: 639px) {
   .ov-cal-day {
-    padding: 0.28rem 0.22rem !important;
-    min-height: 2.9rem !important;
+    padding: 0.35rem 0.22rem !important;
+    min-height: 3.35rem !important;
     border-radius: 0.65rem !important;
+    justify-content: flex-start !important;
+    gap: 0.2rem !important;
+  }
+  .ov-cal-day.has-activity {
+    border-color: rgba(99, 102, 241, 0.35) !important;
   }
 }
