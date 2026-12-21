@@ -3959,13 +3959,7 @@
         });
       }
 
-      const btnPush = document.getElementById('btn-enable-browser-notif');
-      if (btnPush) {
-        const updatePushBtnState = () => {
-          if (!('Notification' in window)) {
-            btnPush.textContent = 'Non supporté';
-            btnPush.disabled = true;
-          } else if (Notification.permission === 'granted') {
+       else if (Notification.permission === 'granted') {
             btnPush.textContent = '✓ Alertes actives';
             btnPush.classList.replace('bg-indigo-600', 'bg-emerald-600');
           }
@@ -7153,15 +7147,7 @@
       readMentionIds.add(sid);
       saveReadMentionIds();
 
-      // Si le filtre "Ventes seulement" était actif, le désactiver pour afficher le message texte tagué
-      if (chatSalesOnlyMode) {
-        chatSalesOnlyMode = false;
-        const btn = document.getElementById('btn-chat-filter-sales');
-        if (btn) {
-          btn.classList.remove('bg-emerald-500', 'text-slate-950');
-          btn.classList.add('bg-white/10', 'text-slate-200');
-        }
-      }
+      
 
       const backdrop = document.getElementById('chat-modal-backdrop');
       if (backdrop) backdrop.classList.remove('hidden');
@@ -16822,11 +16808,7 @@ serve(async (req) => {
     }
 
 
-    document.getElementById('btn-reset-cfg')?.addEventListener('click', () => {
-      localStorage.removeItem('korpo_sb_url');
-      localStorage.removeItem('korpo_sb_key');
-      showScreen('screen-config');
-    });
+    
 
     function restoreRememberedCredentials() {
       try {
@@ -17663,20 +17645,7 @@ serve(async (req) => {
       renderAdminVentes();
     });
     syncAllMonthPickers();
-    document.getElementById('btn-export-payroll-batch')?.addEventListener('click', () => {
-      const dashPeriod = readPeriodFilterState('dash-filter');
-      const m = dashPeriod.singleMonth;
-      const list = state.ventes.filter(v => matchesSalePeriod(v, dashPeriod, true));
-      const headers = ['Representant', 'Courriel', 'Dossiers_Total', 'Dossiers_Depot_Recu', 'Volume_Ventes_CAD', 'Commission_Totale_CAD', 'Deja_Paye_CAD', 'Solde_A_Verser_CAD'];
-      const rows = state.representants.map(r => {
-        const isOli = r.role === 'admin';
-        const sub = list.filter(v => isOli ? true : v.representant_id === r.id);
-        const totV = sub.reduce((s, v) => s + Number(v.valeur || 0), 0);
-        const totC = sub.reduce((s, v) => s + Number(isOli ? v.commission_olivier : v.commission_rep), 0);
-        const paidC = sub.filter(v => v.statut_paiement === 'paye').reduce((s, v) => s + Number(isOli ? v.commission_olivier : v.commission_rep), 0);
-        const depotOk = sub.filter(v => v.statut_depot === 'depot_recu').length;
-        return [csvCell(r.nom), csvCell(r.courriel), sub.length, depotOk, totV.toFixed(2), totC.toFixed(2), paidC.toFixed(2), (totC - paidC).toFixed(2)].join(',');
-      });
+    
       const blob = new Blob(['\ufeff' + [headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -17719,35 +17688,7 @@ serve(async (req) => {
       await loadAllData();
     });
 
-    document.getElementById('form-taux')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const repId = document.getElementById('taux-rep').value;
-      const entId = document.getElementById('taux-ent').value;
-      const clientId = document.getElementById('taux-client').value || null;
-      const tauxRep = parseFloat(document.getElementById('taux-val-rep').value) / 100;
-      const tauxOlivier = parseFloat(document.getElementById('taux-val-olivier').value) / 100;
-
-      if (!isFinite(tauxRep) || !isFinite(tauxOlivier) || tauxRep < 0 || tauxOlivier < 0 || tauxRep > 1 || tauxOlivier > 1) {
-        return toast('Taux invalide : entrez des pourcentages entre 0 et 100.', 'error');
-      }
-
-      // Sauvegarde de l'ancien taux : restauré si l'insertion échoue (avant : le taux était perdu)
-      let selQuery = sb.from('taux_commission').select('*').eq('representant_id', repId).eq('entreprise_id', entId);
-      selQuery = clientId ? selQuery.eq('client_id', clientId) : selQuery.is('client_id', null);
-      const { data: backupRows } = await selQuery;
-
-      let delQuery = sb.from('taux_commission').delete().eq('representant_id', repId).eq('entreprise_id', entId);
-      delQuery = clientId ? delQuery.eq('client_id', clientId) : delQuery.is('client_id', null);
-      const delRes = await delQuery;
-      if (delRes.error) return toast(delRes.error.message, 'error');
-
-      const { error } = await sb.from('taux_commission').insert({
-        representant_id: repId,
-        entreprise_id: entId,
-        client_id: clientId,
-        taux: tauxRep,
-        taux_olivier: tauxOlivier
-      });
+    
 
       if (error) {
         if (backupRows && backupRows.length) await sb.from('taux_commission').insert(backupRows);
@@ -17833,32 +17774,7 @@ serve(async (req) => {
       }
     });
 
-    document.getElementById('btn-csv-export')?.addEventListener('click', () => {
-      const headers = ['date_vente', 'mois_commission', 'representant', 'entreprise', 'client', 'valeur', 'taux_rep', 'commission_rep', 'taux_olivier', 'commission_olivier', 'statut_depot', 'statut_paiement', 'note'];
-      const rows = state.ventes.map(v => [
-        csvCell(v.date_vente),
-        csvCell(v.mois_commission),
-        csvCell(state.representants.find(r => r.id === v.representant_id)?.nom || ''),
-        csvCell(state.entreprises.find(e => e.id === v.entreprise_id)?.nom || ''),
-        csvCell(state.clients.find(c => c.id === v.client_id)?.nom || ''),
-        csvCell(v.valeur, false),
-        csvCell(v.taux_rep_applique, false),
-        csvCell(v.commission_rep, false),
-        csvCell(v.taux_olivier_applique, false),
-        csvCell(v.commission_olivier, false),
-        csvCell(v.statut_depot),
-        csvCell(v.statut_paiement),
-        csvCell(v.note)
-      ].join(','));
-
-      const blob = new Blob(['\ufeff' + [headers.join(','), ...rows].join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `korpo-ventes-${localYmd()}.csv`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 2000);
-    });
+    
 
     // Lecteur CSV complet : guillemets, "" échappés, séparateurs et retours à la ligne dans les champs
     function parseCsvText(text, sep) {
