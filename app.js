@@ -1690,10 +1690,11 @@
       const menuBadge = document.getElementById('menu-view-mode-badge');
 
       if (hdrBtn) {
-        hdrBtn.classList.toggle('hidden', !isRealAdmin);
-        hdrBtn.className = isSellerMode
-          ? 'h-7 px-2.5 rounded-full text-[11px] font-extrabold border border-emerald-400/50 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 transition cursor-pointer inline-flex items-center gap-1 shrink-0'
-          : 'h-7 px-2.5 rounded-full text-[11px] font-extrabold border border-amber-400/50 bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 transition cursor-pointer inline-flex items-center gap-1 shrink-0';
+        hdrBtn.className = isRealAdmin
+          ? (isSellerMode
+              ? 'hidden sm:inline-flex h-7 px-2.5 rounded-full text-[11px] font-extrabold border border-emerald-400/50 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 transition cursor-pointer items-center gap-1 shrink-0'
+              : 'hidden sm:inline-flex h-7 px-2.5 rounded-full text-[11px] font-extrabold border border-amber-400/50 bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 transition cursor-pointer items-center gap-1 shrink-0')
+          : 'hidden';
       }
       if (hdrIcon) hdrIcon.textContent = isSellerMode ? '👤' : '🛡️';
       if (hdrLbl) hdrLbl.textContent = isSellerMode ? 'Vue Vendeur' : 'Vue Admin';
@@ -18618,11 +18619,11 @@ window.openMobileNavPopup = (group) => {
         const clickableCls = stats.isAdmin ? 'is-admin-clickable' : '';
         cells.push(`
           <div ${clickAttr} class="ov-cal-day ${clickableCls} ${hasActivity ? 'has-activity' : ''} ${isToday ? 'is-today' : ''} ${tipAlignCls}">
-            <div class="flex items-center justify-between gap-1">
-              <span class="text-xs font-extrabold ${isToday ? 'text-indigo-600' : 'text-slate-800 dark:text-slate-100'} tabular-nums">${day}</span>
-              ${stats.nbVentes > 0 ? `<span class="text-[10px] font-extrabold text-emerald-600 tabular-nums">${stats.nbVentes}</span>` : ''}
+            <div class="flex items-center justify-between gap-0.5">
+              <span class="text-[11px] sm:text-xs font-extrabold ${isToday ? 'text-indigo-600' : 'text-slate-800 dark:text-slate-100'} tabular-nums">${day}</span>
+              ${stats.nbVentes > 0 ? `<span class="text-[9px] sm:text-[10px] font-extrabold text-emerald-600 tabular-nums leading-none">${stats.nbVentes}v</span>` : ''}
             </div>
-            ${stats.montantComm > 0 ? `<div class="hidden sm:block text-[10px] font-bold text-indigo-600 dark:text-indigo-300 tabular-nums truncate">${fmtMoney0(stats.montantComm)}</div>` : dotsHtml}
+            ${stats.montantVentes > 0 ? `<div class="text-[8.5px] sm:text-[10px] font-extrabold text-indigo-600 dark:text-indigo-300 tabular-nums leading-tight truncate mt-0.5">${fmtMoney0(stats.montantVentes)}</div>` : dotsHtml}
             <div class="ov-cal-tooltip">
               <div class="font-extrabold text-indigo-300 border-b border-white/10 pb-1 mb-1.5">${esc(formatDateLabelFr(dateStr))}</div>
               <div class="flex justify-between gap-2 tabular-nums">

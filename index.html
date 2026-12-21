@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261221pctv1" />
+  <link rel="stylesheet" href="styles.css?v=20261221calmob1" />
   <script>
     (function() {
       try {
@@ -1221,7 +1221,7 @@
           <div class="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
             <span class="font-extrabold text-sm sm:text-base tracking-tight text-white truncate">Korpo<span class="hidden sm:inline"> Solutions</span></span>
             <span id="header-role-badge" class="hidden sm:inline-flex text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 shrink-0"></span>
-            <button id="btn-admin-view-mode-toggle" type="button" onclick="toggleAdminViewMode()" title="Basculer entre la vue Administrateur et la vue Vendeur (Olivier)" class="hidden h-7 px-2.5 rounded-full text-[11px] font-extrabold border transition cursor-pointer inline-flex items-center gap-1 shrink-0">
+            <button id="btn-admin-view-mode-toggle" type="button" onclick="toggleAdminViewMode()" title="Basculer entre la vue Administrateur et la vue Vendeur (Olivier)" class="hidden sm:inline-flex h-7 px-2.5 rounded-full text-[11px] font-extrabold border transition cursor-pointer items-center gap-1 shrink-0">
               <span id="admin-view-mode-icon">🛡️</span>
               <span id="admin-view-mode-label" class="hidden sm:inline">Mode Admin</span>
             </button>
@@ -1578,7 +1578,7 @@
         </div>
       
         <!-- CALENDRIER MENSUEL INTERACTIF AVEC STATS AU SURVOL (REPRÉSENTANTS & ADMIN) -->
-        <div id="ov-calendar-card" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4 ov-bento-card">
+        <div id="ov-calendar-card" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-3 sm:p-5 space-y-2.5 sm:space-y-4 ov-bento-card">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
@@ -1595,11 +1595,11 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+          <div class="grid grid-cols-7 gap-0.5 sm:gap-1.5 text-center text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
             <div>Dim</div><div>Lun</div><div>Mar</div><div>Mer</div><div>Jeu</div><div>Ven</div><div>Sam</div>
           </div>
 
-          <div id="ov-calendar-grid" class="grid grid-cols-7 gap-1.5 sm:gap-2"></div>
+          <div id="ov-calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-2"></div>
         </div>
       </section>
 
@@ -3192,7 +3192,7 @@
 
   <script src="route-optimizer.js?v=20261221cmd8lightclean" defer></script>
   <script src="guide.js?v=20261221cmd8lightclean" defer></script>
-  <script src="app.js?v=20261221viewmode1" defer></script>
+  <script src="app.js?v=20261221calmob1" defer></script>
 
 
   <!-- MODALE DÉTAIL JOURNALIER CALENDRIER (ADMIN UNIQUEMENT) -->

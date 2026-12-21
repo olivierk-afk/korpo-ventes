@@ -1811,3 +1811,13 @@ html.dark .ov-cal-day.has-activity {
 .ov-cal-day.is-admin-clickable:active {
   transform: scale(0.98);
 }
+
+
+/* Calendrier vue d'ensemble compact sur mobile */
+@media (max-width: 639px) {
+  .ov-cal-day {
+    padding: 0.28rem 0.22rem !important;
+    min-height: 2.9rem !important;
+    border-radius: 0.65rem !important;
+  }
+}
