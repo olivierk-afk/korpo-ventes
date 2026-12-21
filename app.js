@@ -4537,7 +4537,6 @@
       populateKpiMonthSelect(false);
       const selMonth = document.getElementById('kpi-select-month');
 
-      if (!selMonth) return;
       selMonth.addEventListener('change', () => {
         const v = selMonth.value || '';
         const modeEl = document.getElementById('kpi-period-mode');
@@ -15639,7 +15638,6 @@ Olivier — Korpo Solutions`;
 
     ['vente-rep', 'vente-entreprise', 'vente-client-nom', 'vente-valeur', 'vente-mois-comm', 'vente-date'].forEach(id => {
       const el = document.getElementById(id);
-      if (!el) return;
       el.addEventListener('input', updateDrawerCommissionPreview);
       el.addEventListener('keyup', updateDrawerCommissionPreview);
       el.addEventListener('change', updateDrawerCommissionPreview);
@@ -16963,8 +16961,8 @@ serve(async (req) => {
     if (document.getElementById('filter-rep-month')) document.getElementById('filter-rep-month').value = currentMonthStr;
     if (document.getElementById('filter-rep-start')) document.getElementById('filter-rep-start').value = `${currentMonthStr}-01`;
     if (document.getElementById('filter-rep-end')) document.getElementById('filter-rep-end').value = currentDateStr;
-    if (document.getElementById('vente-date')) document.getElementById('vente-date').value = currentDateStr;
-    if (document.getElementById('vente-mois-comm')) document.getElementById('vente-mois-comm').value = currentMonthStr;
+    document.getElementById('vente-date').value = currentDateStr;
+    document.getElementById('vente-mois-comm').value = currentMonthStr;
 
     function getCurrentWeekBounds(refDate = new Date()) {
       const d = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate());
