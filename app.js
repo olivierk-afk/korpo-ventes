@@ -649,6 +649,7 @@
       rebuildKpiStore();
       renderDailyRdvTrackerCard();
       renderKpiDashboard();
+      if (typeof renderOverviewDashboard === 'function') renderOverviewDashboard();
 
       await persistDailyRdvToCloud(todayStr, repName, payload);
       toast(`Rendez-vous du jour enregistrés (${safeBooke} bookés, ${safeRdv} réalisés) ✓`);
@@ -2681,7 +2682,7 @@
       if (menuNameEl) menuNameEl.textContent = profile.nom;
       if (menuEmailEl) menuEmailEl.textContent = profile.courriel;
       document.getElementById('header-avatar').textContent = profile.nom.slice(0, 2).toUpperCase();
-      document.getElementById('header-role-badge').textContent = profile.role === 'admin' ? 'Administrateur' : 'Représentant';
+      document.getElementById('header-role-badge').textContent = profile.role === 'admin' ? 'Administrateur' : 'Rep';
 
       const isAdminRole = profile.role === 'admin';
       ['btn-kpi-targets-toggle', 'btn-kpi-edit-toggle', 'btn-kpi-import-open', 'btn-kpi-export-csv', 'btn-kpi-rep-targets-inline', 'btn-kpi-client-targets-inline'].forEach(btnId => {
@@ -2706,6 +2707,7 @@
       renderMesVentes();
       renderClassement();
       renderKpiDashboard();
+      if (typeof renderOverviewDashboard === 'function') renderOverviewDashboard();
       showScreen('screen-app');
 
       const firstName = String(profile.nom || '').trim().split(/\s+/)[0] || profile.nom;
@@ -2763,31 +2765,41 @@
         { id: 'tab-admin-dashboard', icon: '📈', shortLabel: 'Direction', label: 'Tableau de bord', desc: 'Analytique, paie & courriels' },
         { id: 'tab-admin-finances', icon: '🏦', shortLabel: 'Finances', label: 'Finances Korpo', desc: 'Encaissements, dépenses & profit réel' },
         { id: 'tab-admin-entreprises', icon: '🏢', shortLabel: 'Partenaires', label: 'Entreprises partenaires', desc: 'Contrats, facturation & marges' },
-        { id: 'tab-admin-equipe', icon: '👥', shortLabel: 'Équipe', label: 'Représentants & Équipe', desc: 'Profils, objectifs & paie' }
+        { id: 'tab-admin-equipe', icon: '👥', shortLabel: 'Équipe', label: 'Reps & Équipe', desc: 'Profils, objectifs & paie' }
       ] : [];
 
-      // 1. Barre basse mobile ergonomique (4 boutons pour rep, 5 boutons avec tiroir Admin pour admin)
+      // 1. Barre basse mobile ergonomique (5 boutons max : Accueil, Ventes, Perf., Outils, Admin/Plus)
       const mobileGrid = document.getElementById('mobile-bottom-nav-grid');
       if (mobileGrid) {
-        mobileGrid.className = isAdmin
-          ? 'grid grid-cols-6 gap-1 max-w-lg mx-auto'
-          : 'grid grid-cols-5 gap-1 max-w-lg mx-auto';
+        mobileGrid.className = 'grid grid-cols-5 gap-1 max-w-lg mx-auto';
 
-        const primaryHtml = primaryItems.map(t => `
+        const mobilePrimary = [
+          { id: 'tab-overview', icon: '🏠', shortLabel: 'Accueil' },
+          { id: 'tab-mes-ventes', icon: '💵', shortLabel: 'Ventes' },
+          { id: 'tab-kpi', icon: '📊', shortLabel: 'Perf.' },
+          { id: 'tab-outils', icon: '🧰', shortLabel: 'Outils' }
+        ];
+
+        const primaryHtml = mobilePrimary.map(t => `
           <button type="button" data-tab="${t.id}" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="nav-btn relative flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-[11px] font-bold transition text-slate-300 hover:text-white active:scale-95">
             <span class="text-lg leading-none mb-0.5">${t.icon}</span>
             <span class="truncate max-w-full">${t.shortLabel}</span>
           </button>
         `).join('');
 
-        const adminTriggerHtml = isAdmin ? `
+        const lastBtnHtml = isAdmin ? `
           <button type="button" id="btn-mobile-admin-trigger" onclick="openMobileAdminDrawer()" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="relative flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-[11px] font-bold transition text-amber-300 hover:text-white active:scale-95">
             <span class="text-lg leading-none mb-0.5">🛡️</span>
             <span class="truncate max-w-full">Admin</span>
           </button>
-        ` : '';
+        ` : `
+          <button type="button" data-tab="tab-classement" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="nav-btn relative flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-[11px] font-bold transition text-slate-300 hover:text-white active:scale-95">
+            <span class="text-lg leading-none mb-0.5">🏆</span>
+            <span class="truncate max-w-full">Équipe</span>
+          </button>
+        `;
 
-        mobileGrid.innerHTML = primaryHtml + adminTriggerHtml;
+        mobileGrid.innerHTML = primaryHtml + lastBtnHtml;
       }
 
       // 2. Tiroir mobile Admin (grosses tuiles tactiles)
@@ -2819,9 +2831,10 @@
           </div>
         `;
         desktopNav.innerHTML =
+          renderGroup('Accueil', [{ id: 'tab-overview', icon: '🏠', shortLabel: 'Accueil', label: "Vue d'ensemble" }]) +
           renderGroup('Mon espace', primaryItems.slice(0, 2)) +
           renderGroup('Performance', primaryItems.slice(2, 4)) +
-          renderGroup('Terrain', primaryItems.slice(4, 5)) +
+          renderGroup('Terrain', [{ id: 'tab-outils', icon: '🧰', shortLabel: 'Outils', label: 'Outils' }, primaryItems[4]]) +
           (adminItems.length ? renderGroup('Administration', adminItems) : '');
       }
 
@@ -2834,7 +2847,7 @@
           switchTab(btn.dataset.tab);
         });
       });
-      switchTab('tab-mes-ventes');
+      switchTab('tab-overview');
       setTimeout(() => window.KorpoGuide?.maybeStart(), 900);
     }
 
@@ -2935,6 +2948,13 @@
           btn.classList.toggle('hover:bg-slate-800', !active);
         }
       });
+      const subV = document.getElementById('sub-btn-ventes');
+      const subC = document.getElementById('sub-btn-comm');
+      if (subV && subC) {
+        subV.classList.toggle('is-active', tabId === 'tab-mes-ventes');
+        subC.classList.toggle('is-active', tabId === 'tab-mes-commissions');
+      }
+      if (tabId === 'tab-overview') renderOverviewDashboard();
       if (targetSectionId === 'tab-mes-ventes') applyMobilePersonalSplitLayout();
       if (tabId === 'tab-kpi') renderKpiDashboard();
       if (tabId === 'tab-route') window.KorpoRoute?.render();
@@ -3779,7 +3799,7 @@
       const { error } = await sb.from('ventes').update({ statut_depot: 'depot_recu' }).eq('id', saleId);
       if (error) return toast(error.message, 'error');
       if (targetV && !isHitSale(targetV)) {
-        const repN = state.representants.find(r => String(r.id) === String(targetV.representant_id))?.nom || 'Représentant';
+        const repN = state.representants.find(r => String(r.id) === String(targetV.representant_id))?.nom || 'Rep';
         const entN = state.entreprises.find(e => String(e.id) === String(targetV.entreprise_id))?.nom || 'Korpo';
         const cliN = state.clients.find(c => String(c.id) === String(targetV.client_id))?.nom || '';
         triggerSaleCelebration(repN, cliN, entN, Number(targetV.valeur || 0), Number(targetV.commission_olivier || targetV.commission_rep || 0));
@@ -4441,12 +4461,12 @@
         const diffColor = diffVsPrev >= 0 ? 'text-emerald-300' : 'text-rose-300';
         cardsEl.innerHTML = `
           <div class="bg-white/10 rounded-xl p-3.5 border border-white/10 space-y-1">
-            <div class="text-[11px] text-indigo-200 font-semibold">1. Cadence actuelle</div>
+            <div class="text-[11px] text-indigo-200 font-semibold">Cadence</div>
             <div class="text-xl font-extrabold text-white tabular-nums">${fmtMoney0(dailyPace)} <span class="text-xs font-normal text-slate-300">/ jour</span></div>
             <div class="text-[11px] text-slate-300 tabular-nums">${fmtMoney0(totSigned)} sur ${elapsedBizDays}j ouvrable(s)</div>
           </div>
           <div class="bg-white/10 rounded-xl p-3.5 border border-white/10 space-y-1">
-            <div class="text-[11px] text-indigo-200 font-semibold">2. Cadence requise (Target)</div>
+            <div class="text-[11px] text-indigo-200 font-semibold">Requise</div>
             <div class="text-xl font-extrabold ${remainingToTarget === 0 ? 'text-emerald-400' : 'text-amber-300'} tabular-nums">
               ${remainingToTarget === 0 ? 'Objectif atteint !' : `${fmtMoney0(requiredPace)} / jour`}
             </div>
@@ -4462,7 +4482,7 @@
             </div>
           </div>
           <div class="bg-white/10 rounded-xl p-3.5 border border-white/10 space-y-1">
-            <div class="text-[11px] text-indigo-200 font-semibold">4. Bonus débloqués</div>
+            <div class="text-[11px] text-indigo-200 font-semibold">Bonus</div>
             <div class="text-xl font-extrabold text-emerald-400 tabular-nums">${unlockedCount} / ${activeForecastReps.filter(n => n !== 'Olivier').length} reps</div>
             <div class="text-[11px] text-slate-300">Bonus actif dès 100 % du target</div>
           </div>
@@ -5671,7 +5691,7 @@
       document.getElementById('kpi-summary-cards').innerHTML = `
         <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-2">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-500">1. Rendez-vous réalisés</span>
+            <span class="text-xs font-bold text-slate-500">RDV réalisés</span>
             <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-indigo-50 text-indigo-700">${showRate}% présence</span>
           </div>
           <div class="flex items-baseline gap-2">
@@ -5686,7 +5706,7 @@
 
         <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-2">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-500">${isEntFiltered ? `2. Contrats (${esc(entFilter)})` : '2. Contrats signés'}</span>
+            <span class="text-xs font-bold text-slate-500">${isEntFiltered ? `2. Contrats (${esc(entFilter)})` : 'Contrats'}</span>
             <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-sky-50 text-sky-700">${ots} OTS • ${suivi} Suivi</span>
           </div>
           <div class="flex items-baseline gap-2">
@@ -5703,7 +5723,7 @@
 
         <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-2">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-slate-500">${isEntFiltered ? `3. Part de volume (${esc(entFilter)})` : '3. Taux de closing'}</span>
+            <span class="text-xs font-bold text-slate-500">${isEntFiltered ? `3. Part de volume (${esc(entFilter)})` : 'Closing'}</span>
             ${isEntFiltered
               ? `<span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-indigo-50 text-indigo-700">${(mObj.team?.['VENTE $']?.cumul || 0) > 0 ? Math.round((ventesDol / mObj.team['VENTE $'].cumul) * 100) : 0}% du total</span>`
               : statusBadge(closeRate, targetClose, true)}
@@ -5733,7 +5753,7 @@
 
         <div class="bg-gradient-to-br from-slate-900 to-indigo-950 p-5 rounded-2xl text-white shadow-md space-y-2">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-indigo-200">${isEntFiltered ? `4. Volume ${esc(entFilter)}` : '4. Volume de ventes'}</span>
+            <span class="text-xs font-bold text-indigo-200">${isEntFiltered ? `4. Volume ${esc(entFilter)}` : 'Volume'}</span>
             <span class="px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-emerald-500/20 text-emerald-300">${objDol > 0 ? `${dolPct} %` : '—'}</span>
           </div>
           <div class="text-2xl sm:text-3xl font-extrabold text-emerald-400 tabular-nums">${fmtMoney0(ventesDol)}</div>
@@ -5829,12 +5849,12 @@
       document.getElementById('table-kpi-team-compare').innerHTML = `
         <thead>
           <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
-            <th class="py-3 px-5">🧑‍💼 Représentant</th>
-            <th class="py-3 px-4 text-center">📅 RDV Réa / Bookés</th>
-            <th class="py-3 px-4 text-center">✍️ Ventes fermées</th>
+            <th class="py-3 px-5">🧑‍💼 Rep</th>
+            <th class="py-3 px-4 text-center">📅 RDV</th>
+            <th class="py-3 px-4 text-center">✍️ Ventes</th>
             <th class="py-3 px-4 text-center">📈 % Close</th>
-            <th class="py-3 px-4 text-right">💵 Volume généré</th>
-            <th class="py-3 px-5">🎯 Progression objectif</th>
+            <th class="py-3 px-4 text-right">💵 Volume</th>
+            <th class="py-3 px-5">🎯 Objectif</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">${compareRows}</tbody>
@@ -6317,7 +6337,7 @@
                 <thead>
                   <tr class="bg-slate-50 border-b border-slate-200 text-[10px] font-bold uppercase text-slate-500">
                     <th class="py-2.5 px-4">Date</th>
-                    <th class="py-2.5 px-3">Représentant</th>
+                    <th class="py-2.5 px-3">Rep</th>
                     <th class="py-2.5 px-3">Client</th>
                     <th class="py-2.5 px-3">Type</th>
                     <th class="py-2.5 px-3">Dépôt</th>
@@ -7229,7 +7249,7 @@
         const autoId = `sale_${v.id}`;
         if (itemsMap.has(autoId)) return;
         const repObj = state.representants.find(r => String(r.id) === String(v.representant_id));
-        const repNom = repObj?.nom || v.rep_nom || 'Représentant';
+        const repNom = repObj?.nom || v.rep_nom || 'Rep';
         const entNom = state.entreprises.find(e => String(e.id) === String(v.entreprise_id))?.nom || v.entreprise_nom || 'Entreprise';
         const isOwnSale = String(v.representant_id) === String(currentProfile?.id);
         const rawCli = v.client_nom || state.clients.find(c => String(c.id) === String(v.client_id))?.nom || '';
@@ -8849,6 +8869,7 @@
       renderMesVentes();
       renderClassement();
       renderKpiDashboard();
+      if (typeof renderOverviewDashboard === 'function') renderOverviewDashboard();
       subscribeToTeamChatRealtime();
     }
 
@@ -9375,6 +9396,7 @@
       renderMesVentes();
       renderClassement();
       renderKpiDashboard();
+      if (typeof renderOverviewDashboard === 'function') renderOverviewDashboard();
       renderEquipeTargetsTable();
       toast(`Targets enregistrés pour ${repName} : ${fmtMoney0(newComm)} comm. / ${fmtMoney0(newSales)} ventes / +${formatBonusPctShort(newBonusDec)} bonus 🎯`);
     };
@@ -9398,6 +9420,7 @@
       renderMesVentes();
       renderClassement();
       renderKpiDashboard();
+      if (typeof renderOverviewDashboard === 'function') renderOverviewDashboard();
       renderEquipeTargetsTable();
       toast(`${count} représentant(s) mis à jour 🎯`);
     });
@@ -12069,7 +12092,7 @@
                 <tr class="bg-slate-50/90 border-b border-slate-200 text-[10px] font-bold uppercase text-slate-500">
                   <th class="py-2.5 px-3">Mois prévu</th>
                   <th class="py-2.5 px-3">Vendu le</th>
-                  <th class="py-2.5 px-3">Représentant</th>
+                  <th class="py-2.5 px-3">Rep</th>
                   <th class="py-2.5 px-3">Entreprise & Client</th>
                   <th class="py-2.5 px-3 text-right">Montant</th>
                   <th class="py-2.5 px-3 text-right text-amber-700">Comm. Rep</th>
@@ -12267,7 +12290,7 @@
     // =========================================================================
     // ENVOI AUTOMATIQUE DES RELEVÉS DE COMMISSIONS PAR COURRIEL
     // =========================================================================
-    const SUPABASE_EDGE_FUNCTION_CODE = ["// Supabase Edge Function : send-monthly-statements (Version compl\u00e8te)", "// D\u00e9clench\u00e9e automatiquement chaque fin de mois (pg_cron) ou depuis le portail Korpo", "import { serve } from \"https://deno.land/std@0.177.0/http/server.ts\";", "import { createClient } from \"https://esm.sh/@supabase/supabase-js@2.45.4\";", "", "const RESEND_API_KEY = Deno.env.get(\"RESEND_API_KEY\")!;", "const SUPABASE_URL = Deno.env.get(\"SUPABASE_URL\")!;", "const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get(\"SUPABASE_SERVICE_ROLE_KEY\")!;", "const FROM_EMAIL = Deno.env.get(\"KORPO_FROM_EMAIL\") || \"Korpo Solutions <commissions@korposolutions.com>\";", "", "const fmtMoney = (n: number) =>", "  new Intl.NumberFormat(\"fr-CA\", { style: \"currency\", currency: \"CAD\" }).format(Number(n || 0));", "", "const fmtMoney0 = (n: number) =>", "  new Intl.NumberFormat(\"fr-CA\", { style: \"currency\", currency: \"CAD\", maximumFractionDigits: 0 }).format(Number(n || 0));", "", "const fmtPct = (n: number) => `${(Number(n || 0) * 100).toFixed(2).replace(/\\.00$/, \"\")} %`;", "", "const escHtml = (s: any) =>", "  String(s ?? \"\").replace(/[&<>\"']/g, (c) => ({ \"&\": \"&amp;\", \"<\": \"&lt;\", \">\": \"&gt;\", '\"': \"&quot;\", \"'\": \"&#39;\" }[c] || c));", "", "serve(async (req) => {", "  if (req.method === \"OPTIONS\") {", "    return new Response(\"ok\", { headers: { \"Access-Control-Allow-Origin\": \"*\", \"Access-Control-Allow-Headers\": \"authorization, x-client-info, apikey, content-type\" } });", "  }", "", "  try {", "    const body = await req.json().catch(() => ({}));", "    const now = new Date();", "    const defaultYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, \"0\")}`;", "    const targetYm = body.month || defaultYm;", "    const confirmedOnly = Boolean(body.confirmedOnly);", "    const customStatements = Array.isArray(body.statements) ? body.statements : null;", "", "    let statementsToSend = customStatements;", "", "    // Si appel\u00e9 par le d\u00e9clencheur automatique (cron), lire directement toutes les donn\u00e9es dans Supabase", "    if (!statementsToSend) {", "      const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);", "      const [{ data: reps }, { data: ventes }, { data: entreprises }, { data: clients }, { data: kpiRows }] = await Promise.all([", "        sb.from(\"representants\").select(\"*\"),", "        sb.from(\"ventes\").select(\"*\").eq(\"mois_commission\", targetYm),", "        sb.from(\"entreprises\").select(\"id,nom\"),", "        sb.from(\"clients\").select(\"id,nom\"),", "        sb.from(\"kpi_hebdo\").select(\"*\").in(\"semaine_index\", [-1, -7]),", "      ]);", "", "      const entMap = new Map((entreprises || []).map((e: any) => [String(e.id), e.nom]));", "      const cliMap = new Map((clients || []).map((c: any) => [String(c.id), c.nom]));", "", "      statementsToSend = (reps || []).map((rep: any) => {", "        const isAdmin = rep.role === \"admin\";", "        const repSales = (ventes || []).filter((v: any) => {", "          if (!isAdmin && String(v.representant_id) !== String(rep.id)) return false;", "          if (confirmedOnly && v.statut_depot !== \"depot_recu\") return false;", "          return true;", "        });", "", "        const totalVentes = repSales.reduce((s: number, v: any) => s + Number(v.valeur || 0), 0);", "        const confirmedSales = repSales.filter((v: any) => v.statut_depot === \"depot_recu\");", "        const totalVentesConfirme = confirmedSales.reduce((s: number, v: any) => s + Number(v.valeur || 0), 0);", "", "        const totalComm = repSales.reduce((s: number, v: any) => s + Number(isAdmin ? v.commission_olivier : v.commission_rep), 0);", "        const totalCommConfirme = confirmedSales.reduce((s: number, v: any) => s + Number(isAdmin ? v.commission_olivier : v.commission_rep), 0);", "        const totalPaye = repSales.filter((v: any) => v.statut_paiement === \"paye\").reduce((s: number, v: any) => s + Number(isAdmin ? v.commission_olivier : v.commission_rep), 0);", "", "        // R\u00e9cup\u00e9rer l'objectif mensuel du repr\u00e9sentant", "        const tRow = (kpiRows || []).find((r: any) => Number(r.semaine_index) === -1 && r.representant_nom === rep.nom && r.mois_commission === targetYm)", "          || (kpiRows || []).find((r: any) => Number(r.semaine_index) === -1 && r.representant_nom === rep.nom && r.mois_commission === \"ALL\");", "        const salesTarget = tRow && Number(tRow.booke) > 0 ? Number(tRow.booke) : 150000;", "        const targetPct = salesTarget > 0 ? Math.round((totalVentes / salesTarget) * 100) : 0;", "", "        const dossiers = repSales.map((v: any) => {", "          const rawNote = String(v.note || \"\");", "          const typeKpi = rawNote.toUpperCase().includes(\"[SUIVI]\") ? \"SUIVI\" : \"OTS\";", "          const cleanNote = rawNote.replace(/^\\[(OTS|SUIVI)\\]\\s*/i, \"\").trim();", "          return {", "            date: v.date_vente,", "            entreprise: entMap.get(String(v.entreprise_id)) || \"\u2014\",", "            client: cliMap.get(String(v.client_id)) || \"\u2014\",", "            typeKpi,", "            valeur: Number(v.valeur || 0),", "            taux: Number(isAdmin ? v.taux_olivier_applique : v.taux_rep_applique),", "            commission: Number(isAdmin ? v.commission_olivier : v.commission_rep),", "            depot: v.statut_depot === \"depot_recu\" ? \"Confirm\u00e9\" : \"\u00c0 confirmer\",", "            paiement: v.statut_paiement === \"paye\" ? \"Pay\u00e9\" : \"\u00c0 payer\",", "            note: cleanNote,", "          };", "        });", "", "        // R\u00e9partition par entreprise partenaire", "        const byEntMap = new Map<string, { entreprise: string; count: number; ventes: number; comm: number }>();", "        for (const d of dossiers) {", "          const cur = byEntMap.get(d.entreprise) || { entreprise: d.entreprise, count: 0, ventes: 0, comm: 0 };", "          cur.count += 1;", "          cur.ventes += d.valeur;", "          cur.comm += d.commission;", "          byEntMap.set(d.entreprise, cur);", "        }", "", "        return {", "          nom: rep.nom,", "          courriel: rep.courriel,", "          mois: targetYm,", "          confirmedOnly,", "          nbDossiers: dossiers.length,", "          nbConfirmes: confirmedSales.length,", "          nbOts: dossiers.filter((d: any) => d.typeKpi === \"OTS\").length,", "          nbSuivi: dossiers.filter((d: any) => d.typeKpi === \"SUIVI\").length,", "          totalVentes,", "          totalVentesConfirme,", "          totalComm,", "          totalCommConfirme,", "          totalPaye,", "          soldeAVerser: Math.max(0, totalComm - totalPaye),", "          soldeConfirmeAVerser: Math.max(0, totalCommConfirme - totalPaye),", "          salesTarget,", "          targetPct,", "          parEntreprise: Array.from(byEntMap.values()).sort((a, b) => b.ventes - a.ventes),", "          dossiers,", "        };", "      }).filter((st: any) => st.courriel && st.dossiers.length > 0);", "    }", "", "    const csvEsc = (v: any) => {", "      let s = String(v ?? \"\");", "      if (/^[=+\\-@\\t\\r]/.test(s)) s = \"'\" + s;", "      return /[\",;\\n\\r]/.test(s) ? `\"${s.replace(/\"/g, '\"\"')}\"` : s;", "    };", "    const toBase64Utf8 = (str: string) => {", "      const bytes = new TextEncoder().encode(\"\\uFEFF\" + str);", "      let bin = \"\";", "      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);", "      return btoa(bin);", "    };", "", "    let sentCount = 0;", "    for (const st of statementsToSend || []) {", "      if (!st.courriel) continue;", "", "      const dossiers = Array.isArray(st.dossiers) ? st.dossiers : [];", "      const slugNom = String(st.nom || \"rep\").toLowerCase().normalize(\"NFD\").replace(/[\\u0300-\\u036f]/g, \"\").replace(/[^a-z0-9]+/g, \"-\");", "      const invDate = new Date().toISOString().slice(0, 10);", "      const edgeSeqObj: Record<string, number> = { MaClim: 107, MonSpray: 113, Toitex: 115, ...(body.companySeqMap || {}) };", "      const edgeCompMap = new Map<string, string>();", "      const fmtCompPrefix = (c: string) => { const s = String(c || \"Korpo\").replace(/[^A-Za-z0-9]/g, \"\") || \"Korpo\"; return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); };", "      const waveCsv = st.waveCsvContent || [", "        \"Customer Name,Invoice Number,Invoice Date,Due Date,Item Name,Description,Quantity,Unit Price,Memo\",", "        ...[...dossiers].sort((a: any, b: any) => String(a.entreprise || \"\").localeCompare(String(b.entreprise || \"\"), \"fr\") || String(a.date || \"\").localeCompare(String(b.date || \"\"))).map((d: any) => {", "          const customerCompany = d.entreprise || \"Korpo Solutions\";", "          if (!edgeCompMap.has(customerCompany)) { const nxt = Number(edgeSeqObj[customerCompany] ?? 100) + 1; edgeSeqObj[customerCompany] = nxt; edgeCompMap.set(customerCompany, `${fmtCompPrefix(customerCompany)}${nxt}`); }", "          const invNum = edgeCompMap.get(customerCompany)!;", "          const desc = `${d.client}${d.note ? \" (\" + d.note + \")\" : \"\"}`.replace(/[\\t\\r\\n]+/g, \" \");", "          return [csvEsc(customerCompany), csvEsc(invNum), csvEsc(invDate), csvEsc(invDate), csvEsc(\"Commission sur vente\"), csvEsc(desc), \"1\", Number(d.commission || 0).toFixed(2), csvEsc(`Facture mois de ${st.mois || targetYm}`)].join(\",\");", "        })", "      ].join(\"\\n\");", "      const waveFilename = st.waveCsvFilename || `facture-wave-${slugNom}-${st.mois || targetYm}.csv`;", "      const attachments = dossiers.length > 0 ? [{ filename: waveFilename, content: toBase64Utf8(waveCsv) }] : [];", "      const parEnt = Array.isArray(st.parEntreprise) ? st.parEntreprise : [];", "      const nbDossiers = st.nbDossiers ?? dossiers.length;", "      const nbConfirmes = st.nbConfirmes ?? dossiers.filter((d: any) => String(d.depot).toLowerCase().includes(\"confirm\") || String(d.depot).toLowerCase().includes(\"re\u00e7u\")).length;", "      const nbOts = st.nbOts ?? dossiers.filter((d: any) => d.typeKpi === \"OTS\").length;", "      const nbSuivi = st.nbSuivi ?? dossiers.filter((d: any) => d.typeKpi === \"SUIVI\").length;", "      const totVentesConf = st.totalVentesConfirme ?? st.totalVentes;", "      const totCommConf = st.totalCommConfirme ?? st.totalComm;", "      const soldeConf = st.soldeConfirmeAVerser ?? st.soldeAVerser;", "      const salesTarget = Number(st.salesTarget || 0);", "      const targetPct = Number(st.targetPct || 0);", "      const resteTarget = Math.max(0, salesTarget - Number(st.totalVentes || 0));", "", "      const entRowsHtml = parEnt.map((e: any) => `", "        <tr>", "          <td style=\"padding:8px 10px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#0f172a;\">${escHtml(e.entreprise)}</td>", "          <td style=\"padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:center;color:#475569;\">${e.count}</td>", "          <td style=\"padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:600;\">${fmtMoney(e.ventes)}</td>", "          <td style=\"padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:700;color:#059669;\">${fmtMoney(e.comm)}</td>", "        </tr>", "      `).join(\"\");", "", "      const rowsHtml = dossiers.map((d: any) => {", "        const isDepotOk = String(d.depot).toLowerCase().includes(\"confirm\") || String(d.depot).toLowerCase().includes(\"re\u00e7u\");", "        const isPaye = String(d.paiement).toLowerCase() === \"pay\u00e9\";", "        const depotBadge = isDepotOk", "          ? `<span style=\"display:inline-block;padding:2px 8px;border-radius:999px;background:#ecfdf5;color:#065f46;font-size:11px;font-weight:700;\">\u2713 Confirm\u00e9</span>`", "          : `<span style=\"display:inline-block;padding:2px 8px;border-radius:999px;background:#fffbeb;color:#92400e;font-size:11px;font-weight:700;\">\u23f3 \u00c0 confirmer</span>`;", "        const payeBadge = isPaye", "          ? `<span style=\"display:inline-block;padding:2px 8px;border-radius:999px;background:#eef2ff;color:#3730a3;font-size:11px;font-weight:700;\">Pay\u00e9</span>`", "          : `<span style=\"display:inline-block;padding:2px 8px;border-radius:999px;background:#f1f5f9;color:#475569;font-size:11px;font-weight:600;\">\u00c0 payer</span>`;", "        const typeTag = d.typeKpi", "          ? `<span style=\"display:inline-block;padding:1px 6px;border-radius:4px;background:${d.typeKpi === \"SUIVI\" ? \"#f3e8ff\" : \"#e0f2fe\"};color:${d.typeKpi === \"SUIVI\" ? \"#6b21a8\" : \"#0369a1\"};font-size:10px;font-weight:700;margin-left:4px;\">${escHtml(d.typeKpi)}</span>`", "          : \"\";", "        const noteLine = d.note ? `<div style=\"font-size:11px;color:#64748b;margin-top:2px;\">Note : ${escHtml(d.note)}</div>` : \"\";", "        const tauxCol = d.taux ? fmtPct(d.taux) : \"\u2014\";", "", "        return `", "          <tr>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;white-space:nowrap;color:#334155;\">${escHtml(d.date)}</td>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#0f172a;\">${escHtml(d.entreprise)}${typeTag}</td>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;color:#0f172a;\"><strong>${escHtml(d.client)}</strong>${noteLine}</td>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:right;white-space:nowrap;\">${fmtMoney(d.valeur)}</td>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:right;white-space:nowrap;color:#64748b;\">${tauxCol}</td>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:right;white-space:nowrap;font-weight:800;color:#059669;\">${fmtMoney(d.commission)}</td>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:center;white-space:nowrap;\">${depotBadge}</td>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:center;white-space:nowrap;\">${payeBadge}</td>", "          </tr>", "        `;", "      }).join(\"\");", "", "      const targetSectionHtml = salesTarget > 0 ? `", "        <div style=\"margin:18px 0;padding:14px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;\">", "          <table style=\"width:100%;border-collapse:collapse;\">", "            <tr>", "              <td style=\"font-size:12px;font-weight:700;color:#1e293b;\">\ud83c\udfaf Progression objectif mensuel (${fmtMoney0(st.totalVentes)} / ${fmtMoney0(salesTarget)})</td>", "              <td style=\"text-align:right;font-size:13px;font-weight:800;color:${targetPct >= 100 ? \"#059669\" : \"#4f46e5\"};\">${targetPct} %</td>", "            </tr>", "          </table>", "          <div style=\"margin-top:8px;width:100%;height:10px;background:#e2e8f0;border-radius:999px;overflow:hidden;\">", "            <div style=\"height:10px;width:${Math.min(100, targetPct)}%;background:${targetPct >= 100 ? \"#10b981\" : \"#4f46e5\"};border-radius:999px;\"></div>", "          </div>", "          <div style=\"margin-top:6px;font-size:11px;color:#475569;\">", "            ${targetPct >= 100", "              ? `\ud83d\udd25 Objectif mensuel d\u00e9pass\u00e9 de + ${fmtMoney(Number(st.totalVentes || 0) - salesTarget)} !`", "              : `\u00c9cart restant avant l'objectif : ${fmtMoney(resteTarget)}`}", "          </div>", "        </div>", "      ` : \"\";", "", "      const htmlEmail = `", "        <div style=\"font-family:'Segoe UI',Arial,sans-serif;max-width:760px;margin:0 auto;color:#0f172a;background:#ffffff;\">", "          <div style=\"background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 100%);color:#fff;padding:24px 28px;border-radius:14px 14px 0 0;\">", "            <div style=\"font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:#a5b4fc;font-weight:700;\">Korpo Solutions \u2014 Portail Ventes & Commissions</div>", "            <h2 style=\"margin:6px 0 0;font-size:21px;font-weight:800;\">Relev\u00e9 mensuel d\u00e9taill\u00e9 \u2014 ${escHtml(st.mois)}</h2>", "            <p style=\"margin:6px 0 0;font-size:13px;color:#cbd5e1;\">Bonjour <strong>${escHtml(st.nom)}</strong>, voici le bilan complet de vos ventes, d\u00e9p\u00f4ts et commissions pour la p\u00e9riode.</p>", "          </div>", "", "          <div style=\"padding:24px 28px;border:1px solid #e2e8f0;border-top:none;border-radius:0 0 14px 14px;\">", "            <!-- 4 CARTES R\u00c9CAPITULATIVES -->", "            <table style=\"width:100%;border-collapse:separate;border-spacing:8px;margin:0 -8px 14px;\">", "              <tr>", "                <td style=\"width:25%;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;vertical-align:top;\">", "                  <div style=\"font-size:11px;color:#64748b;font-weight:600;\">Volume vendu</div>", "                  <div style=\"font-size:16px;font-weight:800;color:#0f172a;margin-top:4px;\">${fmtMoney(st.totalVentes)}</div>", "                  <div style=\"font-size:11px;color:#059669;margin-top:4px;\">Confirm\u00e9 : ${fmtMoney(totVentesConf)}</div>", "                </td>", "                <td style=\"width:25%;padding:12px 14px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;vertical-align:top;\">", "                  <div style=\"font-size:11px;color:#065f46;font-weight:600;\">Total commissions</div>", "                  <div style=\"font-size:16px;font-weight:800;color:#059669;margin-top:4px;\">${fmtMoney(st.totalComm)}</div>", "                  <div style=\"font-size:11px;color:#065f46;margin-top:4px;\">Confirm\u00e9 : ${fmtMoney(totCommConf)}</div>", "                </td>", "                <td style=\"width:25%;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;vertical-align:top;\">", "                  <div style=\"font-size:11px;color:#64748b;font-weight:600;\">D\u00e9j\u00e0 vers\u00e9</div>", "                  <div style=\"font-size:16px;font-weight:800;color:#334155;margin-top:4px;\">${fmtMoney(st.totalPaye)}</div>", "                  <div style=\"font-size:11px;color:#64748b;margin-top:4px;\">${nbConfirmes}/${nbDossiers} d\u00e9p\u00f4ts re\u00e7us</div>", "                </td>", "                <td style=\"width:25%;padding:12px 14px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:10px;vertical-align:top;\">", "                  <div style=\"font-size:11px;color:#3730a3;font-weight:600;\">Solde \u00e0 verser</div>", "                  <div style=\"font-size:16px;font-weight:800;color:#4338ca;margin-top:4px;\">${fmtMoney(st.soldeAVerser)}</div>", "                  <div style=\"font-size:11px;color:#4338ca;margin-top:4px;\">Dont confirm\u00e9 : ${fmtMoney(soldeConf)}</div>", "                </td>", "              </tr>", "            </table>", "", "            <!-- INDICATEURS ACTIVIT\u00c9 -->", "            <div style=\"padding:10px 14px;background:#f1f5f9;border-radius:8px;font-size:12px;color:#334155;margin-bottom:16px;\">", "              <strong>Activit\u00e9 du mois :</strong> ${nbDossiers} dossier(s) sign\u00e9(s) \u2022 <strong>${nbOts} OTS</strong> / <strong>${nbSuivi} Suivi</strong> \u2022 <strong>${nbConfirmes} d\u00e9p\u00f4t(s) confirm\u00e9(s)</strong>", "            </div>", "", "            ${targetSectionHtml}", "", "            ${parEnt.length > 0 ? `", "              <h3 style=\"margin:20px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:0.6px;color:#334155;\">R\u00e9partition par entreprise partenaire</h3>", "              <table style=\"width:100%;border-collapse:collapse;font-size:12px;margin-bottom:20px;border:1px solid #e2e8f0;\">", "                <thead>", "                  <tr style=\"background:#f8fafc;color:#475569;text-align:left;border-bottom:1px solid #e2e8f0;\">", "                    <th style=\"padding:8px 10px;\">Entreprise</th>", "                    <th style=\"padding:8px 10px;text-align:center;\">Dossiers</th>", "                    <th style=\"padding:8px 10px;text-align:right;\">Volume ventes</th>", "                    <th style=\"padding:8px 10px;text-align:right;\">Commissions</th>", "                  </tr>", "                </thead>", "                <tbody>${entRowsHtml}</tbody>", "              </table>", "            ` : \"\"}", "", "            <h3 style=\"margin:20px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:0.6px;color:#334155;\">D\u00e9tail ligne par ligne de vos dossiers</h3>", "            <table style=\"width:100%;border-collapse:collapse;font-size:12px;border:1px solid #e2e8f0;\">", "              <thead>", "                <tr style=\"background:#0f172a;color:#f8fafc;text-align:left;\">", "                  <th style=\"padding:9px 8px;\">Date</th>", "                  <th style=\"padding:9px 8px;\">Entreprise</th>", "                  <th style=\"padding:9px 8px;\">Client</th>", "                  <th style=\"padding:9px 8px;text-align:right;\">Vente</th>", "                  <th style=\"padding:9px 8px;text-align:right;\">Taux</th>", "                  <th style=\"padding:9px 8px;text-align:right;\">Commission</th>", "                  <th style=\"padding:9px 8px;text-align:center;\">D\u00e9p\u00f4t</th>", "                  <th style=\"padding:9px 8px;text-align:center;\">Paiement</th>", "                </tr>", "              </thead>", "              <tbody>${rowsHtml}</tbody>", "              <tfoot>", "                <tr style=\"background:#f8fafc;font-weight:800;border-top:2px solid #cbd5e1;\">", "                  <td colspan=\"3\" style=\"padding:10px 8px;color:#0f172a;\">TOTAL (${nbDossiers} dossier(s))</td>", "                  <td style=\"padding:10px 8px;text-align:right;color:#0f172a;\">${fmtMoney(st.totalVentes)}</td>", "                  <td style=\"padding:10px 8px;\"></td>", "                  <td style=\"padding:10px 8px;text-align:right;color:#059669;\">${fmtMoney(st.totalComm)}</td>", "                  <td colspan=\"2\" style=\"padding:10px 8px;text-align:right;color:#4338ca;\">Solde : ${fmtMoney(st.soldeAVerser)}</td>", "                </tr>", "              </tfoot>", "            </table>", "", "            ${Array.isArray(st.trajets) && st.trajets.length > 0 ? `", "              <h3 style=\"margin:22px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:0.6px;color:#334155;\">\ud83e\udded Registre kilom\u00e9trage & adresses visit\u00e9es (${Number(st.totalKm || 0).toLocaleString(\"fr-CA\", { maximumFractionDigits: 1 })} km)</h3>", "              <table style=\"width:100%;border-collapse:collapse;font-size:12px;margin-bottom:18px;border:1px solid #e2e8f0;\">", "                <thead>", "                  <tr style=\"background:#f0f9ff;color:#0369a1;text-align:left;border-bottom:1px solid #bae6fd;\">", "                    <th style=\"padding:8px 10px;\">Date</th>", "                    <th style=\"padding:8px 10px;\">Itin\u00e9raire complet (D\u00e9part \u2192 Arr\u00eats)</th>", "                    <th style=\"padding:8px 10px;text-align:right;\">Distance</th>", "                  </tr>", "                </thead>", "                <tbody>", "                  ${st.trajets.map((tr: any) => `", "                    <tr>", "                      <td style=\"padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;vertical-align:top;\">${escHtml(tr.date)}</td>", "                      <td style=\"padding:8px 10px;border-bottom:1px solid #e2e8f0;color:#334155;\"><strong>D\u00e9part :</strong> ${escHtml(tr.depart)} \u2192 ${(tr.arrets || []).map((a: any) => escHtml(a)).join(\" \u2192 \")}${tr.retour ? ` \u2192 <em>Retour (${escHtml(tr.depart)})</em>` : \"\"}</td>", "                      <td style=\"padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:700;color:#0369a1;white-space:nowrap;vertical-align:top;\">${Number(tr.totalKm || 0).toLocaleString(\"fr-CA\", { maximumFractionDigits: 1 })} km</td>", "                    </tr>", "                  `).join(\"\")}", "                </tbody>", "              </table>", "            ` : \"\"}", "", "            ${dossiers.length > 0 ? `<div style=\"margin:18px 0 0;padding:12px 14px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;font-size:12px;color:#065f46;\"><strong>\ud83d\udcce Pi\u00e8ce jointe Wave Accounting :</strong> Le fichier <code>${escHtml(waveFilename)}</code> est joint \u00e0 ce courriel. Importez-le directement dans <strong>Wave &gt; Ventes &gt; Factures &gt; Importer</strong> pour cr\u00e9er automatiquement votre facture avec une ligne par vente.</div>` : \"\"}", "            <p style=\"margin:16px 0 0;font-size:11px;color:#64748b;text-align:center;\">", "              Relev\u00e9 g\u00e9n\u00e9r\u00e9 automatiquement par le portail <strong>Korpo Solutions</strong> \u2022 <a href=\"https://ventes.korposolutions.com\" style=\"color:#4f46e5;text-decoration:none;\">ventes.korposolutions.com</a>", "            </p>", "          </div>", "        </div>", "      `;", "", "      const res = await fetch(\"https://api.resend.com/emails\", {", "        method: \"POST\",", "        headers: {", "          \"Authorization\": `Bearer ${RESEND_API_KEY}`,", "          \"Content-Type\": \"application/json\",", "        },", "        body: JSON.stringify({", "          from: FROM_EMAIL,", "          to: [st.courriel],", "          subject: `Relev\u00e9 complet ventes & commissions \u2014 ${st.mois} | Korpo Solutions`,", "          html: htmlEmail,", "          attachments,", "        }),", "      });", "      if (res.ok) sentCount++;", "    }", "", "    return new Response(JSON.stringify({ ok: true, sentCount }), {", "      headers: { \"Content-Type\": \"application/json\", \"Access-Control-Allow-Origin\": \"*\" },", "    });", "  } catch (err: any) {", "    return new Response(JSON.stringify({ ok: false, error: err.message }), {", "      status: 500,", "      headers: { \"Content-Type\": \"application/json\", \"Access-Control-Allow-Origin\": \"*\" },", "    });", "  }", "});"].join('\n');
+    const SUPABASE_EDGE_FUNCTION_CODE = ["// Supabase Edge Function : send-monthly-statements (Version compl\u00e8te)", "// D\u00e9clench\u00e9e automatiquement chaque fin de mois (pg_cron) ou depuis le portail Korpo", "import { serve } from \"https://deno.land/std@0.177.0/http/server.ts\";", "import { createClient } from \"https://esm.sh/@supabase/supabase-js@2.45.4\";", "", "const RESEND_API_KEY = Deno.env.get(\"RESEND_API_KEY\")!;", "const SUPABASE_URL = Deno.env.get(\"SUPABASE_URL\")!;", "const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get(\"SUPABASE_SERVICE_ROLE_KEY\")!;", "const FROM_EMAIL = Deno.env.get(\"KORPO_FROM_EMAIL\") || \"Korpo Solutions <commissions@korposolutions.com>\";", "", "const fmtMoney = (n: number) =>", "  new Intl.NumberFormat(\"fr-CA\", { style: \"currency\", currency: \"CAD\" }).format(Number(n || 0));", "", "const fmtMoney0 = (n: number) =>", "  new Intl.NumberFormat(\"fr-CA\", { style: \"currency\", currency: \"CAD\", maximumFractionDigits: 0 }).format(Number(n || 0));", "", "const fmtPct = (n: number) => `${(Number(n || 0) * 100).toFixed(2).replace(/\\.00$/, \"\")} %`;", "", "const escHtml = (s: any) =>", "  String(s ?? \"\").replace(/[&<>\"']/g, (c) => ({ \"&\": \"&amp;\", \"<\": \"&lt;\", \">\": \"&gt;\", '\"': \"&quot;\", \"'\": \"&#39;\" }[c] || c));", "", "serve(async (req) => {", "  if (req.method === \"OPTIONS\") {", "    return new Response(\"ok\", { headers: { \"Access-Control-Allow-Origin\": \"*\", \"Access-Control-Allow-Headers\": \"authorization, x-client-info, apikey, content-type\" } });", "  }", "", "  try {", "    const body = await req.json().catch(() => ({}));", "    const now = new Date();", "    const defaultYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, \"0\")}`;", "    const targetYm = body.month || defaultYm;", "    const confirmedOnly = Boolean(body.confirmedOnly);", "    const customStatements = Array.isArray(body.statements) ? body.statements : null;", "", "    let statementsToSend = customStatements;", "", "    // Si appel\u00e9 par le d\u00e9clencheur automatique (cron), lire directement toutes les donn\u00e9es dans Supabase", "    if (!statementsToSend) {", "      const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);", "      const [{ data: reps }, { data: ventes }, { data: entreprises }, { data: clients }, { data: kpiRows }] = await Promise.all([", "        sb.from(\"representants\").select(\"*\"),", "        sb.from(\"ventes\").select(\"*\").eq(\"mois_commission\", targetYm),", "        sb.from(\"entreprises\").select(\"id,nom\"),", "        sb.from(\"clients\").select(\"id,nom\"),", "        sb.from(\"kpi_hebdo\").select(\"*\").in(\"semaine_index\", [-1, -7]),", "      ]);", "", "      const entMap = new Map((entreprises || []).map((e: any) => [String(e.id), e.nom]));", "      const cliMap = new Map((clients || []).map((c: any) => [String(c.id), c.nom]));", "", "      statementsToSend = (reps || []).map((rep: any) => {", "        const isAdmin = rep.role === \"admin\";", "        const repSales = (ventes || []).filter((v: any) => {", "          if (!isAdmin && String(v.representant_id) !== String(rep.id)) return false;", "          if (confirmedOnly && v.statut_depot !== \"depot_recu\") return false;", "          return true;", "        });", "", "        const totalVentes = repSales.reduce((s: number, v: any) => s + Number(v.valeur || 0), 0);", "        const confirmedSales = repSales.filter((v: any) => v.statut_depot === \"depot_recu\");", "        const totalVentesConfirme = confirmedSales.reduce((s: number, v: any) => s + Number(v.valeur || 0), 0);", "", "        const totalComm = repSales.reduce((s: number, v: any) => s + Number(isAdmin ? v.commission_olivier : v.commission_rep), 0);", "        const totalCommConfirme = confirmedSales.reduce((s: number, v: any) => s + Number(isAdmin ? v.commission_olivier : v.commission_rep), 0);", "        const totalPaye = repSales.filter((v: any) => v.statut_paiement === \"paye\").reduce((s: number, v: any) => s + Number(isAdmin ? v.commission_olivier : v.commission_rep), 0);", "", "        // R\u00e9cup\u00e9rer l'objectif mensuel du repr\u00e9sentant", "        const tRow = (kpiRows || []).find((r: any) => Number(r.semaine_index) === -1 && r.representant_nom === rep.nom && r.mois_commission === targetYm)", "          || (kpiRows || []).find((r: any) => Number(r.semaine_index) === -1 && r.representant_nom === rep.nom && r.mois_commission === \"ALL\");", "        const salesTarget = tRow && Number(tRow.booke) > 0 ? Number(tRow.booke) : 150000;", "        const targetPct = salesTarget > 0 ? Math.round((totalVentes / salesTarget) * 100) : 0;", "", "        const dossiers = repSales.map((v: any) => {", "          const rawNote = String(v.note || \"\");", "          const typeKpi = rawNote.toUpperCase().includes(\"[SUIVI]\") ? \"SUIVI\" : \"OTS\";", "          const cleanNote = rawNote.replace(/^\\[(OTS|SUIVI)\\]\\s*/i, \"\").trim();", "          return {", "            date: v.date_vente,", "            entreprise: entMap.get(String(v.entreprise_id)) || \"\u2014\",", "            client: cliMap.get(String(v.client_id)) || \"\u2014\",", "            typeKpi,", "            valeur: Number(v.valeur || 0),", "            taux: Number(isAdmin ? v.taux_olivier_applique : v.taux_rep_applique),", "            commission: Number(isAdmin ? v.commission_olivier : v.commission_rep),", "            depot: v.statut_depot === \"depot_recu\" ? \"Confirm\u00e9\" : \"\u00c0 confirmer\",", "            paiement: v.statut_paiement === \"paye\" ? \"Pay\u00e9\" : \"\u00c0 payer\",", "            note: cleanNote,", "          };", "        });", "", "        // R\u00e9partition par entreprise partenaire", "        const byEntMap = new Map<string, { entreprise: string; count: number; ventes: number; comm: number }>();", "        for (const d of dossiers) {", "          const cur = byEntMap.get(d.entreprise) || { entreprise: d.entreprise, count: 0, ventes: 0, comm: 0 };", "          cur.count += 1;", "          cur.ventes += d.valeur;", "          cur.comm += d.commission;", "          byEntMap.set(d.entreprise, cur);", "        }", "", "        return {", "          nom: rep.nom,", "          courriel: rep.courriel,", "          mois: targetYm,", "          confirmedOnly,", "          nbDossiers: dossiers.length,", "          nbConfirmes: confirmedSales.length,", "          nbOts: dossiers.filter((d: any) => d.typeKpi === \"OTS\").length,", "          nbSuivi: dossiers.filter((d: any) => d.typeKpi === \"SUIVI\").length,", "          totalVentes,", "          totalVentesConfirme,", "          totalComm,", "          totalCommConfirme,", "          totalPaye,", "          soldeAVerser: Math.max(0, totalComm - totalPaye),", "          soldeConfirmeAVerser: Math.max(0, totalCommConfirme - totalPaye),", "          salesTarget,", "          targetPct,", "          parEntreprise: Array.from(byEntMap.values()).sort((a, b) => b.ventes - a.ventes),", "          dossiers,", "        };", "      }).filter((st: any) => st.courriel && st.dossiers.length > 0);", "    }", "", "    const csvEsc = (v: any) => {", "      let s = String(v ?? \"\");", "      if (/^[=+\\-@\\t\\r]/.test(s)) s = \"'\" + s;", "      return /[\",;\\n\\r]/.test(s) ? `\"${s.replace(/\"/g, '\"\"')}\"` : s;", "    };", "    const toBase64Utf8 = (str: string) => {", "      const bytes = new TextEncoder().encode(\"\\uFEFF\" + str);", "      let bin = \"\";", "      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);", "      return btoa(bin);", "    };", "", "    let sentCount = 0;", "    for (const st of statementsToSend || []) {", "      if (!st.courriel) continue;", "", "      const dossiers = Array.isArray(st.dossiers) ? st.dossiers : [];", "      const slugNom = String(st.nom || \"rep\").toLowerCase().normalize(\"NFD\").replace(/[\\u0300-\\u036f]/g, \"\").replace(/[^a-z0-9]+/g, \"-\");", "      const invDate = new Date().toISOString().slice(0, 10);", "      const edgeSeqObj: Record<string, number> = { MaClim: 107, MonSpray: 113, Toitex: 115, ...(body.companySeqMap || {}) };", "      const edgeCompMap = new Map<string, string>();", "      const fmtCompPrefix = (c: string) => { const s = String(c || \"Korpo\").replace(/[^A-Za-z0-9]/g, \"\") || \"Korpo\"; return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); };", "      const waveCsv = st.waveCsvContent || [", "        \"Customer Name,Invoice Number,Invoice Date,Due Date,Item Name,Description,Quantity,Unit Price,Memo\",", "        ...[...dossiers].sort((a: any, b: any) => String(a.entreprise || \"\").localeCompare(String(b.entreprise || \"\"), \"fr\") || String(a.date || \"\").localeCompare(String(b.date || \"\"))).map((d: any) => {", "          const customerCompany = d.entreprise || \"Korpo Solutions\";", "          if (!edgeCompMap.has(customerCompany)) { const nxt = Number(edgeSeqObj[customerCompany] ?? 100) + 1; edgeSeqObj[customerCompany] = nxt; edgeCompMap.set(customerCompany, `${fmtCompPrefix(customerCompany)}${nxt}`); }", "          const invNum = edgeCompMap.get(customerCompany)!;", "          const desc = `${d.client}${d.note ? \" (\" + d.note + \")\" : \"\"}`.replace(/[\\t\\r\\n]+/g, \" \");", "          return [csvEsc(customerCompany), csvEsc(invNum), csvEsc(invDate), csvEsc(invDate), csvEsc(\"Commission sur vente\"), csvEsc(desc), \"1\", Number(d.commission || 0).toFixed(2), csvEsc(`Facture mois de ${st.mois || targetYm}`)].join(\",\");", "        })", "      ].join(\"\\n\");", "      const waveFilename = st.waveCsvFilename || `facture-wave-${slugNom}-${st.mois || targetYm}.csv`;", "      const attachments = dossiers.length > 0 ? [{ filename: waveFilename, content: toBase64Utf8(waveCsv) }] : [];", "      const parEnt = Array.isArray(st.parEntreprise) ? st.parEntreprise : [];", "      const nbDossiers = st.nbDossiers ?? dossiers.length;", "      const nbConfirmes = st.nbConfirmes ?? dossiers.filter((d: any) => String(d.depot).toLowerCase().includes(\"confirm\") || String(d.depot).toLowerCase().includes(\"re\u00e7u\")).length;", "      const nbOts = st.nbOts ?? dossiers.filter((d: any) => d.typeKpi === \"OTS\").length;", "      const nbSuivi = st.nbSuivi ?? dossiers.filter((d: any) => d.typeKpi === \"SUIVI\").length;", "      const totVentesConf = st.totalVentesConfirme ?? st.totalVentes;", "      const totCommConf = st.totalCommConfirme ?? st.totalComm;", "      const soldeConf = st.soldeConfirmeAVerser ?? st.soldeAVerser;", "      const salesTarget = Number(st.salesTarget || 0);", "      const targetPct = Number(st.targetPct || 0);", "      const resteTarget = Math.max(0, salesTarget - Number(st.totalVentes || 0));", "", "      const entRowsHtml = parEnt.map((e: any) => `", "        <tr>", "          <td style=\"padding:8px 10px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#0f172a;\">${escHtml(e.entreprise)}</td>", "          <td style=\"padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:center;color:#475569;\">${e.count}</td>", "          <td style=\"padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:600;\">${fmtMoney(e.ventes)}</td>", "          <td style=\"padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:700;color:#059669;\">${fmtMoney(e.comm)}</td>", "        </tr>", "      `).join(\"\");", "", "      const rowsHtml = dossiers.map((d: any) => {", "        const isDepotOk = String(d.depot).toLowerCase().includes(\"confirm\") || String(d.depot).toLowerCase().includes(\"re\u00e7u\");", "        const isPaye = String(d.paiement).toLowerCase() === \"pay\u00e9\";", "        const depotBadge = isDepotOk", "          ? `<span style=\"display:inline-block;padding:2px 8px;border-radius:999px;background:#ecfdf5;color:#065f46;font-size:11px;font-weight:700;\">\u2713 Confirm\u00e9</span>`", "          : `<span style=\"display:inline-block;padding:2px 8px;border-radius:999px;background:#fffbeb;color:#92400e;font-size:11px;font-weight:700;\">\u23f3 \u00c0 confirmer</span>`;", "        const payeBadge = isPaye", "          ? `<span style=\"display:inline-block;padding:2px 8px;border-radius:999px;background:#eef2ff;color:#3730a3;font-size:11px;font-weight:700;\">Pay\u00e9</span>`", "          : `<span style=\"display:inline-block;padding:2px 8px;border-radius:999px;background:#f1f5f9;color:#475569;font-size:11px;font-weight:600;\">\u00c0 payer</span>`;", "        const typeTag = d.typeKpi", "          ? `<span style=\"display:inline-block;padding:1px 6px;border-radius:4px;background:${d.typeKpi === \"SUIVI\" ? \"#f3e8ff\" : \"#e0f2fe\"};color:${d.typeKpi === \"SUIVI\" ? \"#6b21a8\" : \"#0369a1\"};font-size:10px;font-weight:700;margin-left:4px;\">${escHtml(d.typeKpi)}</span>`", "          : \"\";", "        const noteLine = d.note ? `<div style=\"font-size:11px;color:#64748b;margin-top:2px;\">Note : ${escHtml(d.note)}</div>` : \"\";", "        const tauxCol = d.taux ? fmtPct(d.taux) : \"\u2014\";", "", "        return `", "          <tr>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;white-space:nowrap;color:#334155;\">${escHtml(d.date)}</td>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#0f172a;\">${escHtml(d.entreprise)}${typeTag}</td>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;color:#0f172a;\"><strong>${escHtml(d.client)}</strong>${noteLine}</td>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:right;white-space:nowrap;\">${fmtMoney(d.valeur)}</td>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:right;white-space:nowrap;color:#64748b;\">${tauxCol}</td>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:right;white-space:nowrap;font-weight:800;color:#059669;\">${fmtMoney(d.commission)}</td>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:center;white-space:nowrap;\">${depotBadge}</td>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:center;white-space:nowrap;\">${payeBadge}</td>", "          </tr>", "        `;", "      }).join(\"\");", "", "      const targetSectionHtml = salesTarget > 0 ? `", "        <div style=\"margin:18px 0;padding:14px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;\">", "          <table style=\"width:100%;border-collapse:collapse;\">", "            <tr>", "              <td style=\"font-size:12px;font-weight:700;color:#1e293b;\">\ud83c\udfaf Objectif mensuel (${fmtMoney0(st.totalVentes)} / ${fmtMoney0(salesTarget)})</td>", "              <td style=\"text-align:right;font-size:13px;font-weight:800;color:${targetPct >= 100 ? \"#059669\" : \"#4f46e5\"};\">${targetPct} %</td>", "            </tr>", "          </table>", "          <div style=\"margin-top:8px;width:100%;height:10px;background:#e2e8f0;border-radius:999px;overflow:hidden;\">", "            <div style=\"height:10px;width:${Math.min(100, targetPct)}%;background:${targetPct >= 100 ? \"#10b981\" : \"#4f46e5\"};border-radius:999px;\"></div>", "          </div>", "          <div style=\"margin-top:6px;font-size:11px;color:#475569;\">", "            ${targetPct >= 100", "              ? `\ud83d\udd25 Objectif mensuel d\u00e9pass\u00e9 de + ${fmtMoney(Number(st.totalVentes || 0) - salesTarget)} !`", "              : `\u00c9cart restant avant l'objectif : ${fmtMoney(resteTarget)}`}", "          </div>", "        </div>", "      ` : \"\";", "", "      const htmlEmail = `", "        <div style=\"font-family:'Segoe UI',Arial,sans-serif;max-width:760px;margin:0 auto;color:#0f172a;background:#ffffff;\">", "          <div style=\"background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 100%);color:#fff;padding:24px 28px;border-radius:14px 14px 0 0;\">", "            <div style=\"font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:#a5b4fc;font-weight:700;\">Korpo Solutions \u2014 Portail Ventes & Commissions</div>", "            <h2 style=\"margin:6px 0 0;font-size:21px;font-weight:800;\">Relev\u00e9 mensuel d\u00e9taill\u00e9 \u2014 ${escHtml(st.mois)}</h2>", "            <p style=\"margin:6px 0 0;font-size:13px;color:#cbd5e1;\">Bonjour <strong>${escHtml(st.nom)}</strong>, voici le bilan complet de vos ventes, d\u00e9p\u00f4ts et commissions pour la p\u00e9riode.</p>", "          </div>", "", "          <div style=\"padding:24px 28px;border:1px solid #e2e8f0;border-top:none;border-radius:0 0 14px 14px;\">", "            <!-- 4 CARTES R\u00c9CAPITULATIVES -->", "            <table style=\"width:100%;border-collapse:separate;border-spacing:8px;margin:0 -8px 14px;\">", "              <tr>", "                <td style=\"width:25%;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;vertical-align:top;\">", "                  <div style=\"font-size:11px;color:#64748b;font-weight:600;\">Volume vendu</div>", "                  <div style=\"font-size:16px;font-weight:800;color:#0f172a;margin-top:4px;\">${fmtMoney(st.totalVentes)}</div>", "                  <div style=\"font-size:11px;color:#059669;margin-top:4px;\">Confirm\u00e9 : ${fmtMoney(totVentesConf)}</div>", "                </td>", "                <td style=\"width:25%;padding:12px 14px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;vertical-align:top;\">", "                  <div style=\"font-size:11px;color:#065f46;font-weight:600;\">Total commissions</div>", "                  <div style=\"font-size:16px;font-weight:800;color:#059669;margin-top:4px;\">${fmtMoney(st.totalComm)}</div>", "                  <div style=\"font-size:11px;color:#065f46;margin-top:4px;\">Confirm\u00e9 : ${fmtMoney(totCommConf)}</div>", "                </td>", "                <td style=\"width:25%;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;vertical-align:top;\">", "                  <div style=\"font-size:11px;color:#64748b;font-weight:600;\">D\u00e9j\u00e0 vers\u00e9</div>", "                  <div style=\"font-size:16px;font-weight:800;color:#334155;margin-top:4px;\">${fmtMoney(st.totalPaye)}</div>", "                  <div style=\"font-size:11px;color:#64748b;margin-top:4px;\">${nbConfirmes}/${nbDossiers} d\u00e9p\u00f4ts re\u00e7us</div>", "                </td>", "                <td style=\"width:25%;padding:12px 14px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:10px;vertical-align:top;\">", "                  <div style=\"font-size:11px;color:#3730a3;font-weight:600;\">Solde \u00e0 verser</div>", "                  <div style=\"font-size:16px;font-weight:800;color:#4338ca;margin-top:4px;\">${fmtMoney(st.soldeAVerser)}</div>", "                  <div style=\"font-size:11px;color:#4338ca;margin-top:4px;\">Dont confirm\u00e9 : ${fmtMoney(soldeConf)}</div>", "                </td>", "              </tr>", "            </table>", "", "            <!-- INDICATEURS ACTIVIT\u00c9 -->", "            <div style=\"padding:10px 14px;background:#f1f5f9;border-radius:8px;font-size:12px;color:#334155;margin-bottom:16px;\">", "              <strong>Activit\u00e9 du mois :</strong> ${nbDossiers} dossier(s) sign\u00e9(s) \u2022 <strong>${nbOts} OTS</strong> / <strong>${nbSuivi} Suivi</strong> \u2022 <strong>${nbConfirmes} d\u00e9p\u00f4t(s) confirm\u00e9(s)</strong>", "            </div>", "", "            ${targetSectionHtml}", "", "            ${parEnt.length > 0 ? `", "              <h3 style=\"margin:20px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:0.6px;color:#334155;\">R\u00e9partition par entreprise partenaire</h3>", "              <table style=\"width:100%;border-collapse:collapse;font-size:12px;margin-bottom:20px;border:1px solid #e2e8f0;\">", "                <thead>", "                  <tr style=\"background:#f8fafc;color:#475569;text-align:left;border-bottom:1px solid #e2e8f0;\">", "                    <th style=\"padding:8px 10px;\">Entreprise</th>", "                    <th style=\"padding:8px 10px;text-align:center;\">Dossiers</th>", "                    <th style=\"padding:8px 10px;text-align:right;\">Volume ventes</th>", "                    <th style=\"padding:8px 10px;text-align:right;\">Commissions</th>", "                  </tr>", "                </thead>", "                <tbody>${entRowsHtml}</tbody>", "              </table>", "            ` : \"\"}", "", "            <h3 style=\"margin:20px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:0.6px;color:#334155;\">D\u00e9tail ligne par ligne de vos dossiers</h3>", "            <table style=\"width:100%;border-collapse:collapse;font-size:12px;border:1px solid #e2e8f0;\">", "              <thead>", "                <tr style=\"background:#0f172a;color:#f8fafc;text-align:left;\">", "                  <th style=\"padding:9px 8px;\">Date</th>", "                  <th style=\"padding:9px 8px;\">Entreprise</th>", "                  <th style=\"padding:9px 8px;\">Client</th>", "                  <th style=\"padding:9px 8px;text-align:right;\">Vente</th>", "                  <th style=\"padding:9px 8px;text-align:right;\">Taux</th>", "                  <th style=\"padding:9px 8px;text-align:right;\">Commission</th>", "                  <th style=\"padding:9px 8px;text-align:center;\">D\u00e9p\u00f4t</th>", "                  <th style=\"padding:9px 8px;text-align:center;\">Paiement</th>", "                </tr>", "              </thead>", "              <tbody>${rowsHtml}</tbody>", "              <tfoot>", "                <tr style=\"background:#f8fafc;font-weight:800;border-top:2px solid #cbd5e1;\">", "                  <td colspan=\"3\" style=\"padding:10px 8px;color:#0f172a;\">TOTAL (${nbDossiers} dossier(s))</td>", "                  <td style=\"padding:10px 8px;text-align:right;color:#0f172a;\">${fmtMoney(st.totalVentes)}</td>", "                  <td style=\"padding:10px 8px;\"></td>", "                  <td style=\"padding:10px 8px;text-align:right;color:#059669;\">${fmtMoney(st.totalComm)}</td>", "                  <td colspan=\"2\" style=\"padding:10px 8px;text-align:right;color:#4338ca;\">Solde : ${fmtMoney(st.soldeAVerser)}</td>", "                </tr>", "              </tfoot>", "            </table>", "", "            ${Array.isArray(st.trajets) && st.trajets.length > 0 ? `", "              <h3 style=\"margin:22px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:0.6px;color:#334155;\">\ud83e\udded Registre kilom\u00e9trage & adresses visit\u00e9es (${Number(st.totalKm || 0).toLocaleString(\"fr-CA\", { maximumFractionDigits: 1 })} km)</h3>", "              <table style=\"width:100%;border-collapse:collapse;font-size:12px;margin-bottom:18px;border:1px solid #e2e8f0;\">", "                <thead>", "                  <tr style=\"background:#f0f9ff;color:#0369a1;text-align:left;border-bottom:1px solid #bae6fd;\">", "                    <th style=\"padding:8px 10px;\">Date</th>", "                    <th style=\"padding:8px 10px;\">Itin\u00e9raire complet (D\u00e9part \u2192 Arr\u00eats)</th>", "                    <th style=\"padding:8px 10px;text-align:right;\">Distance</th>", "                  </tr>", "                </thead>", "                <tbody>", "                  ${st.trajets.map((tr: any) => `", "                    <tr>", "                      <td style=\"padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;vertical-align:top;\">${escHtml(tr.date)}</td>", "                      <td style=\"padding:8px 10px;border-bottom:1px solid #e2e8f0;color:#334155;\"><strong>D\u00e9part :</strong> ${escHtml(tr.depart)} \u2192 ${(tr.arrets || []).map((a: any) => escHtml(a)).join(\" \u2192 \")}${tr.retour ? ` \u2192 <em>Retour (${escHtml(tr.depart)})</em>` : \"\"}</td>", "                      <td style=\"padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:700;color:#0369a1;white-space:nowrap;vertical-align:top;\">${Number(tr.totalKm || 0).toLocaleString(\"fr-CA\", { maximumFractionDigits: 1 })} km</td>", "                    </tr>", "                  `).join(\"\")}", "                </tbody>", "              </table>", "            ` : \"\"}", "", "            ${dossiers.length > 0 ? `<div style=\"margin:18px 0 0;padding:12px 14px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;font-size:12px;color:#065f46;\"><strong>\ud83d\udcce Pi\u00e8ce jointe Wave Accounting :</strong> Le fichier <code>${escHtml(waveFilename)}</code> est joint \u00e0 ce courriel. Importez-le directement dans <strong>Wave &gt; Ventes &gt; Factures &gt; Importer</strong> pour cr\u00e9er automatiquement votre facture avec une ligne par vente.</div>` : \"\"}", "            <p style=\"margin:16px 0 0;font-size:11px;color:#64748b;text-align:center;\">", "              Relev\u00e9 g\u00e9n\u00e9r\u00e9 automatiquement par le portail <strong>Korpo Solutions</strong> \u2022 <a href=\"https://ventes.korposolutions.com\" style=\"color:#4f46e5;text-decoration:none;\">ventes.korposolutions.com</a>", "            </p>", "          </div>", "        </div>", "      `;", "", "      const res = await fetch(\"https://api.resend.com/emails\", {", "        method: \"POST\",", "        headers: {", "          \"Authorization\": `Bearer ${RESEND_API_KEY}`,", "          \"Content-Type\": \"application/json\",", "        },", "        body: JSON.stringify({", "          from: FROM_EMAIL,", "          to: [st.courriel],", "          subject: `Relev\u00e9 complet ventes & commissions \u2014 ${st.mois} | Korpo Solutions`,", "          html: htmlEmail,", "          attachments,", "        }),", "      });", "      if (res.ok) sentCount++;", "    }", "", "    return new Response(JSON.stringify({ ok: true, sentCount }), {", "      headers: { \"Content-Type\": \"application/json\", \"Access-Control-Allow-Origin\": \"*\" },", "    });", "  } catch (err: any) {", "    return new Response(JSON.stringify({ ok: false, error: err.message }), {", "      status: 500,", "      headers: { \"Content-Type\": \"application/json\", \"Access-Control-Allow-Origin\": \"*\" },", "    });", "  }", "});"].join('\n');
 
     const DEFAULT_WAVE_COMPANY_SEQ = {
       'MaClim': 107,
@@ -12948,7 +12971,7 @@
                 <th class="py-2.5 px-2">#</th>
                 <th class="py-2.5 px-2">Date</th>
                 <th class="py-2.5 px-2">Client / Contrat</th>
-                <th class="py-2.5 px-2">Représentant</th>
+                <th class="py-2.5 px-2">Rep</th>
                 <th class="py-2.5 px-2 text-right">Vente</th>
                 <th class="py-2.5 px-2 text-right">Taux</th>
                 <th class="py-2.5 px-2 text-right">Commission HT</th>
@@ -13250,7 +13273,7 @@ Olivier — Korpo Solutions`;
           <div class="text-[11px] text-slate-400 truncate">Compagnies représentées</div>
         </div>
         <div class="korpo-subpanel bg-slate-50 p-4 rounded-2xl border border-slate-200/80 text-left flex flex-col justify-between min-h-[104px]">
-          <div class="text-[11px] font-bold text-slate-500 truncate">Volume généré (${esc(periodLabel)})</div>
+          <div class="text-[11px] font-bold text-slate-500 truncate">Volume (${esc(periodLabel)})</div>
           <div class="text-2xl font-extrabold text-indigo-700 tabular-nums leading-tight my-1">${fmtMoney0(totVolumeAll)}</div>
           <div class="text-[11px] text-slate-400 truncate">Total contrats signés</div>
         </div>
@@ -15810,7 +15833,7 @@ Olivier — Korpo Solutions`;
         return Boolean(partnerPaidStore[getPartnerBatchKey(entName, ym)]?.paid);
       });
       if (!toPay.length) return toast('Aucune commission encaissée prête à verser pour ce représentant.', 'error');
-      const repNom = state.representants.find(r => String(r.id) === String(repId))?.nom || 'Représentant';
+      const repNom = state.representants.find(r => String(r.id) === String(repId))?.nom || 'Rep';
       const totalAmt = toPay.reduce((s, v) => s + Number(v.commission_rep || 0), 0);
       const ok = await askConfirm(
         `Marquer ${toPay.length} commission(s) payée(s) ?`,
@@ -17547,7 +17570,7 @@ serve(async (req) => {
             const typeKpiVal = document.getElementById('vente-type-kpi')?.value || 'OTS';
             await publishAutoSaleToTeamChat(
               insertedRow,
-              repObjCel?.nom || currentProfile?.nom || 'Représentant',
+              repObjCel?.nom || currentProfile?.nom || 'Rep',
               entN || 'Entreprise',
               clientNom.trim(),
               typeKpiVal
@@ -18100,3 +18123,216 @@ serve(async (req) => {
       m.querySelector('#glossary-close').onclick = () => m.classList.add('hidden');
     };
 
+
+
+// =========================================================================
+// COMMANDE 4 : VUE D'ENSEMBLE (BENTO GRID — 100 % MÉTRIQUES KORPO)
+// =========================================================================
+let overviewPeriodMode = 'this_month';
+
+window.setOverviewPeriod = (mode) => {
+  overviewPeriodMode = mode || 'this_month';
+  document.querySelectorAll('[data-ov-period]').forEach(btn => {
+    btn.classList.toggle('is-active', btn.dataset.ovPeriod === overviewPeriodMode);
+  });
+  renderOverviewDashboard();
+};
+
+function renderOverviewDashboard() {
+  if (!currentProfile) return;
+  const firstName = String(currentProfile.nom || '').trim().split(/\s+/)[0] || 'équipe';
+  const titleEl = document.getElementById('ov-greeting-title');
+  if (titleEl) titleEl.textContent = `Bonjour, ${firstName} 👋`;
+
+  const periodLabels = {
+    this_month: 'Ce mois',
+    this_quarter: 'Trimestre',
+    this_year: 'Année'
+  };
+  const pillEl = document.getElementById('ov-volume-period-pill');
+  if (pillEl) pillEl.textContent = periodLabels[overviewPeriodMode] || 'Ce mois';
+
+  const curQ = getQuarterForMonth(currentMonthStr);
+  const curY = currentMonthStr.slice(0, 4);
+  const inPeriod = (v) => {
+    const ym = getSaleStatsMonth(v);
+    if (overviewPeriodMode === 'this_quarter') return getQuarterForMonth(ym) === curQ;
+    if (overviewPeriodMode === 'this_year') return ym.startsWith(curY);
+    return ym === currentMonthStr;
+  };
+
+  const mySales = (state.mesVentes || []).filter(inPeriod);
+  const confirmedSales = mySales.filter(v => v.statut_depot === 'depot_recu');
+  const pendingSales = mySales.filter(v => v.statut_depot !== 'depot_recu');
+
+  const totalVol = mySales.reduce((s, v) => s + Number(v.valeur || 0), 0);
+  const confirmedVol = confirmedSales.reduce((s, v) => s + Number(v.valeur || 0), 0);
+  const pendingVol = pendingSales.reduce((s, v) => s + Number(v.valeur || 0), 0);
+  const totalComm = mySales.reduce((s, v) => s + Number(v.commission_rep || 0), 0);
+  const paidComm = mySales.filter(v => v.statut_paiement === 'paye').reduce((s, v) => s + Number(v.commission_rep || 0), 0);
+
+  const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  setTxt('ov-total-volume', fmtMoney(totalVol));
+  setTxt('ov-volume-sub', `Confirmé : ${fmtMoney(confirmedVol)}`);
+  setTxt('ov-kpi-comm', fmtMoney(totalComm));
+  setTxt('ov-kpi-comm-sub', `Payé : ${fmtMoney0(paidComm)}`);
+  setTxt('ov-kpi-confirmed', fmtMoney(confirmedVol));
+  setTxt('ov-kpi-confirmed-sub', `${confirmedSales.length} dossier${confirmedSales.length > 1 ? 's' : ''}`);
+  setTxt('ov-kpi-pending', String(pendingSales.length));
+  setTxt('ov-kpi-pending-sub', fmtMoney(pendingVol));
+
+  // Closing % depuis kpiStore du mois courant pour le rep connecté
+  const repName = resolveKpiRepName(currentProfile.nom || '') || currentProfile.nom;
+  const mObj = kpiStore[currentMonthStr];
+  const rKpi = mObj?.reps?.[repName];
+  const rdvBooke = Number(rKpi?.['Booké']?.cumul || 0);
+  const rdvRea = Number(rKpi?.['RDV Réalisé']?.cumul || 0);
+  const cntVentes = Number(rKpi?.['Ventes OTS']?.cumul || 0) + Number(rKpi?.['Ventes SUIVI']?.cumul || 0);
+  const closingPct = rdvRea > 0 ? (cntVentes / rdvRea) * 100 : 0;
+  setTxt('ov-kpi-closing', `${closingPct.toFixed(1)} %`);
+  setTxt('ov-kpi-closing-sub', `${cntVentes} / ${rdvRea} RDV`);
+
+  // Top 3 partenaires
+  const partnerTotals = {};
+  mySales.forEach(v => {
+    const en = v.entreprise_nom || state.entreprises.find(e => String(e.id) === String(v.entreprise_id))?.nom || 'Autre';
+    partnerTotals[en] = (partnerTotals[en] || 0) + Number(v.valeur || 0);
+  });
+  const topPartners = Object.entries(partnerTotals).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  setTxt('ov-partners-count', `${Object.keys(partnerTotals).length} actif(s)`);
+  const partnersBox = document.getElementById('ov-top-partners');
+  if (partnersBox) {
+    if (!topPartners.length) {
+      partnersBox.innerHTML = `<div class="col-span-3 text-[11px] text-slate-400">Aucune vente sur cette période</div>`;
+    } else {
+      partnersBox.innerHTML = topPartners.map(([name, val]) => `
+        <div class="bg-white rounded-lg border border-slate-200/80 p-2 min-w-0">
+          <div class="text-[10px] font-bold text-slate-500 truncate">${esc(name)}</div>
+          <div class="text-xs font-extrabold text-slate-900 tabular-nums mt-0.5 truncate">${fmtMoney0(val)}</div>
+        </div>
+      `).join('');
+    }
+  }
+
+  // Objectifs du mois (barres épaisses)
+  const salesGoal = getSalesTargetForRep(repName, currentMonthStr) || 150000;
+  const commGoal = getCommissionTargetForRep(repName, currentMonthStr) || 8000;
+  const salesMonthVol = (state.mesVentes || []).filter(v => getSaleStatsMonth(v) === currentMonthStr).reduce((s, v) => s + Number(v.valeur || 0), 0);
+  const commMonthVol = (state.mesVentes || []).filter(v => getSaleStatsMonth(v) === currentMonthStr).reduce((s, v) => s + Number(v.commission_rep || 0), 0);
+  const salesPct = salesGoal > 0 ? Math.round((salesMonthVol / salesGoal) * 100) : 0;
+  const commPct = commGoal > 0 ? Math.round((commMonthVol / commGoal) * 100) : 0;
+
+  setTxt('ov-goal-sales-pct', `${salesPct} %`);
+  setTxt('ov-goal-sales-label', `${fmtMoney0(salesMonthVol)} / ${fmtMoney0(salesGoal)}`);
+  const sbBar = document.getElementById('ov-goal-sales-bar');
+  if (sbBar) sbBar.style.width = `${Math.min(100, salesPct)}%`;
+
+  setTxt('ov-goal-comm-pct', `${commPct} %`);
+  setTxt('ov-goal-comm-label', `${fmtMoney0(commMonthVol)} / ${fmtMoney0(commGoal)}`);
+  const cbBar = document.getElementById('ov-goal-comm-bar');
+  if (cbBar) cbBar.style.width = `${Math.min(100, commPct)}%`;
+
+  // RDV du jour
+  const todayRdv = getTodayDailyRdvEntry(repName);
+  setTxt('ov-rdv-booke-val', String(todayRdv.booke));
+  setTxt('ov-rdv-realise-val', String(todayRdv.rdv));
+  setTxt('ov-rdv-month-pill', `${rdvBooke} bookés • ${rdvRea} réa.`);
+
+  // Graphique 6 derniers mois (confirmé vs en attente)
+  const chartBox = document.getElementById('ov-monthly-chart');
+  if (chartBox) {
+    const months = [];
+    const d = new Date(today.getFullYear(), today.getMonth(), 1);
+    for (let i = 5; i >= 0; i--) {
+      const m = new Date(d.getFullYear(), d.getMonth() - i, 1);
+      months.push(`${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}`);
+    }
+    const shortM = { '01': 'Jan', '02': 'Fév', '03': 'Mar', '04': 'Avr', '05': 'Mai', '06': 'Juin', '07': 'Juil', '08': 'Août', '09': 'Sep', '10': 'Oct', '11': 'Nov', '12': 'Déc' };
+    const buckets = months.map(ym => {
+      const list = (state.mesVentes || []).filter(v => getSaleStatsMonth(v) === ym);
+      const conf = list.filter(v => v.statut_depot === 'depot_recu').reduce((s, v) => s + Number(v.valeur || 0), 0);
+      const pend = list.filter(v => v.statut_depot !== 'depot_recu').reduce((s, v) => s + Number(v.valeur || 0), 0);
+      return { ym, lbl: shortM[ym.slice(5, 7)] || ym.slice(5, 7), conf, pend, tot: conf + pend };
+    });
+    const maxVal = Math.max(1, ...buckets.map(b => b.tot));
+    chartBox.innerHTML = buckets.map(b => {
+      const confPct = Math.round((b.conf / maxVal) * 100);
+      const pendPct = Math.round((b.pend / maxVal) * 100);
+      return `
+        <div class="ov-bar-col" title="${esc(b.ym)} : ${fmtMoney0(b.conf)} confirmé / ${fmtMoney0(b.pend)} attente">
+          <div class="ov-bar-stack">
+            ${pendPct > 0 ? `<div class="w-full bg-amber-400 rounded-t-sm" style="height:${pendPct}%"></div>` : ''}
+            ${confPct > 0 ? `<div class="w-full bg-indigo-600" style="height:${confPct}%"></div>` : ''}
+          </div>
+          <span class="text-[10px] font-bold text-slate-500">${esc(b.lbl)}</span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  renderOverviewRecentSales();
+}
+
+function renderOverviewRecentSales() {
+  const q = String(document.getElementById('ov-recent-search')?.value || '').trim().toLowerCase();
+  const rows = [...(state.mesVentes || [])]
+    .sort((a, b) => String(b.date_vente || '').localeCompare(String(a.date_vente || '')))
+    .filter(v => {
+      if (!q) return true;
+      const cli = String(v.client_nom || '').toLowerCase();
+      const ent = String(v.entreprise_nom || '').toLowerCase();
+      return cli.includes(q) || ent.includes(q);
+    })
+    .slice(0, 6);
+
+  const tbody = document.getElementById('ov-recent-tbody');
+  const mob = document.getElementById('ov-recent-mobile');
+
+  if (!rows.length) {
+    if (tbody) tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-xs text-slate-400">Aucune vente trouvée.</td></tr>`;
+    if (mob) mob.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Aucune vente trouvée.</div>`;
+    return;
+  }
+
+  if (tbody) {
+    tbody.innerHTML = rows.map(v => {
+      const cli = v.client_nom || state.clients.find(c => String(c.id) === String(v.client_id))?.nom || '—';
+      const ent = v.entreprise_nom || state.entreprises.find(e => String(e.id) === String(v.entreprise_id))?.nom || '—';
+      const ok = v.statut_depot === 'depot_recu';
+      return `
+        <tr class="hover:bg-slate-50/80 transition cursor-pointer" onclick="switchTab('tab-mes-ventes')">
+          <td class="py-3 px-4 font-bold text-slate-900">${esc(cli)}</td>
+          <td class="py-3 px-4">${entBadge(ent)}</td>
+          <td class="py-3 px-4 text-right font-extrabold text-slate-900 tabular-nums">${fmtMoney(v.valeur)}</td>
+          <td class="py-3 px-4">
+            <span class="px-2 py-0.5 text-[10px] font-extrabold rounded-full ${ok ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200'}">${ok ? 'Confirmé' : 'À confirmer'}</span>
+          </td>
+          <td class="py-3 px-4 text-slate-500 tabular-nums">${esc(v.date_vente || '')}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  if (mob) {
+    mob.innerHTML = rows.map(v => {
+      const cli = v.client_nom || state.clients.find(c => String(c.id) === String(v.client_id))?.nom || '—';
+      const ent = v.entreprise_nom || state.entreprises.find(e => String(e.id) === String(v.entreprise_id))?.nom || '—';
+      const ok = v.statut_depot === 'depot_recu';
+      return `
+        <div class="p-4 flex items-center justify-between gap-3" onclick="switchTab('tab-mes-ventes')">
+          <div class="min-w-0 space-y-1">
+            <div class="text-xs font-extrabold text-slate-900 truncate">${esc(cli)}</div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              ${entBadge(ent)}
+              <span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md ${ok ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}">${ok ? 'Confirmé' : 'À confirmer'}</span>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-xs font-extrabold text-slate-900 tabular-nums">${fmtMoney(v.valeur)}</div>
+            <div class="text-[10px] text-slate-400 tabular-nums">${esc(v.date_vente || '')}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+}

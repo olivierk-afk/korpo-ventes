@@ -14,11 +14,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261219restorev6" />
+  <link rel="stylesheet" href="styles.css?v=20261221cmd4overview" />
   <script>
     (function() {
       try {
-        var UI_VER = '20261219restorev6';
+        var UI_VER = '20261221cmd4overview';
         if (localStorage.getItem('korpo_ui_ver') !== UI_VER) {
           localStorage.setItem('korpo_ui_ver', UI_VER);
           if ('caches' in window) {
@@ -1364,10 +1364,205 @@
         </div>
         <div class="flex items-center gap-2 shrink-0">
           <button type="button" onclick="goToPendingSales()" class="px-3.5 py-2 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-xl shadow-xs transition">
-            Vérifier et confirmer →
+            Vérifier →
           </button>
         </div>
       </div>
+
+      <!-- ============================================================ -->
+      <!-- ONGLET 0 : VUE D'ENSEMBLE (BENTO GRID — 100% MÉTRIQUES KORPO) -->
+      <!-- ============================================================ -->
+      <section id="tab-overview" class="space-y-6">
+        <!-- En-tête salutation + période -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="min-w-0">
+            <h2 id="ov-greeting-title" class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Bonjour 👋</h2>
+            <p id="ov-greeting-subtitle" class="text-xs text-slate-500 mt-1">Suivez vos ventes, commissions, objectifs et rendez-vous en un coup d'œil.</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <div class="ov-sub-switcher" role="group" aria-label="Période vue d'ensemble">
+              <button type="button" data-ov-period="this_month" onclick="setOverviewPeriod('this_month')" class="is-active cursor-pointer">Ce mois</button>
+              <button type="button" data-ov-period="this_quarter" onclick="setOverviewPeriod('this_quarter')" class="cursor-pointer">Trimestre</button>
+              <button type="button" data-ov-period="this_year" onclick="setOverviewPeriod('this_year')" class="cursor-pointer">Année</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- LIGNE 1 : BENTO GRID 3 COLONNES (VOLUME + 2x2 KPI + GRAPHIQUE) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <!-- COLONNE GAUCHE : VOLUME PRINCIPAL + ACTIONS + TOP 3 PARTENAIRES -->
+          <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col justify-between gap-4 ov-bento-card">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-500">Volume de ventes</span>
+                <span id="ov-volume-period-pill" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/80">Ce mois</span>
+              </div>
+              <div id="ov-total-volume" class="text-3xl font-extrabold text-slate-900 tabular-nums">0,00 $</div>
+              <div id="ov-volume-sub" class="text-[11px] font-semibold text-emerald-700 tabular-nums">Confirmé : 0,00 $</div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <button type="button" onclick="openNewSaleDrawer()" class="h-10 px-3 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-extrabold transition cursor-pointer flex items-center justify-center gap-1.5 shadow-xs">
+                <span>＋</span><span>Vente</span>
+              </button>
+              <button type="button" onclick="switchTab('tab-mes-commissions')" class="h-10 px-3 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5">
+                <span>💰</span><span>Mes comm.</span>
+              </button>
+            </div>
+
+            <div class="bg-slate-50/80 rounded-xl border border-slate-200/80 p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-extrabold text-slate-600 uppercase tracking-wider">Top partenaires</span>
+                <span id="ov-partners-count" class="text-[11px] text-slate-400"></span>
+              </div>
+              <div id="ov-top-partners" class="grid grid-cols-3 gap-2"></div>
+            </div>
+          </div>
+
+          <!-- COLONNE CENTRE : GRILLE 2×2 KPI -->
+          <div class="lg:col-span-4 grid grid-cols-2 gap-4">
+            <div class="ov-hero-accent rounded-2xl p-4 flex flex-col justify-between gap-2 ov-bento-card cursor-pointer" onclick="switchTab('tab-mes-commissions')">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[11px] font-bold text-indigo-200">Commission</span>
+                <span class="text-sm">💰</span>
+              </div>
+              <div id="ov-kpi-comm" class="text-xl sm:text-2xl font-extrabold text-white tabular-nums">0,00 $</div>
+              <div id="ov-kpi-comm-sub" class="text-[11px] text-emerald-300 font-semibold">Payé : 0 $</div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 flex flex-col justify-between gap-2 ov-bento-card cursor-pointer" onclick="switchTab('tab-mes-ventes')">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[11px] font-bold text-slate-500">Confirmées</span>
+                <span class="text-sm">✅</span>
+              </div>
+              <div id="ov-kpi-confirmed" class="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">0,00 $</div>
+              <div id="ov-kpi-confirmed-sub" class="text-[11px] text-emerald-700 font-semibold">0 dossier</div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 flex flex-col justify-between gap-2 ov-bento-card cursor-pointer" onclick="switchTab('tab-mes-ventes')">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[11px] font-bold text-slate-500">À confirmer</span>
+                <span class="text-sm">⏳</span>
+              </div>
+              <div id="ov-kpi-pending" class="text-xl sm:text-2xl font-extrabold text-amber-600 tabular-nums">0</div>
+              <div id="ov-kpi-pending-sub" class="text-[11px] text-slate-500 font-semibold">0,00 $</div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 flex flex-col justify-between gap-2 ov-bento-card cursor-pointer" onclick="switchTab('tab-kpi')">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[11px] font-bold text-slate-500">Closing</span>
+                <span class="text-sm">🎯</span>
+              </div>
+              <div id="ov-kpi-closing" class="text-xl sm:text-2xl font-extrabold text-indigo-700 tabular-nums">0,0 %</div>
+              <div id="ov-kpi-closing-sub" class="text-[11px] text-slate-500 font-semibold">0 / 0 RDV</div>
+            </div>
+          </div>
+
+          <!-- COLONNE DROITE : GRAPHIQUE ÉVOLUTION MENSUELLE -->
+          <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col justify-between gap-3 ov-bento-card">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">Évolution mensuelle</h3>
+                <p class="text-[11px] text-slate-500">Confirmées vs à confirmer</p>
+              </div>
+              <div class="flex items-center gap-2 text-[10px] font-bold text-slate-500 shrink-0">
+                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-indigo-600"></span>Confirmé</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Attente</span>
+              </div>
+            </div>
+            <div id="ov-monthly-chart" class="grid grid-cols-6 gap-2 items-end pt-2 min-h-[168px]"></div>
+          </div>
+        </div>
+
+        <!-- LIGNE 2 : OBJECTIFS + RDV DU JOUR (GAUCHE) & DERNIÈRES VENTES (DROITE) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <!-- COLONNE GAUCHE (4 cols) : OBJECTIFS DU MOIS + RDV DU JOUR -->
+          <div class="lg:col-span-4 space-y-4">
+            <!-- Objectifs du mois -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-3.5 ov-bento-card">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-extrabold text-slate-900">🎯 Objectifs du mois</h3>
+                <button type="button" onclick="switchTab('tab-kpi')" class="text-xs font-bold text-indigo-600 hover:underline cursor-pointer">KPI →</button>
+              </div>
+              <div class="space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-bold text-slate-600">Ventes</span>
+                  <span id="ov-goal-sales-pct" class="font-extrabold text-emerald-700 tabular-nums">0 %</span>
+                </div>
+                <div class="h-2.5 w-full rounded-full bg-slate-200/80 overflow-hidden">
+                  <div id="ov-goal-sales-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <div id="ov-goal-sales-label" class="text-[11px] text-slate-500 tabular-nums">0 $ / 0 $</div>
+              </div>
+              <div class="space-y-2 pt-1 border-t border-slate-100">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-bold text-slate-600">Commission</span>
+                  <span id="ov-goal-comm-pct" class="font-extrabold text-indigo-700 tabular-nums">0 %</span>
+                </div>
+                <div class="h-2.5 w-full rounded-full bg-slate-200/80 overflow-hidden">
+                  <div id="ov-goal-comm-bar" class="h-full rounded-full bg-indigo-600 transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <div id="ov-goal-comm-label" class="text-[11px] text-slate-500 tabular-nums">0 $ / 0 $</div>
+              </div>
+            </div>
+
+            <!-- RDV du jour -->
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-3 ov-bento-card">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-extrabold text-slate-900">📅 RDV du jour</h3>
+                <span id="ov-rdv-month-pill" class="text-[11px] font-bold text-indigo-700 tabular-nums">0 bookés • 0 réa.</span>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div class="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3 space-y-2">
+                  <div class="text-[11px] font-extrabold text-slate-700">📞 Bookés</div>
+                  <div class="flex items-center justify-between gap-1.5">
+                    <button type="button" onclick="adjustDailyRdvCounter('booke', -1)" class="w-8 h-8 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-extrabold cursor-pointer">−</button>
+                    <span id="ov-rdv-booke-val" class="text-lg font-extrabold text-slate-900 tabular-nums">0</span>
+                    <button type="button" onclick="adjustDailyRdvCounter('booke', 1)" class="w-8 h-8 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold cursor-pointer">+</button>
+                  </div>
+                </div>
+                <div class="bg-emerald-50/60 border border-emerald-200/80 rounded-xl p-3 space-y-2">
+                  <div class="text-[11px] font-extrabold text-emerald-900">🤝 Réalisés</div>
+                  <div class="flex items-center justify-between gap-1.5">
+                    <button type="button" onclick="adjustDailyRdvCounter('rdv', -1)" class="w-8 h-8 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-800 font-extrabold cursor-pointer">−</button>
+                    <span id="ov-rdv-realise-val" class="text-lg font-extrabold text-emerald-950 tabular-nums">0</span>
+                    <button type="button" onclick="adjustDailyRdvCounter('rdv', 1)" class="w-8 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer">+</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- COLONNE DROITE (8 cols) : DERNIÈRES VENTES -->
+          <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden ov-bento-card">
+            <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">Dernières ventes</h3>
+                <p class="text-[11px] text-slate-500">Accès rapide aux dossiers récents</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <input id="ov-recent-search" type="search" placeholder="Rechercher un client..." oninput="renderOverviewRecentSales()" class="w-full sm:w-52 px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600" />
+                <button type="button" onclick="switchTab('tab-mes-ventes')" class="px-3 py-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl shrink-0 cursor-pointer">Tout voir →</button>
+              </div>
+            </div>
+            <div id="ov-recent-mobile" class="md:hidden divide-y divide-slate-100"></div>
+            <div class="hidden md:block overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
+                    <th class="py-3 px-4">Client</th>
+                    <th class="py-3 px-4">Partenaire</th>
+                    <th class="py-3 px-4 text-right">Vente</th>
+                    <th class="py-3 px-4">Statut</th>
+                    <th class="py-3 px-4">Date</th>
+                  </tr>
+                </thead>
+                <tbody id="ov-recent-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <!-- ============================================================ -->
       <!-- ONGLET 1 : MES VENTES & COMMISSIONS (REP + ADMIN)            -->
@@ -1398,30 +1593,34 @@
               <span id="mes-ventes-main-icon" class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-200/80 flex items-center justify-center text-base shrink-0">💵</span>
               <span id="mes-ventes-main-title">Mes ventes et commissions</span>
             </h2>
+            <div class="mt-2.5"><div class="ov-sub-switcher" role="group" aria-label="Vue Ventes ou Commissions">
+              <button type="button" id="sub-btn-ventes" onclick="switchTab('tab-mes-ventes')" class="is-active cursor-pointer">Ventes</button>
+              <button type="button" id="sub-btn-comm" onclick="switchTab('tab-mes-commissions')" class="cursor-pointer">Comm.</button>
+            </div></div>
             <p id="mes-ventes-subtitle" class="text-xs text-slate-500 mt-1 leading-relaxed">Suivi confidentiel de vos dossiers fermés, paiements reçus et soldes à venir</p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
             <select id="filter-admin-scope" data-mobile-group="commissions" class="hidden w-full sm:w-auto px-3.5 py-2 text-xs font-bold bg-indigo-50/70 text-indigo-950 border border-indigo-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer">
-              <option value="all">Toutes mes commissions (directes + équipe)</option>
-              <option value="direct">Mes ventes directes uniquement</option>
+              <option value="all">Toutes mes comm.</option>
+              <option value="direct">Ventes directes</option>
             </select>
             <select id="filter-rep-statut" class="w-full sm:w-auto px-3.5 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer">
               <option value="">Tous les dossiers</option>
               <option value="en_attente">En attente</option>
-              <option value="depot_attente">Dépôt à confirmer</option>
+              <option value="depot_attente">À confirmer</option>
               <option value="non_paye">Commission à recevoir</option>
               <option value="paye">Commission payée</option>
             </select>
             <select id="filter-rep-period" class="w-full sm:w-auto px-3.5 py-2 text-xs font-bold bg-indigo-50/70 text-indigo-950 border border-indigo-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer">
-              <option value="this_month" selected>📅 Ce mois-ci</option>
-              <option value="future">🔮 Commissions futures (mois à venir)</option>
-              <option value="this_week">📆 Cette semaine</option>
-              <option value="this_quarter">📊 Ce trimestre</option>
-              <option value="this_year">🗓️ Cette année</option>
+              <option value="this_month" selected>📅 Ce mois</option>
+              <option value="future">🔮 Futures</option>
+              <option value="this_week">📆 Semaine</option>
+              <option value="this_quarter">📊 Trimestre</option>
+              <option value="this_year">🗓️ Année</option>
               <option value="all">∞ Tout l'historique</option>
-              <option value="specific_month">🗓️ Un mois précis…</option>
-              <option value="custom_range">📌 Une période précise…</option>
+              <option value="specific_month">🗓️ Mois précis…</option>
+              <option value="custom_range">📌 Période précise…</option>
             </select>
             <input id="filter-rep-month" type="month" title="Choisir un mois précis" class="hidden w-full sm:w-auto px-3 py-2 text-xs font-semibold bg-slate-50 border border-indigo-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer" />
             <div id="filter-rep-custom-box" class="hidden flex flex-wrap items-center gap-2 w-full sm:w-auto text-xs">
@@ -1429,7 +1628,7 @@
               <label class="flex items-center gap-1.5 min-w-0"><span class="font-bold text-slate-600 shrink-0">au</span><input id="filter-rep-end" type="date" class="w-36 sm:w-40 px-3 py-2 text-xs font-semibold bg-slate-50 border border-indigo-200 rounded-xl focus:bg-white cursor-pointer" /></label>
             </div>
             <button id="btn-rep-future-comm" data-mobile-group="commissions" type="button" onclick="toggleRepFutureCommQuickView()" title="Afficher vos commissions prévues dans les prochains mois" class="w-full sm:w-auto px-3.5 py-2 text-xs font-bold text-indigo-800 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition flex items-center justify-center gap-2 cursor-pointer">
-              <span>🔮 Commissions futures</span>
+              <span>🔮 Futures</span>
               <span id="rep-future-comm-badge" class="min-w-5 px-1.5 py-0.5 text-[11px] font-extrabold text-center rounded-full bg-indigo-600 text-white tabular-nums">0</span>
             </button>
             <button id="btn-rep-open-drawer" data-mobile-group="ventes" class="hidden px-4 py-2 text-xs font-extrabold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm items-center justify-center transition cursor-pointer">
@@ -1564,10 +1763,10 @@
               <thead>
                 <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider select-none">
                   <th onclick="toggleSortMesVentes('date_vente')" class="py-3.5 px-4 cursor-pointer hover:text-indigo-600 transition group">Date <span id="sort-ind-mes-date_vente" class="ml-1 text-indigo-600">↓</span></th>
-                  <th onclick="toggleSortMesVentes('client_nom')" class="py-3.5 px-4 cursor-pointer hover:text-indigo-600 transition group">Dossier & Client <span id="sort-ind-mes-client_nom" class="ml-1 text-slate-300 group-hover:text-indigo-400">⇅</span></th>
-                  <th id="th-rep-col" onclick="toggleSortMesVentes('rep_nom')" class="hidden py-3.5 px-4 cursor-pointer hover:text-indigo-600 transition group">Représentant <span id="sort-ind-mes-rep_nom" class="ml-1 text-slate-300 group-hover:text-indigo-400">⇅</span></th>
-                  <th onclick="toggleSortMesVentes('valeur')" class="py-3.5 px-4 text-right cursor-pointer hover:text-indigo-600 transition group">Montant vente <span id="sort-ind-mes-valeur" class="ml-1 text-slate-300 group-hover:text-indigo-400">⇅</span></th>
-                  <th onclick="toggleSortMesVentes('statut_depot')" class="py-3.5 px-4 cursor-pointer hover:text-indigo-600 transition group">Statut du dépôt <span id="sort-ind-mes-statut_depot" class="ml-1 text-slate-300 group-hover:text-indigo-400">⇅</span></th>
+                  <th onclick="toggleSortMesVentes('client_nom')" class="py-3.5 px-4 cursor-pointer hover:text-indigo-600 transition group">Client <span id="sort-ind-mes-client_nom" class="ml-1 text-slate-300 group-hover:text-indigo-400">⇅</span></th>
+                  <th id="th-rep-col" onclick="toggleSortMesVentes('rep_nom')" class="hidden py-3.5 px-4 cursor-pointer hover:text-indigo-600 transition group">Rep <span id="sort-ind-mes-rep_nom" class="ml-1 text-slate-300 group-hover:text-indigo-400">⇅</span></th>
+                  <th onclick="toggleSortMesVentes('valeur')" class="py-3.5 px-4 text-right cursor-pointer hover:text-indigo-600 transition group">Vente <span id="sort-ind-mes-valeur" class="ml-1 text-slate-300 group-hover:text-indigo-400">⇅</span></th>
+                  <th onclick="toggleSortMesVentes('statut_depot')" class="py-3.5 px-4 cursor-pointer hover:text-indigo-600 transition group">Dépôt <span id="sort-ind-mes-statut_depot" class="ml-1 text-slate-300 group-hover:text-indigo-400">⇅</span></th>
                   <th class="py-3.5 px-4 text-right">Actions</th>
                 </tr>
               </thead>
@@ -1588,7 +1787,7 @@
                   <th id="th-rep-comm-col" onclick="toggleSortMesVentes('rep_nom')" class="hidden py-3.5 px-4 cursor-pointer hover:text-indigo-600 transition">Représentant</th>
                   <th onclick="toggleSortMesVentes('valeur')" class="py-3.5 px-4 text-right cursor-pointer hover:text-indigo-600 transition">Vente</th>
                   <th onclick="toggleSortMesVentes('commission_rep')" class="py-3.5 px-4 text-right cursor-pointer hover:text-emerald-700 transition">Ma commission</th>
-                  <th onclick="toggleSortMesVentes('statut_depot')" class="py-3.5 px-4 cursor-pointer hover:text-indigo-600 transition">Dépôt & Paiement</th>
+                  <th onclick="toggleSortMesVentes('statut_depot')" class="py-3.5 px-4 cursor-pointer hover:text-indigo-600 transition">Statut</th>
                   <th class="py-3.5 px-4 text-right">Historique</th>
                 </tr>
               </thead>
@@ -1610,15 +1809,19 @@
               <span id="kpi-source-badge" class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 max-w-full truncate">⚡ Synchronisé avec le fichier de ventes</span>
             </div>
             <p class="text-xs text-slate-500 mt-1 leading-relaxed">Alimenté par votre base condensée et mis à jour automatiquement à chaque vente enregistrée.</p>
+            <div class="mt-2.5"><div class="ov-sub-switcher" role="group" aria-label="Vue KPI ou Équipe">
+              <button type="button" onclick="switchTab('tab-kpi')" class="is-active cursor-pointer">KPI</button>
+              <button type="button" onclick="switchTab('tab-classement')" class="cursor-pointer">Équipe</button>
+            </div></div>
           </div>
 
           <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
             <select id="kpi-select-month" class="hidden" aria-hidden="true"></select>
             <select id="kpi-select-ent" class="w-full sm:w-auto px-3.5 py-2 text-xs font-bold text-center bg-indigo-50/70 text-indigo-950 border border-indigo-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer">
-              <option value="ALL">🏢 Toutes les entreprises</option>
+              <option value="ALL">🏢 Toutes</option>
             </select>
             <select id="kpi-select-rep" class="w-full sm:w-auto px-3.5 py-2 text-xs font-bold text-center bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer">
-              <option value="ALL">👥 Toute l'équipe</option>
+              <option value="ALL">👥 Équipe</option>
               <option value="Olivier">Olivier</option>
               <option value="Jean-Sébastien">Jean-Sébastien (J-S)</option>
               <option value="Gabryel">Gabryel</option>
@@ -1643,13 +1846,13 @@
           <div class="w-full pt-3 mt-1 border-t border-slate-100 flex flex-col gap-2.5">
             <input type="hidden" id="kpi-period-mode" value="this_month" />
             <div id="kpi-quick-pills" class="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-              <button type="button" data-kpi-mode="this_week" onclick="setKpiPeriodQuick('this_week')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">📆 Cette semaine</button>
-              <button type="button" data-kpi-mode="this_month" onclick="setKpiPeriodQuick('this_month')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-extrabold rounded-xl bg-indigo-600 text-white shadow-2xs transition whitespace-nowrap cursor-pointer">📅 Ce mois-ci</button>
-              <button type="button" data-kpi-mode="specific_month" onclick="setKpiPeriodQuick('specific_month')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">🗓️ Choisir un mois</button>
-              <button type="button" data-kpi-mode="this_quarter" onclick="setKpiPeriodQuick('this_quarter')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">📊 Ce trimestre</button>
-              <button type="button" data-kpi-mode="this_year" onclick="setKpiPeriodQuick('this_year')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">🗓️ Cette année</button>
-              <button type="button" data-kpi-mode="all" onclick="setKpiPeriodQuick('all')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">∞ Cumul global</button>
-              <button type="button" data-kpi-mode="custom_range" onclick="setKpiPeriodQuick('custom_range')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">📌 Choisir une date précise</button>
+              <button type="button" data-kpi-mode="this_week" onclick="setKpiPeriodQuick('this_week')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">📆 Semaine</button>
+              <button type="button" data-kpi-mode="this_month" onclick="setKpiPeriodQuick('this_month')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-extrabold rounded-xl bg-indigo-600 text-white shadow-2xs transition whitespace-nowrap cursor-pointer">📅 Ce mois</button>
+              <button type="button" data-kpi-mode="specific_month" onclick="setKpiPeriodQuick('specific_month')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">🗓️ Mois précis</button>
+              <button type="button" data-kpi-mode="this_quarter" onclick="setKpiPeriodQuick('this_quarter')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">📊 Trimestre</button>
+              <button type="button" data-kpi-mode="this_year" onclick="setKpiPeriodQuick('this_year')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">🗓️ Année</button>
+              <button type="button" data-kpi-mode="all" onclick="setKpiPeriodQuick('all')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">∞ Tout</button>
+              <button type="button" data-kpi-mode="custom_range" onclick="setKpiPeriodQuick('custom_range')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">📌 Date précise</button>
             </div>
 
             <div id="kpi-specific-month-box" class="hidden flex items-center justify-center gap-2 text-xs">
@@ -1949,6 +2152,10 @@
                       <span id="classement-period-pill" class="px-2.5 py-0.5 text-[11px] font-extrabold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 max-w-full truncate">Ce mois-ci</span>
                     </div>
                     <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">Volumes signés, progression vers les objectifs et parts d'équipe (commissions strictement privées)</p>
+                    <div class="mt-2.5"><div class="ov-sub-switcher" role="group" aria-label="Vue KPI ou Équipe">
+              <button type="button" onclick="switchTab('tab-kpi')" class="cursor-pointer">KPI</button>
+              <button type="button" onclick="switchTab('tab-classement')" class="is-active cursor-pointer">Équipe</button>
+            </div></div>
                   </div>
                 </div>
               </div>
@@ -1958,12 +2165,12 @@
 
             <!-- BALISES RAPIDES EN ORDRE DE PÉRIODE + DATE SUR MESURE -->
             <div id="rank-quick-pills" class="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar pt-2 pb-0.5 border-t border-slate-100">
-              <button type="button" data-rank-mode="this_week" onclick="setRankPeriodQuick('this_week')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">📆 Cette semaine</button>
-              <button type="button" data-rank-mode="this_month" onclick="setRankPeriodQuick('this_month')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-extrabold rounded-xl bg-indigo-600 text-white shadow-2xs transition whitespace-nowrap cursor-pointer">📅 Ce mois-ci</button>
-              <button type="button" data-rank-mode="this_quarter" onclick="setRankPeriodQuick('this_quarter')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">📊 Ce trimestre</button>
-              <button type="button" data-rank-mode="this_year" onclick="setRankPeriodQuick('this_year')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">🗓️ Cette année</button>
-              <button type="button" data-rank-mode="all" onclick="setRankPeriodQuick('all')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">∞ Cumul global</button>
-              <button type="button" data-rank-mode="custom_range" onclick="setRankPeriodQuick('custom_range')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">📌 Choisir une date précise</button>
+              <button type="button" data-rank-mode="this_week" onclick="setRankPeriodQuick('this_week')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">📆 Semaine</button>
+              <button type="button" data-rank-mode="this_month" onclick="setRankPeriodQuick('this_month')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-extrabold rounded-xl bg-indigo-600 text-white shadow-2xs transition whitespace-nowrap cursor-pointer">📅 Ce mois</button>
+              <button type="button" data-rank-mode="this_quarter" onclick="setRankPeriodQuick('this_quarter')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">📊 Trimestre</button>
+              <button type="button" data-rank-mode="this_year" onclick="setRankPeriodQuick('this_year')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">🗓️ Année</button>
+              <button type="button" data-rank-mode="all" onclick="setRankPeriodQuick('all')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">∞ Tout</button>
+              <button type="button" data-rank-mode="custom_range" onclick="setRankPeriodQuick('custom_range')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">📌 Date précise</button>
             </div>
 
             <!-- PLAGE DE DATES SUR MESURE (CLASSEMENT) -->
@@ -2030,13 +2237,13 @@
             <select id="admin-filter-rep" class="w-full sm:w-auto px-3.5 py-2 text-xs font-bold text-center bg-slate-50 border border-slate-200 rounded-xl"></select>
             <select id="admin-filter-ent" class="w-full sm:w-auto px-3.5 py-2 text-xs font-bold text-center bg-slate-50 border border-slate-200 rounded-xl"></select>
             <select id="admin-filter-period" class="w-full sm:w-auto px-3.5 py-2 text-xs font-bold bg-indigo-50/70 text-indigo-950 border border-indigo-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer">
-              <option value="all" selected>∞ Toutes les dates</option>
-              <option value="this_week">📆 Cette semaine</option>
-              <option value="this_month">📅 Ce mois-ci</option>
-              <option value="this_quarter">📊 Ce trimestre</option>
-              <option value="this_year">🗓️ Cette année</option>
-              <option value="specific_month">🎯 Mois précis...</option>
-              <option value="custom_range">📌 Choisir une date précise (Du ... au ...)...</option>
+              <option value="all" selected>∞ Toutes</option>
+              <option value="this_week">📆 Semaine</option>
+              <option value="this_month">📅 Ce mois</option>
+              <option value="this_quarter">📊 Trimestre</option>
+              <option value="this_year">🗓️ Année</option>
+              <option value="specific_month">🎯 Mois précis</option>
+              <option value="custom_range">📌 Date précise (Du ... au ...)...</option>
             </select>
             <input id="admin-filter-month" type="month" class="hidden w-full sm:w-auto px-3 py-2 text-xs font-semibold bg-white border border-indigo-300 rounded-xl cursor-pointer" />
             <div id="admin-filter-custom-box" class="hidden flex flex-wrap items-center justify-center gap-2 w-full sm:w-auto text-xs">
@@ -2051,8 +2258,8 @@
             </div>
             <select id="admin-filter-statut" class="w-full sm:w-auto px-3.5 py-2 text-xs font-bold text-center bg-slate-50 border border-slate-200 rounded-xl">
               <option value="">Tous les statuts</option>
-              <option value="depot_attente">Dépôt à confirmer</option>
-              <option value="non_paye">Paiement non payé</option>
+              <option value="depot_attente">À confirmer</option>
+              <option value="non_paye">Non payé</option>
               <option value="paye">Payé</option>
             </select>
           </div>
@@ -2075,11 +2282,11 @@
                     <input id="select-all-ventes" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-600" />
                   </th>
                   <th onclick="toggleSortAdminVentes('date_vente')" class="py-3.5 px-3 cursor-pointer hover:text-indigo-600 transition group">Date <span id="sort-ind-adm-date_vente" class="ml-1 text-indigo-600">↓</span></th>
-                  <th onclick="toggleSortAdminVentes('entreprise_client')" class="py-3.5 px-3 cursor-pointer hover:text-indigo-600 transition group">Dossier & Représentant <span id="sort-ind-adm-entreprise_client" class="ml-1 text-slate-300 group-hover:text-indigo-400">⇅</span></th>
+                  <th onclick="toggleSortAdminVentes('entreprise_client')" class="py-3.5 px-3 cursor-pointer hover:text-indigo-600 transition group">Dossier & Rep <span id="sort-ind-adm-entreprise_client" class="ml-1 text-slate-300 group-hover:text-indigo-400">⇅</span></th>
                   <th onclick="toggleSortAdminVentes('valeur')" class="py-3.5 px-3 text-right cursor-pointer hover:text-indigo-600 transition group">Vente <span id="sort-ind-adm-valeur" class="ml-1 text-slate-300 group-hover:text-indigo-400">⇅</span></th>
                   <th onclick="toggleSortAdminVentes('commission_rep')" class="py-3.5 px-3 text-right cursor-pointer hover:text-indigo-600 transition group">Comm. Rep <span id="sort-ind-adm-commission_rep" class="ml-1 text-slate-300 group-hover:text-indigo-400">⇅</span></th>
                   <th onclick="toggleSortAdminVentes('commission_olivier')" class="py-3.5 px-3 text-right cursor-pointer hover:text-indigo-600 transition group">Comm. Olivier <span id="sort-ind-adm-commission_olivier" class="ml-1 text-slate-300 group-hover:text-indigo-400">⇅</span></th>
-                  <th onclick="toggleSortAdminVentes('statut_depot')" class="py-3.5 px-3 cursor-pointer hover:text-indigo-600 transition group">Suivi & Paiement <span id="sort-ind-adm-statut_depot" class="ml-1 text-slate-300 group-hover:text-indigo-400">⇅</span></th>
+                  <th onclick="toggleSortAdminVentes('statut_depot')" class="py-3.5 px-3 cursor-pointer hover:text-indigo-600 transition group">Statut <span id="sort-ind-adm-statut_depot" class="ml-1 text-slate-300 group-hover:text-indigo-400">⇅</span></th>
                   <th class="py-3.5 px-3 text-right">Actions</th>
                 </tr>
               </thead>
@@ -2113,12 +2320,12 @@
             <select id="dash-filter-period" class="px-3.5 py-2 text-xs font-bold bg-indigo-50/70 text-indigo-950 border border-indigo-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer">
               <option value="all" selected>🗓️ Toute l'année / Tout</option>
               <option value="future">🔮 Vue Futur (Mois à venir)</option>
-              <option value="this_week">📆 Cette semaine</option>
-              <option value="this_month">📅 Ce mois-ci</option>
-              <option value="this_quarter">📊 Ce trimestre</option>
-              <option value="this_year">🗓️ Cette année (2026)</option>
-              <option value="specific_month">🎯 Choisir un mois précis...</option>
-              <option value="custom_range">📌 Choisir une date précise (Du ... au ...)...</option>
+              <option value="this_week">📆 Semaine</option>
+              <option value="this_month">📅 Ce mois</option>
+              <option value="this_quarter">📊 Trimestre</option>
+              <option value="this_year">🗓️ Année (2026)</option>
+              <option value="specific_month">🎯 Mois précis</option>
+              <option value="custom_range">📌 Date précise (Du ... au ...)...</option>
             </select>
             <input id="dash-filter-month" type="month" title="Choisir un mois précis" class="hidden px-3 py-2 text-xs font-semibold bg-white border border-indigo-300 rounded-xl cursor-pointer" />
             <div id="dash-filter-custom-box" class="hidden flex flex-wrap items-center justify-center gap-2 text-xs">
@@ -2137,8 +2344,8 @@
         <div class="flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-2.5 rounded-2xl border border-slate-200/80 shadow-xs">
           <span class="text-xs font-bold text-slate-700">Base de calcul des commissions affichées :</span>
           <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-bold">
-            <button type="button" onclick="setCommDisplayMode('vendu')" id="btn-dash-comm-mode-vendu" class="px-3 py-1 rounded-lg bg-indigo-600 text-white shadow-2xs transition">1. Sur total vendu</button>
-            <button type="button" onclick="setCommDisplayMode('confirme')" id="btn-dash-comm-mode-confirme" class="px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition">2. Sur total confirmé (Dépôt reçu)</button>
+            <button type="button" onclick="setCommDisplayMode('vendu')" id="btn-dash-comm-mode-vendu" class="px-3 py-1 rounded-lg bg-indigo-600 text-white shadow-2xs transition">Vendu</button>
+            <button type="button" onclick="setCommDisplayMode('confirme')" id="btn-dash-comm-mode-confirme" class="px-3 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition">Confirmé</button>
           </div>
         </div>
 
@@ -2377,11 +2584,11 @@
 
             <div class="flex flex-wrap items-center gap-2">
               <select id="admin-ent-period-filter" onchange="document.getElementById('admin-ent-specific-month')?.classList.toggle('hidden', this.value !== 'specific_month'); renderAdminEntreprises();" class="h-10 px-3.5 text-xs font-bold bg-slate-50 text-slate-800 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer">
-                <option value="this_month" selected>📅 Ce mois-ci</option>
+                <option value="this_month" selected>📅 Ce mois</option>
                 <option value="last_month">⏪ Mois dernier</option>
-                <option value="specific_month">🎯 Mois précis...</option>
-                <option value="this_quarter">📊 Ce trimestre</option>
-                <option value="this_year">🗓️ Cette année</option>
+                <option value="specific_month">🎯 Mois précis</option>
+                <option value="this_quarter">📊 Trimestre</option>
+                <option value="this_year">🗓️ Année</option>
                 <option value="all">∞ Tout l'historique</option>
               </select>
               <input id="admin-ent-specific-month" type="month" onchange="renderAdminEntreprises()" class="hidden h-10 px-3 text-xs font-bold bg-white border border-indigo-300 rounded-xl cursor-pointer" />
@@ -2453,7 +2660,7 @@
             <div class="flex items-center gap-3 text-left">
               <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-200/80 flex items-center justify-center text-sm font-extrabold shrink-0">＋</span>
               <div>
-                <h3 class="text-sm font-extrabold text-slate-900">Ajouter une nouvelle entreprise partenaire</h3>
+                <h3 class="text-sm font-extrabold text-slate-900">Nouvelle entreprise</h3>
                 <p class="text-[11px] text-slate-500">Cliquez pour ouvrir le formulaire de création (nom, dépôt, objectif mensuel, courriel)</p>
               </div>
             </div>
@@ -2513,13 +2720,13 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <select id="admin-rep-period-filter" onchange="renderAdminEquipe()" class="h-10 px-3.5 text-xs font-bold bg-slate-50 text-slate-800 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer">
-                <option value="this_month" selected>📅 Ce mois-ci</option>
-                <option value="this_quarter">📊 Ce trimestre</option>
-                <option value="this_year">🗓️ Cette année</option>
+                <option value="this_month" selected>📅 Ce mois</option>
+                <option value="this_quarter">📊 Trimestre</option>
+                <option value="this_year">🗓️ Année</option>
                 <option value="all">∞ Tout l'historique</option>
               </select>
               <button type="button" id="btn-save-all-equipe-targets" class="h-10 px-4 text-xs font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-2xs transition shrink-0 cursor-pointer">
-                ✓ Enregistrer tous les objectifs
+                ✓ Tout enregistrer
               </button>
             </div>
           </div>
@@ -2534,7 +2741,7 @@
             <div class="flex items-center gap-3 text-left">
               <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-200/80 flex items-center justify-center text-sm font-extrabold shrink-0">＋</span>
               <div>
-                <h3 class="text-sm font-extrabold text-slate-900">Ajouter un nouveau membre à l'équipe</h3>
+                <h3 class="text-sm font-extrabold text-slate-900">Nouveau membre</h3>
                 <p class="text-[11px] text-slate-500">Le courriel doit correspondre au compte créé dans Supabase Authentication</p>
               </div>
             </div>
@@ -2595,9 +2802,9 @@
               <thead>
                 <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
                   <th class="py-3 px-4">Représentant</th>
-                  <th class="py-3 px-4">Objectif Commission ($ / mois)</th>
-                  <th class="py-3 px-4">Objectif Ventes ($ / mois)</th>
-                  <th class="py-3 px-4">Bonus Target (% ajouté)</th>
+                  <th class="py-3 px-4">Obj. Comm.</th>
+                  <th class="py-3 px-4">Obj. Ventes</th>
+                  <th class="py-3 px-4">Bonus %</th>
                   <th class="py-3 px-4 text-right">Action</th>
                 </tr>
               </thead>
@@ -2657,16 +2864,16 @@
 
           <div class="flex flex-wrap items-center gap-2">
             <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-bold">
-              <button type="button" id="btn-fin-tax-ht" onclick="setFinancesTaxMode('ht')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white shadow-2xs transition cursor-pointer">Hors taxes (Profit réel)</button>
-              <button type="button" id="btn-fin-tax-ttc" onclick="setFinancesTaxMode('ttc')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer">Avec TPS/TVQ (14,975 %)</button>
+              <button type="button" id="btn-fin-tax-ht" onclick="setFinancesTaxMode('ht')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white shadow-2xs transition cursor-pointer">Hors taxes</button>
+              <button type="button" id="btn-fin-tax-ttc" onclick="setFinancesTaxMode('ttc')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer">Avec taxes</button>
             </div>
             <select id="fin-filter-period" onchange="renderAdminFinances()" class="px-3.5 py-2 text-xs font-bold bg-indigo-50/70 text-indigo-950 border border-indigo-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer">
-              <option value="this_month" selected>📅 Ce mois-ci</option>
+              <option value="this_month" selected>📅 Ce mois</option>
               <option value="last_month">⏪ Mois dernier</option>
-              <option value="this_quarter">📊 Ce trimestre</option>
-              <option value="this_year">🗓️ Cette année</option>
+              <option value="this_quarter">📊 Trimestre</option>
+              <option value="this_year">🗓️ Année</option>
               <option value="all">∞ Tout l'historique</option>
-              <option value="specific_month">🎯 Mois précis...</option>
+              <option value="specific_month">🎯 Mois précis</option>
             </select>
             <input id="fin-filter-month" type="month" onchange="renderAdminFinances()" class="hidden px-3 py-2 text-xs font-semibold bg-white border border-indigo-300 rounded-xl cursor-pointer" />
           </div>
@@ -2746,7 +2953,7 @@
           <!-- COLONNE DROITE (5 cols) : COMMISSIONS À PAYER AUX REPRÉSENTANTS -->
           <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
             <div>
-              <h3 class="text-base font-extrabold text-slate-900">💸 Commissions à payer aux représentants</h3>
+              <h3 class="text-base font-extrabold text-slate-900">💸 Commissions à payer</h3>
               <p class="text-xs text-slate-500 mt-0.5">Distingue les commissions prêtes à verser (partenaire encaissé) de celles en attente d'encaissement.</p>
             </div>
 
@@ -2770,7 +2977,7 @@
         <div class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 class="text-base font-extrabold text-slate-900">💳 Dépenses d'opération &amp; Frais fixes</h3>
+              <h3 class="text-base font-extrabold text-slate-900">💳 Dépenses &amp; Frais fixes</h3>
               <p class="text-xs text-slate-500 mt-0.5">Logiciels, marketing, téléphonie, administration et frais fixes récurrents déduits automatiquement du profit réel.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -2778,11 +2985,11 @@
                 <span class="text-[11px] font-bold text-indigo-950 whitespace-nowrap">Mois cible :</span>
                 <input id="fin-recurring-target-month" type="month" title="Choisir le mois courant ou un mois antérieur" class="px-2 py-1 text-xs font-extrabold text-indigo-900 bg-white border border-indigo-200 rounded-lg cursor-pointer" />
                 <button type="button" onclick="applyRecurringExpensesToSelectedMonth()" class="px-3 py-1.5 text-xs font-extrabold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition whitespace-nowrap cursor-pointer">
-                  ↻ Générer les frais fixes
+                  ↻ Frais fixes
                 </button>
               </div>
               <button type="button" onclick="applyRecurringExpensesToPreviousMonth()" title="Copier automatiquement tous vos frais fixes sur le mois dernier" class="px-3 py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl transition whitespace-nowrap cursor-pointer">
-                ⏪ Appliquer au mois dernier
+                ⏪ Mois dernier
               </button>
             </div>
           </div>
@@ -2848,6 +3055,67 @@
 
       <section id="tab-route" class="hidden space-y-6"></section>
 
+      <!-- ============================================================ -->
+      <!-- ONGLET OUTILS : OPTIMISEUR DE TRAJET (VEDETTE) & UTILITAIRES -->
+      <!-- ============================================================ -->
+      <section id="tab-outils" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-200/80 flex items-center justify-center text-base shrink-0">🧰</span>
+            <span>Outils &amp; Ressources</span>
+          </h2>
+          <p class="text-xs text-slate-500 mt-1">Vos outils terrain, guides pratiques et raccourcis au même endroit.</p>
+        </div>
+
+        <!-- Carte vedette : Optimiseur de trajet -->
+        <div onclick="switchTab('tab-route')" class="ov-hero-accent rounded-2xl p-5 sm:p-6 cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 ov-bento-card">
+          <div class="flex items-start gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center text-2xl shrink-0">🧭</div>
+            <div class="space-y-1">
+              <div class="inline-flex px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-full bg-emerald-400/20 text-emerald-300 border border-emerald-400/30">Outil terrain</div>
+              <h3 class="text-base sm:text-lg font-extrabold text-white">Optimiseur de trajet</h3>
+              <p class="text-xs text-indigo-100/90 max-w-xl">Planifiez vos visites clients, optimisez l'ordre des arrêts et suivez votre kilométrage.</p>
+            </div>
+          </div>
+          <span class="px-4 py-2.5 rounded-xl bg-white text-slate-900 text-xs font-extrabold shrink-0 self-start sm:self-center">Ouvrir →</span>
+        </div>
+
+        <!-- Grille d'outils secondaires -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <button type="button" onclick="openTeamChatModal()" class="text-left bg-white hover:bg-slate-50/80 rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col gap-2 ov-bento-card cursor-pointer">
+            <span class="text-2xl">🏆</span>
+            <span class="text-sm font-extrabold text-slate-900">Korpo Top Earner</span>
+            <span class="text-xs text-slate-500">Canal d'équipe, messages vocaux, photos et alertes de ventes.</span>
+          </button>
+
+          <button type="button" onclick="openGlossaryModal()" class="text-left bg-white hover:bg-slate-50/80 rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col gap-2 ov-bento-card cursor-pointer">
+            <span class="text-2xl">📖</span>
+            <span class="text-sm font-extrabold text-slate-900">Glossaire Korpo</span>
+            <span class="text-xs text-slate-500">Explications claires de OTS, Suivi, HIT, Dépôt et commissions.</span>
+          </button>
+
+          <button type="button" onclick="KorpoGuide.start()" class="text-left bg-white hover:bg-slate-50/80 rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col gap-2 ov-bento-card cursor-pointer">
+            <span class="text-2xl">🧭</span>
+            <span class="text-sm font-extrabold text-slate-900">Guide de démarrage</span>
+            <span class="text-xs text-slate-500">Revoir la visite guidée rapide du portail.</span>
+          </button>
+
+          <button type="button" onclick="openGlobalClientSearch()" class="text-left bg-white hover:bg-slate-50/80 rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col gap-2 ov-bento-card cursor-pointer">
+            <span class="text-2xl">🔍</span>
+            <span class="text-sm font-extrabold text-slate-900">Recherche client</span>
+            <span class="text-xs text-slate-500">Retrouver un client instantanément dans tout l'historique.</span>
+          </button>
+
+          <button type="button" onclick="toggleColorTheme()" class="text-left bg-white hover:bg-slate-50/80 rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col gap-2 ov-bento-card cursor-pointer">
+            <span class="text-2xl theme-toggle-icon">🌙</span>
+            <span class="text-sm font-extrabold text-slate-900">Apparence</span>
+            <span class="text-xs text-slate-500">Basculer entre le mode clair et le mode sombre.</span>
+          </button>
+        </div>
+      </section>
+
+
+
       </main>
     </div>
 
@@ -2872,9 +3140,9 @@
     </div>
   </div>
 
-  <script src="route-optimizer.js?v=20261219restorev6" defer></script>
-  <script src="guide.js?v=20261219restorev6" defer></script>
-  <script src="app.js?v=20261219restorev6" defer></script>
+  <script src="route-optimizer.js?v=20261221cmd4overview" defer></script>
+  <script src="guide.js?v=20261221cmd4overview" defer></script>
+  <script src="app.js?v=20261221cmd4overview" defer></script>
 
 </body>
 </html>

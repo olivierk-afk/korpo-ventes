@@ -1173,139 +1173,6 @@ button[disabled] {
 }
 
 /* ===================================================================== */
-/* THÈME FORÊT & LIME — INSPIRÉ DU NOUVEAU DESIGN SYSTEM KORPO           */
-/* Palette : Vert forêt (#0b2b1d), Lime (#d9f96e), Fond sauge (#f4f7f5)  */
-/* ===================================================================== */
-
-:root {
-  --bg-page: #f4f7f5;
-  --bg-card: #ffffff;
-  --bg-subtle: #f8faf8;
-  --bg-muted: #edf2ef;
-  --border: #dfe7e2;
-  --border-strong: #c8d5cd;
-  --text-primary: #0b2b1d;
-  --text-secondary: #3f554a;
-  --text-muted: #647b70;
-  --korpo-forest: #0b2b1d;
-  --korpo-forest-2: #123c2a;
-  --korpo-lime: #d9f96e;
-  --korpo-lime-hover: #cef44e;
-}
-
-/* Fond général clair sauge très doux */
-html:not(.dark) body {
-  background-color: var(--bg-page) !important;
-  color: var(--text-primary) !important;
-}
-
-/* Sidebar gauche & barre basse mobile en vert forêt profond */
-html:not(.dark) #desktop-sidebar,
-html:not(.dark) #mobile-bottom-nav {
-  background-color: var(--korpo-forest) !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
-  color: #e6f0eb !important;
-}
-
-/* Onglet actif dans la sidebar / nav mobile en vert lime vif */
-html:not(.dark) .nav-btn.bg-indigo-600 {
-  background-color: var(--korpo-lime) !important;
-  color: var(--korpo-forest) !important;
-  box-shadow: 0 2px 10px rgba(217, 249, 110, 0.25) !important;
-}
-
-/* Bouton principal Déclarer une vente en lime */
-html:not(.dark) #desktop-sidebar button.bg-emerald-600,
-html:not(.dark) #btn-mobile-fab-sale {
-  background-color: var(--korpo-lime) !important;
-  color: var(--korpo-forest) !important;
-  border-color: var(--korpo-lime) !important;
-  box-shadow: 0 6px 18px rgba(11, 43, 29, 0.18) !important;
-}
-html:not(.dark) #desktop-sidebar button.bg-emerald-600:hover,
-html:not(.dark) #btn-mobile-fab-sale:hover {
-  background-color: var(--korpo-lime-hover) !important;
-}
-
-/* En-tête haut clair épuré (façon portail SaaS de la capture) */
-html:not(.dark) header.bg-slate-900 {
-  background-color: #ffffff !important;
-  color: var(--korpo-forest) !important;
-  border-bottom: 1px solid var(--border) !important;
-  box-shadow: 0 1px 4px rgba(11, 43, 29, 0.04) !important;
-}
-html:not(.dark) header.bg-slate-900 .text-white,
-html:not(.dark) header.bg-slate-900 span.font-extrabold {
-  color: var(--korpo-forest) !important;
-}
-html:not(.dark) header.bg-slate-900 .text-slate-200,
-html:not(.dark) header.bg-slate-900 .text-slate-300,
-html:not(.dark) header.bg-slate-900 .text-slate-400 {
-  color: var(--text-secondary) !important;
-}
-html:not(.dark) header.bg-slate-900 button.bg-slate-800\/95,
-html:not(.dark) header.bg-slate-900 #btn-global-search-open,
-html:not(.dark) header.bg-slate-900 #btn-admin-notif,
-html:not(.dark) header.bg-slate-900 #btn-refresh {
-  background-color: #f4f7f5 !important;
-  border-color: var(--border) !important;
-  color: var(--korpo-forest) !important;
-}
-html:not(.dark) header.bg-slate-900 button.bg-slate-800\/95:hover,
-html:not(.dark) header.bg-slate-900 #btn-global-search-open:hover,
-html:not(.dark) header.bg-slate-900 #btn-admin-notif:hover,
-html:not(.dark) header.bg-slate-900 #btn-refresh:hover {
-  background-color: #e6eee9 !important;
-}
-
-/* Cartes KPI foncées -> Dégradé vert forêt */
-html:not(.dark) .bg-gradient-to-br.from-slate-900.to-indigo-950,
-html:not(.dark) .bg-gradient-to-br.from-slate-900.via-slate-900.to-indigo-950,
-html:not(.dark) .bg-gradient-to-br.from-slate-900.via-indigo-950.to-slate-900,
-html:not(.dark) .rank-hero-banner {
-  background-image: linear-gradient(135deg, #0b2b1d 0%, #14432e 55%, #0e3323 100%) !important;
-  border-color: rgba(217, 249, 110, 0.25) !important;
-  box-shadow: 0 10px 26px -8px rgba(11, 43, 29, 0.28) !important;
-}
-html:not(.dark) .bg-gradient-to-br.from-slate-900.to-indigo-950 .text-emerald-400,
-html:not(.dark) .bg-gradient-to-br.from-slate-900.via-slate-900.to-indigo-950 .text-emerald-400 {
-  color: var(--korpo-lime) !important;
-}
-
-/* En-tête & bulles du canal de conversation dans le même style vert forêt / lime */
-html:not(.dark) .chat-header {
-  background-color: var(--korpo-forest) !important;
-  border-bottom-color: rgba(255, 255, 255, 0.1) !important;
-}
-html:not(.dark) .chat-bubble-out {
-  background-color: var(--korpo-forest-2) !important;
-  color: #ffffff !important;
-}
-html:not(.dark) #btn-send-chat {
-  background-color: var(--korpo-forest) !important;
-  color: var(--korpo-lime) !important;
-}
-html:not(.dark) #btn-send-chat:hover {
-  background-color: var(--korpo-forest-2) !important;
-}
-html:not(.dark) #btn-floating-chat-bubble {
-  background-color: var(--korpo-forest) !important;
-  border-color: rgba(217, 249, 110, 0.45) !important;
-  color: #ffffff !important;
-}
-html:not(.dark) .chat-unread-badge {
-  background-color: var(--korpo-lime) !important;
-  color: var(--korpo-forest) !important;
-}
-
-/* Pilules actives KPI / Classement */
-html:not(.dark) .kpi-pill-btn.bg-indigo-600,
-html:not(.dark) .rank-pill-btn.bg-indigo-600 {
-  background-color: var(--korpo-forest) !important;
-  color: var(--korpo-lime) !important;
-}
-
-/* ===================================================================== */
 /* EFFET GLASSMORPHISME UNIQUEMENT (CONSERVE EXACTEMENT TES COULEURS)    */
 /* ===================================================================== */
 
@@ -1387,4 +1254,272 @@ html.dark main section .bg-slate-50\/80,
 html.dark main section .bg-slate-50\/90 {
   background-color: rgba(30, 41, 59, 0.5) !important;
   border-color: rgba(255, 255, 255, 0.09) !important;
+}
+
+/* ===================================================================== */
+/* COMMANDE 1 : ALIGNEMENT À GAUCHE UNIFORME (SAUF MONTANTS & BADGES)     */
+/* - Textes, titres, labels, formulaires, dates, cartes : à gauche       */
+/* - Colonnes de montants ($) / tabular-nums .text-right : à droite      */
+/* - Boutons courts, badges, pilules, nav mobile, splash : centrés       */
+/* ===================================================================== */
+
+main,
+main section,
+main section > div:first-child,
+#tab-classement > div > div:first-child,
+#sale-drawer-backdrop form,
+#global-client-search-modal,
+#audit-modal,
+#dedup-modal,
+#trash-modal,
+#auto-email-modal,
+#weekly-digest-modal,
+#push-relance-modal,
+#payslip-modal,
+#kpi-import-modal,
+#rate-adjust-modal,
+#pwd-modal,
+#confirm-modal,
+#red-phone-rep-modal,
+#red-phone-incoming-modal {
+  text-align: left;
+}
+
+/* Titres, sous-titres, paragraphes et labels alignés à gauche */
+main h1, main h2, main h3, main h4, main h5, main h6,
+main p, main label,
+#sale-drawer-backdrop label,
+#sale-drawer-backdrop h3,
+#sale-drawer-backdrop p,
+#kpi-import-modal label,
+#auto-email-modal label {
+  text-align: left !important;
+}
+
+main > section > div:first-child h2,
+#tab-classement > div > div:first-child h2 {
+  justify-content: flex-start !important;
+}
+
+/* Champs de saisie, sélecteurs, dates et mois alignés à gauche */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.text-center),
+select,
+textarea,
+main input[type="date"]:not(.hidden),
+main input[type="month"]:not(.hidden),
+input[type="date"]:not(.hidden),
+input[type="month"]:not(.hidden) {
+  text-align: left !important;
+  justify-content: flex-start !important;
+}
+
+input[type="date"]::-webkit-date-and-time-value,
+input[type="month"]::-webkit-date-and-time-value,
+input[type="date"]::-webkit-datetime-edit,
+input[type="month"]::-webkit-datetime-edit {
+  text-align: left !important;
+  justify-content: flex-start !important;
+  margin-left: 0 !important;
+}
+
+/* Colonnes texte des tableaux alignées à gauche (on préserve .text-right pour les montants $) */
+main table th:not(.text-right):not(.text-center),
+main table td:not(.text-right):not(.text-center) {
+  text-align: left !important;
+}
+
+/* Préserver explicitement l'alignement à droite pour les colonnes financières / montants */
+main table th.text-right,
+main table td.text-right,
+.text-right {
+  text-align: right !important;
+}
+
+/* Préserver le centrage des boutons, badges, compteurs et écran de chargement */
+#korpo-startup-splash,
+#sale-celebration-overlay,
+#mobile-bottom-nav,
+#mobile-bottom-nav .nav-btn,
+#kpi-quick-pills .kpi-pill-btn,
+#rank-quick-pills .rank-pill-btn,
+main button,
+main table th.text-center,
+main table td.text-center {
+  text-align: center;
+}
+
+/* Exceptions : boutons de type menu / carte / ligne entière restent lisibles à gauche */
+#desktop-sidebar-nav .nav-btn,
+#mobile-admin-drawer-items .nav-btn,
+#user-menu-dropdown button,
+#admin-notif-dropdown button.w-full.text-left {
+  text-align: left !important;
+}
+
+/* ===================================================================== */
+/* COMMANDE 2 : EQUAL SPACING — ÉCHELLE COHÉRENTE À 4 NIVEAUX (4/8px)    */
+/* - Entre grandes sections : 24px (16px sur mobile)                     */
+/* - Entre cartes d'une grille : 16px                                    */
+/* - Padding interne des cartes : 20px (16px sur mobile)                 */
+/* - Lignes de tableaux : 12px 16px                                      */
+/* - Formulaires et modales : 14px                                       */
+/* ===================================================================== */
+
+:root {
+  --sp-section: 1.5rem;    /* 24px */
+  --sp-grid: 1rem;         /* 16px */
+  --sp-card: 1.25rem;      /* 20px */
+  --sp-form: 0.875rem;     /* 14px */
+  --sp-cell-y: 0.75rem;    /* 12px */
+  --sp-cell-x: 1rem;       /* 16px */
+}
+
+@media (max-width: 639px) {
+  :root {
+    --sp-section: 1rem;    /* 16px */
+    --sp-card: 1rem;       /* 16px */
+    --sp-cell-y: 0.625rem; /* 10px */
+    --sp-cell-x: 0.75rem;  /* 12px */
+  }
+}
+
+/* 1. Espacement vertical uniforme entre les grandes sections d'un onglet */
+main > section > * + *,
+#tab-classement > div > * + * {
+  margin-top: var(--sp-section) !important;
+}
+
+/* 2. Espacement uniforme entre les cartes dans toutes les grilles */
+main section .grid:not(.grid-cols-8):not(#dash-monthly-chart):not(#fin-forecast-chart):not(#kpi-quick-pills):not(#rank-quick-pills) {
+  gap: var(--sp-grid) !important;
+}
+
+/* 3. Padding interne uniforme des cartes principales */
+main section > div.bg-white,
+main section .rounded-2xl.bg-white,
+main section .rounded-3xl.bg-white,
+#monthly-goal-card,
+#daily-rdv-tracker-card,
+#kpi-editor-panel,
+#kpi-targets-panel {
+  padding: var(--sp-card) !important;
+}
+
+/* Conserver les conteneurs de tableaux sans padding parasite autour du scroll */
+main section > div.bg-white.overflow-hidden,
+main section .rounded-2xl.bg-white.overflow-hidden,
+main section .rounded-3xl.bg-white.overflow-hidden {
+  padding: 0 !important;
+}
+
+/* 4. Padding uniforme des cellules de tableaux */
+main table th,
+main table td {
+  padding: var(--sp-cell-y) var(--sp-cell-x) !important;
+}
+
+/* 5. Espacement uniforme dans les formulaires et modales */
+main form.grid,
+#sale-drawer-backdrop form,
+#kpi-import-modal form,
+#auto-email-modal form,
+#rate-adjust-modal form,
+#pwd-modal form {
+  gap: var(--sp-form) !important;
+}
+#sale-drawer-backdrop form > * + * {
+  margin-top: var(--sp-form) !important;
+}
+
+/* ===================================================================== */
+/* COMMANDE 4 : VUE D'ENSEMBLE (BENTO GRID) & MENU OUTILS (SLATE/INDIGO) */
+/* ===================================================================== */
+
+.ov-bento-card {
+  border-radius: 1.25rem;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+}
+
+.ov-bento-card:hover {
+  transform: translateY(-1px);
+}
+
+.ov-hero-accent {
+  background: linear-gradient(135deg, #0f172a 0%, #312e81 58%, #1e1b4b 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(129, 140, 248, 0.32) !important;
+  box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.35) !important;
+}
+
+html.dark .ov-hero-accent {
+  background: linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%) !important;
+  border-color: rgba(129, 140, 248, 0.42) !important;
+}
+
+.ov-sub-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 0.875rem;
+  border: 1px solid var(--border);
+  background: rgba(241, 245, 249, 0.78);
+}
+
+html.dark .ov-sub-switcher {
+  background: rgba(15, 23, 42, 0.72);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.ov-sub-switcher button {
+  padding: 0.4rem 0.9rem;
+  border-radius: 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  transition: all 150ms ease;
+  white-space: nowrap;
+}
+
+.ov-sub-switcher button.is-active {
+  background: #4f46e5;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.28);
+}
+
+.ov-sub-switcher button:not(.is-active) {
+  color: #475569;
+}
+
+html.dark .ov-sub-switcher button:not(.is-active) {
+  color: #cbd5e1;
+}
+
+#ov-monthly-chart .ov-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  height: 100%;
+  min-width: 0;
+}
+
+#ov-monthly-chart .ov-bar-stack {
+  width: 100%;
+  max-width: 2.25rem;
+  height: 140px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background: rgba(148, 163, 184, 0.12);
+}
+
+@media (max-width: 639px) {
+  #ov-monthly-chart .ov-bar-stack {
+    height: 112px;
+    max-width: 1.75rem;
+  }
 }
