@@ -15638,6 +15638,7 @@ Olivier — Korpo Solutions`;
 
     ['vente-rep', 'vente-entreprise', 'vente-client-nom', 'vente-valeur', 'vente-mois-comm', 'vente-date'].forEach(id => {
       const el = document.getElementById(id);
+      if (!el) return;
       el.addEventListener('input', updateDrawerCommissionPreview);
       el.addEventListener('keyup', updateDrawerCommissionPreview);
       el.addEventListener('change', updateDrawerCommissionPreview);
