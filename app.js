@@ -18201,16 +18201,29 @@ function renderOverviewDashboard() {
   setTxt('ov-kpi-pending', String(pendingSales.length));
   setTxt('ov-kpi-pending-sub', fmtMoney(pendingVol));
 
-  // Closing % depuis kpiStore du mois courant pour le rep connecté
+  // Closing % depuis kpiStore selon la période sélectionnée (Ce mois / Trimestre / Année)
   const repName = resolveKpiRepName(currentProfile.nom || '') || currentProfile.nom;
-  const mObj = kpiStore[currentMonthStr];
-  const rKpi = mObj?.reps?.[repName];
-  const rdvBooke = Number(rKpi?.['Booké']?.cumul || 0);
-  const rdvRea = Number(rKpi?.['RDV Réalisé']?.cumul || 0);
-  const cntVentes = Number(rKpi?.['Ventes OTS']?.cumul || 0) + Number(rKpi?.['Ventes SUIVI']?.cumul || 0);
-  const closingPct = rdvRea > 0 ? (cntVentes / rdvRea) * 100 : 0;
+  const curMonthObj = kpiStore[currentMonthStr]?.reps?.[repName];
+  const rdvBooke = Number(curMonthObj?.['Booké']?.cumul || 0);
+  const rdvReaMonth = Number(curMonthObj?.['RDV Réalisé']?.cumul || 0);
+
+  const periodMonths = Object.keys(kpiStore || {}).filter(ym => {
+    if (!isValidYearMonth(ym)) return false;
+    if (overviewPeriodMode === 'this_quarter') return getQuarterForMonth(ym) === curQ;
+    if (overviewPeriodMode === 'this_year') return ym.startsWith(curY);
+    return ym === currentMonthStr;
+  });
+  let periodRdvRea = 0;
+  let periodCntVentes = 0;
+  periodMonths.forEach(ym => {
+    const rk = kpiStore[ym]?.reps?.[repName];
+    if (!rk) return;
+    periodRdvRea += Number(rk['RDV Réalisé']?.cumul || 0);
+    periodCntVentes += Number(rk['Ventes OTS']?.cumul || 0) + Number(rk['Ventes SUIVI']?.cumul || 0);
+  });
+  const closingPct = periodRdvRea > 0 ? (periodCntVentes / periodRdvRea) * 100 : 0;
   setTxt('ov-kpi-closing', `${closingPct.toFixed(1)} %`);
-  setTxt('ov-kpi-closing-sub', `${cntVentes} / ${rdvRea} RDV`);
+  setTxt('ov-kpi-closing-sub', `${periodCntVentes} / ${periodRdvRea} RDV`);
 
   // Top 3 partenaires
   const partnerTotals = {};
@@ -18256,7 +18269,7 @@ function renderOverviewDashboard() {
   const todayRdv = getTodayDailyRdvEntry(repName);
   setTxt('ov-rdv-booke-val', String(todayRdv.booke));
   setTxt('ov-rdv-realise-val', String(todayRdv.rdv));
-  setTxt('ov-rdv-month-pill', `${rdvBooke} bookés • ${rdvRea} réa.`);
+  setTxt('ov-rdv-month-pill', `${rdvBooke} bookés • ${rdvReaMonth} réa.`);
 
   // Graphique 6 derniers mois (COMMISSIONS : confirmées vs à confirmer, avec montant affiché)
   const chartBox = document.getElementById('ov-monthly-chart');
