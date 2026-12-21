@@ -1669,6 +1669,76 @@
     let sb = null;
     let currentUser = null;
     let currentProfile = null;
+
+    // =========================================================================
+    // BASCULE GLOBALE ADMIN / VENDEUR (POUR OLIVIER ADMINISTRATEUR)
+    // =========================================================================
+    let adminViewMode = localStorage.getItem('korpo_admin_view_mode_v1') || 'admin'; // 'admin' | 'vendeur'
+    function isEffectiveAdminView() {
+      return currentProfile?.role === 'admin' && adminViewMode !== 'vendeur';
+    }
+    function syncAdminViewModeUI() {
+      const isRealAdmin = currentProfile?.role === 'admin';
+      const isSellerMode = isRealAdmin && adminViewMode === 'vendeur';
+      const hdrBtn = document.getElementById('btn-admin-view-mode-toggle');
+      const hdrIcon = document.getElementById('admin-view-mode-icon');
+      const hdrLbl = document.getElementById('admin-view-mode-label');
+      const roleBadge = document.getElementById('header-role-badge');
+      const menuBtn = document.getElementById('menu-item-admin-view-mode');
+      const menuIcon = document.getElementById('menu-view-mode-icon');
+      const menuText = document.getElementById('menu-view-mode-text');
+      const menuBadge = document.getElementById('menu-view-mode-badge');
+
+      if (hdrBtn) {
+        hdrBtn.classList.toggle('hidden', !isRealAdmin);
+        hdrBtn.className = isSellerMode
+          ? 'h-7 px-2.5 rounded-full text-[11px] font-extrabold border border-emerald-400/50 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 transition cursor-pointer inline-flex items-center gap-1 shrink-0'
+          : 'h-7 px-2.5 rounded-full text-[11px] font-extrabold border border-amber-400/50 bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 transition cursor-pointer inline-flex items-center gap-1 shrink-0';
+      }
+      if (hdrIcon) hdrIcon.textContent = isSellerMode ? '👤' : '🛡️';
+      if (hdrLbl) hdrLbl.textContent = isSellerMode ? 'Vue Vendeur' : 'Vue Admin';
+      if (roleBadge && isRealAdmin) {
+        roleBadge.textContent = isSellerMode ? 'Vendeur (Olivier)' : 'Administrateur';
+      }
+      if (menuBtn) menuBtn.classList.toggle('hidden', !isRealAdmin);
+      if (menuIcon) menuIcon.textContent = isSellerMode ? '🛡️' : '👤';
+      if (menuText) menuText.textContent = isSellerMode ? 'Revenir en vue Admin' : 'Passer en vue Vendeur';
+      if (menuBadge) {
+        menuBadge.textContent = isSellerMode ? 'Vendeur' : 'Admin';
+        menuBadge.className = isSellerMode
+          ? 'text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-600 text-white'
+          : 'text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-amber-500 text-slate-950';
+      }
+
+      // Afficher / masquer les boutons réservés à l'admin dans le Tableau KPI
+      ['btn-kpi-targets-toggle', 'btn-kpi-edit-toggle', 'btn-kpi-import-open', 'btn-kpi-export-csv', 'btn-kpi-rep-targets-inline', 'btn-kpi-client-targets-inline'].forEach(btnId => {
+        const el = document.getElementById(btnId);
+        if (el) el.classList.toggle('hidden', !isEffectiveAdminView());
+      });
+      if (isSellerMode) {
+        document.getElementById('admin-pending-banner')?.classList.add('hidden');
+        document.getElementById('kpi-editor-panel')?.classList.add('hidden');
+        document.getElementById('kpi-targets-panel')?.classList.add('hidden');
+        document.getElementById('kpi-import-modal')?.classList.add('hidden');
+      }
+    }
+
+    window.toggleAdminViewMode = () => {
+      if (currentProfile?.role !== 'admin') return;
+      adminViewMode = adminViewMode === 'admin' ? 'vendeur' : 'admin';
+      try { localStorage.setItem('korpo_admin_view_mode_v1', adminViewMode); } catch (e) {}
+      syncAdminViewModeUI();
+      buildNavigation();
+      if (typeof renderOverviewDashboard === 'function') renderOverviewDashboard();
+      if (typeof renderOverviewCalendar === 'function') renderOverviewCalendar();
+      if (typeof renderMesVentes === 'function') renderMesVentes();
+      if (typeof renderKpiDashboard === 'function') renderKpiDashboard();
+      if (typeof renderClassement === 'function') renderClassement();
+      toast(adminViewMode === 'vendeur'
+        ? '👤 Vue Vendeur activée — vous voyez uniquement vos statistiques personnelles'
+        : '🛡️ Vue Administrateur activée — accès complet à l’ensemble de l’équipe');
+    };
+
     let selectedSaleIds = new Set();
     let currentFilteredAdminSales = [];
     let state = {
@@ -2691,7 +2761,7 @@
       if (menuNameEl) menuNameEl.textContent = profile.nom;
       if (menuEmailEl) menuEmailEl.textContent = profile.courriel;
       document.getElementById('header-avatar').textContent = profile.nom.slice(0, 2).toUpperCase();
-      document.getElementById('header-role-badge').textContent = profile.role === 'admin' ? 'Administrateur' : 'Rep';
+      syncAdminViewModeUI();
 
       const isAdminRole = profile.role === 'admin';
       ['btn-kpi-targets-toggle', 'btn-kpi-edit-toggle', 'btn-kpi-import-open', 'btn-kpi-export-csv', 'btn-kpi-rep-targets-inline', 'btn-kpi-client-targets-inline'].forEach(btnId => {
@@ -2759,7 +2829,7 @@
     };
 
     function buildNavigation() {
-      const isAdmin = currentProfile.role === 'admin';
+      const isAdmin = isEffectiveAdminView();
 
       const primaryItems = [
         { id: 'tab-mes-ventes', icon: '💵', shortLabel: 'Ventes', label: 'Mes ventes' },
@@ -18175,9 +18245,10 @@ function renderOverviewDashboard() {
     return ym === currentMonthStr;
   };
 
-  // Filtrer STRICTEMENT sur les ventes personnelles de l'utilisateur connecté (éviter de mélanger avec la vue Admin)
+  // En mode Admin, afficher l'ensemble de la vue ; en mode Vendeur (ou Rep), filtrer STRICTEMENT sur ses propres ventes
   const isAdminUser = currentProfile?.role === 'admin';
   const myOwnSalesOnly = (state.mesVentes || []).filter(v => {
+    if (isEffectiveAdminView()) return true;
     if (!isAdminUser) return true;
     return String(v.representant_id) === String(currentProfile.id);
   });
@@ -18311,7 +18382,7 @@ function renderOverviewRecentSales() {
   const q = String(document.getElementById('ov-recent-search')?.value || '').trim().toLowerCase();
   const isAdminUser = currentProfile?.role === 'admin';
   const rows = [...(state.mesVentes || [])]
-    .filter(v => !isAdminUser || String(v.representant_id) === String(currentProfile.id))
+    .filter(v => isEffectiveAdminView() || !isAdminUser || String(v.representant_id) === String(currentProfile.id))
     .sort((a, b) => String(b.date_vente || '').localeCompare(String(a.date_vente || '')))
     .filter(v => {
       if (!q) return true;
