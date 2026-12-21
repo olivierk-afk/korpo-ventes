@@ -14,11 +14,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261221cmd6ovcommchart" />
+  <link rel="stylesheet" href="styles.css?v=20261221cmd7unified" />
   <script>
     (function() {
       try {
-        var UI_VER = '20261221cmd6ovcommchart';
+        var UI_VER = '20261221cmd7unified';
         if (localStorage.getItem('korpo_ui_ver') !== UI_VER) {
           localStorage.setItem('korpo_ui_ver', UI_VER);
           if ('caches' in window) {
@@ -176,7 +176,7 @@
 
   <!-- OVERLAY DE FÉLICITATIONS LORS D'UNE NOUVELLE VENTE -->
   <div id="sale-celebration-overlay" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
-    <div class="animate-celebration-card bg-white rounded-3xl border border-emerald-200 shadow-2xl max-w-sm w-full p-6 text-center space-y-4 relative overflow-hidden">
+    <div class="animate-celebration-card bg-white rounded-2xl border border-emerald-200 shadow-2xl max-w-sm w-full p-6 text-center space-y-4 relative overflow-hidden">
       <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center text-3xl shadow-lg shadow-emerald-600/25">
         🎉
       </div>
@@ -607,7 +607,7 @@
 
   <!-- MODALE RAPPORT HEBDOMADAIRE EXÉCUTIF (VENDREDI 17H / EN 1 CLIC) -->
   <div id="weekly-digest-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-drawer">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden animate-drawer">
       <div class="px-6 py-4 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-3 min-w-0">
           <span class="w-10 h-10 rounded-2xl bg-emerald-500/20 text-emerald-300 border border-emerald-400/35 flex items-center justify-center text-lg shrink-0">📊</span>
@@ -646,7 +646,7 @@
 
   <!-- MODALE SÉLECTION DES REPRÉSENTANTS POUR RELANCE PUSH DÉPÔTS -->
   <div id="push-relance-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-lg w-full max-h-[88vh] flex flex-col overflow-hidden animate-drawer">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-lg w-full max-h-[88vh] flex flex-col overflow-hidden animate-drawer">
       <div class="px-5 py-4 bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white flex items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-2.5 min-w-0">
           <span class="w-9 h-9 rounded-xl bg-amber-500/25 text-amber-300 border border-amber-400/35 flex items-center justify-center text-base shrink-0">🔔</span>
@@ -1374,7 +1374,7 @@
       <!-- ============================================================ -->
       <section id="tab-overview" class="space-y-6">
         <!-- En-tête salutation + période -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="korpo-page-header bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="min-w-0">
             <h2 id="ov-greeting-title" class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Bonjour 👋</h2>
             <p id="ov-greeting-subtitle" class="text-xs text-slate-500 mt-1">Suivez vos ventes, commissions, objectifs et rendez-vous en un coup d'œil.</p>
@@ -2141,7 +2141,7 @@
       <section id="tab-classement" class="hidden space-y-6">
         <div class="max-w-5xl mx-auto space-y-5">
           <!-- EN-TÊTE ET FILTRES RAPIDES EN 1 CLIC -->
-          <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-xs space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <div class="flex items-start sm:items-center gap-3 min-w-0">
@@ -2187,7 +2187,7 @@
           </div>
 
           <!-- BANDEAU OBJECTIF COLLECTIF DE L'ÉQUIPE & 4 CARTES KPI -->
-          <div id="classement-team-hero" class="rank-hero-banner bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 rounded-3xl border border-indigo-500/30 p-5 sm:p-6 text-white shadow-lg space-y-5"></div>
+          <div id="classement-team-hero" class="rank-hero-banner bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 rounded-2xl border border-indigo-500/30 p-5 sm:p-6 text-white shadow-lg space-y-5"></div>
 
           <!-- PODIUM TOP 3 -->
           <div id="classement-podium" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end"></div>
@@ -2206,8 +2206,8 @@
       <!-- ============================================================ -->
       <!-- ONGLET 4 : TOUTES LES VENTES & CSV (ADMIN UNIQUEMENT)        -->
       <!-- ============================================================ -->
-      <section id="tab-admin-ventes" class="hidden space-y-5">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <section id="tab-admin-ventes" class="hidden space-y-6">
+        <div class="korpo-page-header bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <h2 class="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2"><span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center text-base">📋</span><span>Registre global des ventes</span></h2>
             <p class="text-xs text-slate-500 mt-0.5">Modifiez, dupliquez, validez en lot, importez ou exportez vos dossiers</p>
@@ -2300,7 +2300,7 @@
       <!-- ONGLET 5 : TABLEAU DE BORD ANALYTIQUE (ADMIN UNIQUEMENT)     -->
       <!-- ============================================================ -->
       <section id="tab-admin-dashboard" class="hidden space-y-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="korpo-page-header bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h2 class="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2"><span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-200/80 flex items-center justify-center text-base">📈</span><span>Tableau de bord exécutif</span></h2>
             <p class="text-xs text-slate-500 mt-0.5">Vue consolidée, graphique mensuel et relevés de paie imprimables</p>
@@ -2567,7 +2567,7 @@
       <!-- ============================================================ -->
       <section id="tab-admin-entreprises" class="hidden space-y-6">
         <!-- EN-TÊTE + KPI + BARRE WAVE HARMONISÉE -->
-        <div class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-5">
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div class="text-left">
               <div class="flex flex-wrap items-center gap-2.5">
@@ -2655,7 +2655,7 @@
         </div>
 
         <!-- AJOUTER UNE ENTREPRISE PARTENAIRE (ACCORDÉON ÉPURÉ) -->
-        <details class="korpo-card-accordion bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <details class="korpo-card-accordion bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
           <summary class="px-5 sm:px-6 py-4 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition">
             <div class="flex items-center gap-3 text-left">
               <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-200/80 flex items-center justify-center text-sm font-extrabold shrink-0">＋</span>
@@ -2704,7 +2704,7 @@
       <!-- ============================================================ -->
       <section id="tab-admin-equipe" class="hidden space-y-6">
         <!-- EN-TÊTE + KPI ÉQUIPE -->
-        <div class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-5">
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div class="text-left">
               <div class="flex flex-wrap items-center gap-2.5">
@@ -2736,7 +2736,7 @@
         </div>
 
         <!-- AJOUTER UN NOUVEAU MEMBRE (ACCORDÉON ÉPURÉ) -->
-        <details class="korpo-card-accordion bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <details class="korpo-card-accordion bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
           <summary class="px-5 sm:px-6 py-4 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition">
             <div class="flex items-center gap-3 text-left">
               <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-200/80 flex items-center justify-center text-sm font-extrabold shrink-0">＋</span>
@@ -2790,7 +2790,7 @@
         <div id="admin-reps-cards-grid" class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-stretch"></div>
 
         <!-- TABLEAU CONSOLIDÉ DES TARGETS & BONUS MENSUELS -->
-        <div class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-left">
             <div>
               <h3 class="text-sm sm:text-base font-extrabold text-slate-900">🎯 Grille rapide des objectifs &amp; bonus mensuels</h3>
@@ -2814,7 +2814,7 @@
         </div>
 
         <!-- CONFIGURATION TÉLÉPHONE ROUGE : NUMÉRO DE CELLULAIRE DU DIRECTEUR -->
-        <div class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left">
             <div class="flex items-start sm:items-center gap-3">
               <span class="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 flex items-center justify-center text-xl shrink-0">☎️</span>
@@ -2850,7 +2850,7 @@
       <!-- ============================================================ -->
       <section id="tab-admin-finances" class="hidden space-y-6">
         <!-- EN-TÊTE & FILTRES PÉRIODE + TAXES -->
-        <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2.5">
               <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
@@ -2886,7 +2886,7 @@
         <div id="fin-tax-cash-banner" class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs flex flex-wrap items-center justify-between gap-4 text-xs"></div>
 
         <!-- PRÉVISIONS FINANCIÈRES MENSUELLES & ANNUELLES (12 MOIS) -->
-        <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 rounded-3xl border border-indigo-500/30 p-5 sm:p-6 text-white shadow-lg space-y-5">
+        <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 rounded-2xl border border-indigo-500/30 p-5 sm:p-6 text-white shadow-lg space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div class="flex flex-wrap items-center gap-2">
@@ -2922,7 +2922,7 @@
         <!-- GRILLE PRINCIPALE : RAPPROCHEMENT WAVE + COMMISSIONS À RECEVOIR / PAYER -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <!-- COLONNE GAUCHE (7 cols) : COMMISSIONS À RECEVOIR DES PARTENAIRES & RAPPROCHEMENT WAVE -->
-          <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 class="text-base font-extrabold text-slate-900">🧾 Encaissements partenaires</h3>
@@ -2951,7 +2951,7 @@
           </div>
 
           <!-- COLONNE DROITE (5 cols) : COMMISSIONS À PAYER AUX REPRÉSENTANTS -->
-          <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
             <div>
               <h3 class="text-base font-extrabold text-slate-900">💸 Commissions à payer</h3>
               <p class="text-xs text-slate-500 mt-0.5">Distingue les commissions prêtes à verser (partenaire encaissé) de celles en attente d'encaissement.</p>
@@ -2974,7 +2974,7 @@
         </div>
 
         <!-- SECTION DÉPENSES & FRAIS FIXES KORPO -->
-        <div class="bg-white rounded-3xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 class="text-base font-extrabold text-slate-900">💳 Dépenses &amp; Frais fixes</h3>
@@ -3151,9 +3151,9 @@
     </div>
   </div>
 
-  <script src="route-optimizer.js?v=20261221cmd6ovcommchart" defer></script>
-  <script src="guide.js?v=20261221cmd6ovcommchart" defer></script>
-  <script src="app.js?v=20261221cmd6ovcommchart" defer></script>
+  <script src="route-optimizer.js?v=20261221cmd7unified" defer></script>
+  <script src="guide.js?v=20261221cmd7unified" defer></script>
+  <script src="app.js?v=20261221cmd7unified" defer></script>
 
 </body>
 </html>

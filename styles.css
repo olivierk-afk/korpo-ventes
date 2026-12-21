@@ -1601,3 +1601,31 @@ html.dark .mobile-nav-popup-item:hover,
 html.dark .mobile-nav-popup-item:active {
   background-color: rgba(129, 140, 248, 0.16);
 }
+
+/* ===================================================================== */
+/* COMMANDE 7 : UNIFORMISATION GLOBALE DES 11 PAGES (SLATE/INDIGO)       */
+/* ===================================================================== */
+
+main > section {
+  --page-radius: 1.25rem;
+}
+
+/* Toutes les cartes principales de section partagent le même rayon et le même rythme */
+main > section > div.bg-white,
+main > section .rounded-3xl,
+main > section .rounded-2xl {
+  border-radius: 1.25rem !important;
+}
+
+/* En-têtes de page uniformes */
+main > section .korpo-page-header,
+main > section > div:first-child.bg-white {
+  padding: var(--sp-card) !important;
+  border-radius: 1.25rem !important;
+  text-align: left !important;
+}
+
+/* Icônes d'en-tête homogènes (taille et rayon) */
+main > section h2 > span:first-child {
+  border-radius: 0.75rem !important;
+}
