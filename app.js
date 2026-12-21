@@ -18243,7 +18243,7 @@ function renderOverviewDashboard() {
   setTxt('ov-rdv-realise-val', String(todayRdv.rdv));
   setTxt('ov-rdv-month-pill', `${rdvBooke} bookés • ${rdvRea} réa.`);
 
-  // Graphique 6 derniers mois (confirmé vs en attente)
+  // Graphique 6 derniers mois (COMMISSIONS : confirmées vs à confirmer, avec montant affiché)
   const chartBox = document.getElementById('ov-monthly-chart');
   if (chartBox) {
     const months = [];
@@ -18255,16 +18255,17 @@ function renderOverviewDashboard() {
     const shortM = { '01': 'Jan', '02': 'Fév', '03': 'Mar', '04': 'Avr', '05': 'Mai', '06': 'Juin', '07': 'Juil', '08': 'Août', '09': 'Sep', '10': 'Oct', '11': 'Nov', '12': 'Déc' };
     const buckets = months.map(ym => {
       const list = (state.mesVentes || []).filter(v => getSaleStatsMonth(v) === ym);
-      const conf = list.filter(v => v.statut_depot === 'depot_recu').reduce((s, v) => s + Number(v.valeur || 0), 0);
-      const pend = list.filter(v => v.statut_depot !== 'depot_recu').reduce((s, v) => s + Number(v.valeur || 0), 0);
+      const conf = list.filter(v => v.statut_depot === 'depot_recu').reduce((s, v) => s + Number(v.commission_rep || 0), 0);
+      const pend = list.filter(v => v.statut_depot !== 'depot_recu').reduce((s, v) => s + Number(v.commission_rep || 0), 0);
       return { ym, lbl: shortM[ym.slice(5, 7)] || ym.slice(5, 7), conf, pend, tot: conf + pend };
     });
-    const maxVal = Math.max(1, ...buckets.map(b => b.tot));
+    const maxVal = Math.max(1, ...buckets.map(b => Math.max(0, b.tot)));
     chartBox.innerHTML = buckets.map(b => {
-      const confPct = Math.round((b.conf / maxVal) * 100);
-      const pendPct = Math.round((b.pend / maxVal) * 100);
+      const confPct = Math.max(0, Math.round((Math.max(0, b.conf) / maxVal) * 100));
+      const pendPct = Math.max(0, Math.round((Math.max(0, b.pend) / maxVal) * 100));
       return `
-        <div class="ov-bar-col" title="${esc(b.ym)} : ${fmtMoney0(b.conf)} confirmé / ${fmtMoney0(b.pend)} attente">
+        <div class="ov-bar-col" title="${esc(b.ym)} : ${fmtMoney(b.conf)} confirmé / ${fmtMoney(b.pend)} à confirmer (Total : ${fmtMoney(b.tot)})">
+          <span class="text-[10px] font-extrabold text-slate-900 dark:text-white tabular-nums leading-none whitespace-nowrap">${b.tot > 0 ? fmtMoney0(b.tot) : '0 $'}</span>
           <div class="ov-bar-stack">
             ${pendPct > 0 ? `<div class="w-full bg-amber-400 rounded-t-sm" style="height:${pendPct}%"></div>` : ''}
             ${confPct > 0 ? `<div class="w-full bg-indigo-600" style="height:${confPct}%"></div>` : ''}
