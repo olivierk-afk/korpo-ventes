@@ -18269,7 +18269,7 @@ function renderOverviewDashboard() {
     }
     const shortM = { '01': 'Jan', '02': 'Fév', '03': 'Mar', '04': 'Avr', '05': 'Mai', '06': 'Juin', '07': 'Juil', '08': 'Août', '09': 'Sep', '10': 'Oct', '11': 'Nov', '12': 'Déc' };
     const buckets = months.map(ym => {
-      const list = (state.mesVentes || []).filter(v => getSaleStatsMonth(v) === ym);
+      const list = myOwnSalesOnly.filter(v => getSaleStatsMonth(v) === ym);
       const conf = list.filter(v => v.statut_depot === 'depot_recu').reduce((s, v) => s + Number(v.commission_rep || 0), 0);
       const pend = list.filter(v => v.statut_depot !== 'depot_recu').reduce((s, v) => s + Number(v.commission_rep || 0), 0);
       return { ym, lbl: shortM[ym.slice(5, 7)] || ym.slice(5, 7), conf, pend, tot: conf + pend };
@@ -18296,7 +18296,9 @@ function renderOverviewDashboard() {
 
 function renderOverviewRecentSales() {
   const q = String(document.getElementById('ov-recent-search')?.value || '').trim().toLowerCase();
+  const isAdminUser = currentProfile?.role === 'admin';
   const rows = [...(state.mesVentes || [])]
+    .filter(v => !isAdminUser || String(v.representant_id) === String(currentProfile.id))
     .sort((a, b) => String(b.date_vente || '').localeCompare(String(a.date_vente || '')))
     .filter(v => {
       if (!q) return true;
