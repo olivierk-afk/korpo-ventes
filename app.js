@@ -2959,7 +2959,7 @@
         subV.classList.toggle('is-active', tabId === 'tab-mes-ventes');
         subC.classList.toggle('is-active', tabId === 'tab-mes-commissions');
       }
-      if (tabId === 'tab-overview') renderOverviewDashboard();
+      if (tabId === 'tab-overview') { renderOverviewDashboard(); renderOverviewCalendar(); }
       if (targetSectionId === 'tab-mes-ventes') applyMobilePersonalSplitLayout();
       if (tabId === 'tab-kpi') renderKpiDashboard();
       if (tabId === 'tab-route') window.KorpoRoute?.render();
@@ -18410,3 +18410,138 @@ window.openMobileNavPopup = (group) => {
 
   backdrop.classList.remove('hidden');
 };
+
+    // =========================================================================
+    // CALENDRIER MENSUEL INTERACTIF — STATS JOURNALIÈRES AU SURVOL (REP + ADMIN)
+    // =========================================================================
+    let _ovCalendarYm = (typeof currentMonthStr !== 'undefined' && isValidYearMonth(currentMonthStr))
+      ? currentMonthStr
+      : localYmd(new Date()).slice(0, 7);
+
+    window.shiftOverviewCalendarMonth = (delta) => {
+      const [yStr, mStr] = _ovCalendarYm.split('-');
+      const d = new Date(parseInt(yStr, 10), parseInt(mStr, 10) - 1 + delta, 1);
+      _ovCalendarYm = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      renderOverviewCalendar();
+    };
+
+    window.resetOverviewCalendarMonth = () => {
+      _ovCalendarYm = localYmd(new Date()).slice(0, 7);
+      renderOverviewCalendar();
+    };
+
+    function getDailyStatsForCalendarDay(dateStr) {
+      const isAdmin = currentProfile?.role === 'admin';
+      const myRepId = String(currentProfile?.id || '');
+      const myRepNorm = resolveKpiRepName(currentProfile?.nom || '');
+
+      // 1. Rendez-vous (bookés + réalisés)
+      let rdvRealises = 0;
+      let rdvBookes = 0;
+      Object.entries(dailyRdvLogsStore || {}).forEach(([k, entry]) => {
+        if (!entry || typeof entry !== 'object') return;
+        const parts = k.split('__');
+        const dStr = String(entry.date || parts[0] || '').trim().slice(0, 10);
+        if (dStr !== dateStr) return;
+        const entryRepNorm = resolveKpiRepName(entry.rep || parts[1] || '');
+        if (!isAdmin && myRepNorm && entryRepNorm !== myRepNorm) return;
+        rdvRealises += Number(entry.rdv || 0);
+        rdvBookes += Number(entry.booke || 0);
+      });
+
+      // 2. Ventes & commissions du jour (commission_rep pour les représentants, commission_olivier pour admin)
+      const sourceSales = isAdmin ? (state.ventes || []) : (state.mesVentes || []);
+      let nbVentes = 0;
+      let montantVentes = 0;
+      let montantComm = 0;
+
+      sourceSales.forEach(v => {
+        if (!v || String(v.date_vente || '').slice(0, 10) !== dateStr) return;
+        if (!isAdmin && myRepId && String(v.representant_id || '') !== myRepId) return;
+        nbVentes += 1;
+        montantVentes += Number(v.valeur || 0);
+        if (isAdmin) {
+          montantComm += Number(v.commission_olivier || 0);
+        } else {
+          montantComm += Number(v.commission_rep || 0);
+        }
+      });
+
+      return {
+        rdvRealises,
+        rdvBookes,
+        nbVentes,
+        montantVentes: Math.round(montantVentes * 100) / 100,
+        montantComm: Math.round(montantComm * 100) / 100,
+        isAdmin
+      };
+    }
+
+    function renderOverviewCalendar() {
+      const grid = document.getElementById('ov-calendar-grid');
+      const labelEl = document.getElementById('ov-calendar-month-label');
+      if (!grid || !labelEl) return;
+
+      const [yStr, mStr] = _ovCalendarYm.split('-');
+      const year = parseInt(yStr, 10);
+      const monthIdx = parseInt(mStr, 10) - 1;
+      const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+      const firstDow = new Date(year, monthIdx, 1).getDay(); // 0 = Dimanche
+      const todayStr = localYmd(new Date());
+
+      labelEl.textContent = formatYearMonthLabelFr(_ovCalendarYm);
+
+      const cells = [];
+      for (let i = 0; i < firstDow; i++) {
+        cells.push(`<div class="ov-cal-day is-empty"></div>`);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = `${year}-${String(monthIdx + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const stats = getDailyStatsForCalendarDay(dateStr);
+        const colIdx = (firstDow + day - 1) % 7;
+        const tipAlignCls = colIdx === 0 ? 'tip-left' : (colIdx === 6 ? 'tip-right' : '');
+        const hasActivity = stats.rdvRealises > 0 || stats.rdvBookes > 0 || stats.nbVentes > 0;
+        const isToday = dateStr === todayStr;
+
+        const dotsHtml = hasActivity
+          ? `<div class="flex items-center gap-1 mt-1">
+              ${stats.rdvRealises > 0 ? `<span class="w-1.5 h-1.5 rounded-full bg-indigo-500" title="${stats.rdvRealises} RDV"></span>` : ''}
+              ${stats.nbVentes > 0 ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500" title="${stats.nbVentes} vente(s)"></span>` : ''}
+            </div>`
+          : '';
+
+        const commLabel = stats.isAdmin ? 'Commission' : 'Ma commission';
+
+        cells.push(`
+          <div class="ov-cal-day ${hasActivity ? 'has-activity' : ''} ${isToday ? 'is-today' : ''} ${tipAlignCls}">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-extrabold ${isToday ? 'text-indigo-600' : 'text-slate-800 dark:text-slate-100'} tabular-nums">${day}</span>
+              ${stats.nbVentes > 0 ? `<span class="text-[10px] font-extrabold text-emerald-600 tabular-nums">${stats.nbVentes}</span>` : ''}
+            </div>
+            ${stats.montantComm > 0 ? `<div class="hidden sm:block text-[10px] font-bold text-indigo-600 dark:text-indigo-300 tabular-nums truncate">${fmtMoney0(stats.montantComm)}</div>` : dotsHtml}
+            <div class="ov-cal-tooltip">
+              <div class="font-extrabold text-indigo-300 border-b border-white/10 pb-1 mb-1.5">${esc(formatDateLabelFr(dateStr))}</div>
+              <div class="flex justify-between gap-2 tabular-nums">
+                <span class="text-slate-300">Rendez-vous :</span>
+                <strong class="text-white">${stats.rdvRealises}${stats.rdvBookes > 0 ? ` <span class="text-slate-400 font-normal">(${stats.rdvBookes} b.)</span>` : ''}</strong>
+              </div>
+              <div class="flex justify-between gap-2 tabular-nums">
+                <span class="text-slate-300">Nb ventes :</span>
+                <strong class="text-white">${stats.nbVentes}</strong>
+              </div>
+              <div class="flex justify-between gap-2 tabular-nums">
+                <span class="text-slate-300">Montant ventes :</span>
+                <strong class="text-emerald-400">${fmtMoney(stats.montantVentes)}</strong>
+              </div>
+              <div class="flex justify-between gap-2 tabular-nums">
+                <span class="text-slate-300">${commLabel} :</span>
+                <strong class="text-indigo-300">${fmtMoney(stats.montantComm)}</strong>
+              </div>
+            </div>
+          </div>
+        `);
+      }
+
+      grid.innerHTML = cells.join('');
+    }

@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261221cmd8lightclean" />
+  <link rel="stylesheet" href="styles.css?v=20261221calv1" />
   <script>
     (function() {
       try {
@@ -1561,6 +1561,31 @@
               </table>
             </div>
           </div>
+        </div>
+      
+        <!-- CALENDRIER MENSUEL INTERACTIF AVEC STATS AU SURVOL (REPRÉSENTANTS & ADMIN) -->
+        <div id="ov-calendar-card" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-4 ov-bento-card">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
+                <span>🗓️</span>
+                <span>Calendrier des performances journalières</span>
+              </h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">Survolez un jour du mois pour voir vos rendez-vous, ventes et commissions de la journée.</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="shiftOverviewCalendarMonth(-1)" title="Mois précédent" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs flex items-center justify-center transition cursor-pointer">◀</button>
+              <span id="ov-calendar-month-label" class="min-w-[130px] text-center text-xs sm:text-sm font-extrabold text-slate-900 capitalize"></span>
+              <button type="button" onclick="shiftOverviewCalendarMonth(1)" title="Mois suivant" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs flex items-center justify-center transition cursor-pointer">▶</button>
+              <button type="button" onclick="resetOverviewCalendarMonth()" class="ml-1 px-2.5 h-8 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[11px] font-bold transition cursor-pointer">Aujourd'hui</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-7 gap-1.5 text-center text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+            <div>Dim</div><div>Lun</div><div>Mar</div><div>Mer</div><div>Jeu</div><div>Ven</div><div>Sam</div>
+          </div>
+
+          <div id="ov-calendar-grid" class="grid grid-cols-7 gap-1.5 sm:gap-2"></div>
         </div>
       </section>
 
@@ -3153,7 +3178,7 @@
 
   <script src="route-optimizer.js?v=20261221cmd8lightclean" defer></script>
   <script src="guide.js?v=20261221cmd8lightclean" defer></script>
-  <script src="app.js?v=20261221cmd8lightclean" defer></script>
+  <script src="app.js?v=20261221calv1" defer></script>
 
 </body>
 </html>

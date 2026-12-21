@@ -1723,3 +1723,84 @@ html:not(.dark) #mobile-nav-popup-card {
   border: 1px solid #cbd5e1 !important;
   box-shadow: 0 18px 40px rgba(15, 23, 42, 0.22) !important;
 }
+
+/* ===================================================================== */
+/* CALENDRIER MENSUEL INTERACTIF + INFOBULLE AU SURVOL                   */
+/* ===================================================================== */
+
+.ov-cal-day {
+  position: relative;
+  min-height: 58px;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  padding: 0.4rem 0.45rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: default;
+  transition: border-color var(--transition), transform 140ms ease, box-shadow var(--transition);
+}
+.ov-cal-day:hover {
+  border-color: #6366f1;
+  box-shadow: 0 6px 16px rgba(99, 102, 241, 0.16);
+  transform: translateY(-1px);
+  z-index: 25;
+}
+.ov-cal-day.is-today {
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.18);
+}
+.ov-cal-day.is-empty {
+  background: transparent;
+  border-color: transparent;
+  pointer-events: none;
+}
+.ov-cal-day.has-activity {
+  background: rgba(99, 102, 241, 0.05);
+}
+html.dark .ov-cal-day.has-activity {
+  background: rgba(99, 102, 241, 0.12);
+}
+
+.ov-cal-tooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  width: 225px;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.875rem;
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid rgba(129, 140, 248, 0.4);
+  box-shadow: 0 14px 30px rgba(2, 6, 23, 0.45);
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 150ms ease, transform 150ms ease, visibility 150ms ease;
+  z-index: 40;
+}
+.ov-cal-day:hover .ov-cal-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+.ov-cal-day.tip-left .ov-cal-tooltip {
+  left: 0;
+  transform: translateX(0) translateY(4px);
+}
+.ov-cal-day.tip-left:hover .ov-cal-tooltip {
+  transform: translateX(0) translateY(0);
+}
+.ov-cal-day.tip-right .ov-cal-tooltip {
+  left: auto;
+  right: 0;
+  transform: translateX(0) translateY(4px);
+}
+.ov-cal-day.tip-right:hover .ov-cal-tooltip {
+  transform: translateX(0) translateY(0);
+}
