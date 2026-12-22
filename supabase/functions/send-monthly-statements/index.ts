@@ -4,9 +4,18 @@
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
+// Clé secrète du serveur : la clé nommée « korpo_2026_12 », sinon celle fournie par défaut par Supabase.
+function serverKey(): string {
+  try {
+    const named = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}")["korpo_2026_12"];
+    if (typeof named === "string" && named) return named;
+  } catch (_e) { /* format inattendu : clé par défaut */ }
+  return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+}
+
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY")!;
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const SUPABASE_SERVICE_ROLE_KEY = serverKey();
 const FROM_EMAIL = Deno.env.get("KORPO_FROM_EMAIL") || "Korpo Solutions <commissions@korposolutions.com>";
 
 const fmtMoney = (n: number) =>
@@ -25,7 +34,7 @@ const escHtml = (s: any) =>
 async function isAdminRequest(req: Request): Promise<boolean> {
   const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
   if (!jwt) return false;
-  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, serverKey(), { auth: { persistSession: false } });
   const { data, error } = await sb.auth.getUser(jwt);
   const email = String(data?.user?.email || "").trim().toLowerCase();
   if (error || !email) return false;
@@ -37,7 +46,7 @@ async function isAdminRequest(req: Request): Promise<boolean> {
 async function isCronRequest(req: Request): Promise<boolean> {
   const given = req.headers.get("x-cron-secret") || "";
   if (given.length < 32) return false;
-  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, serverKey(), { auth: { persistSession: false } });
   const { data, error } = await sb.rpc("korpo_verifier_secret_cron", { p: given });
   return !error && data === true;
 }
