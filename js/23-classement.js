@@ -807,7 +807,6 @@
             <div>
               <div class="flex items-center gap-2">
                 <span class="px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-full bg-amber-400/20 text-amber-300 border border-amber-300/30">Objectif Collectif</span>
-                <span class="text-xs font-semibold text-indigo-200">${esc(rankPeriod.label || 'Période active')}</span>
               </div>
               <div class="text-2xl sm:text-3xl font-extrabold text-white mt-1.5 tabular-nums">
                 ${fmtMoney(teamTotalVol)}
@@ -825,22 +824,18 @@
             <div class="h-full rounded-full transition-all duration-700 ${teamPct >= 100 ? 'bg-gradient-to-r from-emerald-400 to-teal-300' : 'bg-gradient-to-r from-indigo-400 via-sky-400 to-emerald-400'}" style="width: ${Math.min(100, teamPct)}%"></div>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+          <div class="kx-team-tiles grid grid-cols-3 gap-2 sm:gap-3">
             <div class="bg-white/10 rounded-2xl p-3 border border-white/10">
-              <div class="text-[11px] text-indigo-200 font-semibold">Volume équipe</div>
-              <div class="text-base sm:text-lg font-extrabold text-emerald-300 tabular-nums mt-0.5">${fmtMoney0(teamTotalVol)}</div>
-            </div>
-            <div class="bg-white/10 rounded-2xl p-3 border border-white/10">
-              <div class="text-[11px] text-indigo-200 font-semibold">Contrats signés</div>
-              <div class="text-base sm:text-lg font-extrabold text-white tabular-nums mt-0.5">${teamTotalDeals > 0 ? `${teamTotalDeals} dossier${teamTotalDeals > 1 ? 's' : ''}` : '—'}</div>
+              <div class="text-[11px] text-indigo-200 font-semibold">Dossiers</div>
+              <div class="text-base sm:text-lg font-extrabold text-white tabular-nums mt-0.5">${teamTotalDeals > 0 ? teamTotalDeals : '—'}</div>
             </div>
             <div class="bg-white/10 rounded-2xl p-3 border border-white/10">
               <div class="text-[11px] text-indigo-200 font-semibold">Panier moyen</div>
               <div class="text-base sm:text-lg font-extrabold text-sky-300 tabular-nums mt-0.5">${teamAvgTicket > 0 ? fmtMoney0(teamAvgTicket) : '—'}</div>
             </div>
             <div class="bg-white/10 rounded-2xl p-3 border border-white/10">
-              <div class="text-[11px] text-indigo-200 font-semibold">Objectifs atteints</div>
-              <div class="text-base sm:text-lg font-extrabold text-amber-300 tabular-nums mt-0.5">${unlockedRepsCount} / ${enriched.length} reps</div>
+              <div class="text-[11px] text-indigo-200 font-semibold">Objectifs</div>
+              <div class="text-base sm:text-lg font-extrabold text-amber-300 tabular-nums mt-0.5">${unlockedRepsCount} / ${enriched.length}</div>
             </div>
           </div>
         `;

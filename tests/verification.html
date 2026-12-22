@@ -92,6 +92,86 @@
       note(id === 'c2', 'rep : création d’un client par la fonction protégée');
     }
 
+    // Modifier une vente garde sa commission d'origine, sauf si le montant, le client, l'entreprise ou le représentant change
+    if (role === 'admin') {
+      const $ = (id) => w.document.getElementById(id);
+      const vente = w.eval("state.ventes.find(v => v.id === 'v1')");
+      const origine = { ...vente };
+      // Taux d'origine 4 % alors que la règle actuelle dit 5 %
+      Object.assign(vente, { taux_rep_applique: 0.04, taux_olivier_applique: 0.04, commission_rep: 400, commission_olivier: 400 });
+      const ecarts = [];
+      const attendre = (cas, rep) => { const c = w.computeDrawerCommissions(parseFloat($('vente-valeur').value)).cRep; if (Math.abs(c - rep) > 0.001) ecarts.push(cas + ' : ' + c + ' au lieu de ' + rep); };
+      w.openEditVenteDrawer('v1');
+      attendre('ouverture', 400);
+      $('vente-note').value = 'note corrigée';
+      $('vente-mois-comm').value = '2031-01';
+      attendre('note et mois changés', 400);
+      $('vente-mois-comm').value = origine.mois_commission;
+      $('vente-valeur').value = '20000';
+      attendre('montant changé (règle actuelle)', 1000);
+      $('vente-valeur').value = '10000';
+      attendre('montant remis', 400);
+      $('vente-rate-mode').value = 'no_bonus';
+      attendre('grille actuelle demandée', 500);
+      $('vente-rate-mode').value = 'auto';
+      $('vente-is-hit').checked = true;
+      $('vente-hit-bearer').value = 'rep';
+      $('vente-hit-amount').value = '50';
+      attendre('HIT ajouté au taux d’origine', 350);
+
+      // HIT existant sans détail enregistré : la déduction ne doit pas disparaître
+      Object.assign(vente, { commission_rep: 350, note: '[OTS] [HIT:REP] essai' });
+      w.openEditVenteDrawer('v1');
+      attendre('HIT existant conservé', 350);
+      $('vente-is-hit').checked = false;
+      attendre('HIT retiré', 400);
+
+      // Enregistrement réel du formulaire après avoir changé seulement la note
+      Object.assign(vente, { commission_rep: 400, note: '[OTS] essai' });
+      w.openEditVenteDrawer('v1');
+      $('vente-note').value = 'note corrigée';
+      window.__maj = [];
+      $('vente-valeur').form.requestSubmit();
+      for (let i = 0; i < 25 && !window.__maj.length; i++) await pause(200);
+      await pause(600);
+      const maj = window.__maj;
+      if (!maj.length) ecarts.push('enregistrement : rien n’a été envoyé');
+      else if (maj.some(m => 'commission_rep' in m && (m.commission_rep !== 400 || m.taux_rep_applique !== 0.04))) ecarts.push('enregistrement : ' + JSON.stringify(maj.map(m => [m.taux_rep_applique, m.commission_rep])));
+      Object.assign(vente, origine);
+      // Bonus dans l'ordre des ventes : objectif atteint le 17, la vente du 3 n'y a jamais droit
+      const liste = w.eval('state.ventes');
+      const mois = origine.mois_commission;
+      const fausse = (id, jour, valeur) => ({ ...origine, id, valeur, date_vente: mois + '-' + jour, created_at: mois + '-' + jour, taux_rep_applique: 0.05, taux_olivier_applique: 0.05, commission_rep: valeur * 0.05, commission_olivier: valeur * 0.05 });
+      liste.push(fausse('b3', '03', 20000), fausse('b17', '17', 200000), fausse('b20', '20', 30000));
+      const taux = (id, montant, rep) => { w.openEditVenteDrawer(id); $('vente-valeur').value = String(montant); attendre('vente ' + id + ' modifiée', rep); };
+      taux('b3', 25000, 1250);
+      taux('b17', 210000, 10500);
+      taux('b20', 40000, 2400);
+      liste.splice(liste.length - 3, 3);
+
+      // « Recalculer toutes les ventes » : HIT conservé, mois clôturé et vente sans règle intacts
+      const base = { ...origine, taux_rep_applique: 0.04, taux_olivier_applique: 0.04, commission_rep: 400, commission_olivier: 400 };
+      const avantListe = liste.slice();
+      liste.splice(0, liste.length,
+        { ...base, id: 'h', commission_rep: 250, note: '[OTS] [HIT:REP] essai' },
+        { ...base, id: 'f', mois_commission: '2020-01', date_vente: '2020-01-05' },
+        { ...base, id: 'x', entreprise_id: 'sans-regle' });
+      w.eval("closedMonths.add('2020-01')");
+      const confirmer = w.askConfirm;
+      w.askConfirm = async () => true;
+      window.__maj = [];
+      $('btn-recalc-all-rates').click();
+      for (let i = 0; i < 25 && !window.__maj.length; i++) await pause(200);
+      await pause(800);
+      w.askConfirm = confirmer;
+      w.eval("closedMonths.delete('2020-01')");
+      const envois = window.__maj.filter(m => 'commission_rep' in m).map(m => m.commission_rep);
+      if (envois.length !== 1 || envois[0] !== 350) ecarts.push('recalcul global : ' + JSON.stringify(envois) + ' au lieu de [350]');
+      liste.splice(0, liste.length, ...avantListe);
+
+      note(!ecarts.length, 'admin : modification d’une vente, ' + (ecarts.length ? ecarts.join(' ; ') : 'commission d’origine conservée'));
+    }
+
     // 3. Une section qui plante ne doit pas emporter les autres
     if (role === 'admin') {
       const original = w.renderClassement;
@@ -132,6 +212,7 @@ function fausseBase(role) {
         if (k === 'ilike') lignes = lignes.filter(l => String(l[args[0]]).toLowerCase() === String(args[1]).toLowerCase());
         if (k === 'range') lignes = lignes.slice(args[0], args[1] + 1);
         if (k === 'single' || k === 'maybeSingle') une = true;
+        if (k === 'update') (window.__maj = window.__maj || []).push(args[0]);
         return q;
       };
     } });

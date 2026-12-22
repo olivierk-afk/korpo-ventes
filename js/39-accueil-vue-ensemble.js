@@ -74,6 +74,7 @@ function renderOverviewDashboard() {
   setTxt('ov-rdv-month-pill', `Ce mois : ${rdvBooke} bookés · ${rdvReaMonth} réalisés`);
 
   renderOverviewHero({ repName, salesGoal, salesMonthVol, salesPct, mySales, pendingSales, periodRdvRea });
+  renderOverviewAdmin(mySales, myOwnSalesOnly, (ym) => overviewPeriodMode === 'this_quarter' ? getQuarterForMonth(ym) === curQ : overviewPeriodMode === 'this_year' ? ym.startsWith(curY) : ym === currentMonthStr);
 }
 
 // Grands chiffres, bandeau, commissions et liste « À faire »
@@ -155,4 +156,57 @@ function renderOverviewMotivation(d, liste, moi, equipe) {
       <span class="nom">${r.rang === moi ? 'Vous' : esc(r.nom)}</span><b>${fmtMoney0(r.total)}</b></li>`).join('')
     : '<li><span class="nom">Aucune vente ce mois-ci : la première place est libre.</span></li>';
 
+}
+
+// Vue équipe de l'accueil, réservée au mode administrateur
+function renderOverviewAdmin(sales, allSales, inPeriodYm) {
+  const box = document.getElementById('kx-admin');
+  if (!box) return;
+  const equipe = isEffectiveAdminView();
+  box.classList.toggle('hidden', !equipe);
+  if (!equipe) return;
+  const $ = (id) => document.getElementById(id);
+  const sum = (list, key) => list.reduce((s, v) => s + Number(v[key] || 0), 0);
+  const confirmed = sales.filter(v => v.statut_depot === 'depot_recu');
+  const pending = sales.filter(v => v.statut_depot !== 'depot_recu');
+
+  let rdv = 0, closed = 0;
+  Object.keys(kpiStore || {}).filter(ym => isValidYearMonth(ym) && inPeriodYm(ym)).forEach(ym => {
+    Object.values(kpiStore[ym]?.reps || {}).forEach(r => {
+      rdv += Number(r['RDV Réalisé']?.cumul || 0);
+      closed += Number(r['Ventes OTS']?.cumul || 0) + Number(r['Ventes SUIVI']?.cumul || 0);
+    });
+  });
+
+  const tile = (label, value, sub) => `<div class="kx-kpi"><small>${label}</small><strong>${value}</strong><span>${sub}</span></div>`;
+  $('kx-admin-kpis').innerHTML =
+    tile('Volume de l’équipe', fmtMoney0(sum(sales, 'valeur')), `Confirmé : ${fmtMoney0(sum(confirmed, 'valeur'))}`)
+    + tile('En attente de dépôt', fmtMoney0(sum(pending, 'valeur')), `${pending.length} dossier${pending.length > 1 ? 's' : ''}`)
+    + tile('Commissions représentants', fmtMoney0(sum(sales, 'commission_rep')), `Confirmé : ${fmtMoney0(sum(confirmed, 'commission_rep'))}`)
+    + tile('Commissions Olivier', fmtMoney0(sum(sales, 'commission_olivier')), `Confirmé : ${fmtMoney0(sum(confirmed, 'commission_olivier'))}`)
+    + tile('Closing', rdv > 0 ? `${(closed / rdv * 100).toFixed(1).replace('.', ',')} %` : '—', `${closed} vente${closed > 1 ? 's' : ''} / ${rdv} RDV`);
+
+  const short = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+  const months = Array.from({ length: 6 }, (_, i) => {
+    const m = new Date(today.getFullYear(), today.getMonth() - 5 + i, 1);
+    const ym = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}`;
+    return { label: short[m.getMonth()], total: sum(allSales.filter(v => getSaleStatsMonth(v) === ym), 'valeur') };
+  });
+  const max = Math.max(1, ...months.map(m => m.total));
+  $('kx-admin-months').innerHTML = months.map(m => `<div title="${fmtMoney(m.total)}"><b>${m.total ? `${Math.round(m.total / 1000)} k` : ''}</b><i style="height:${Math.max(3, m.total / max * 100)}%"></i><small>${m.label}</small></div>`).join('');
+
+  const nameOf = (v) => v.entreprise_nom || state.entreprises.find(e => String(e.id) === String(v.entreprise_id))?.nom || 'Autre';
+  const partners = {};
+  sales.forEach(v => { partners[nameOf(v)] = (partners[nameOf(v)] || 0) + Number(v.valeur || 0); });
+  const best = Object.entries(partners).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const row = (name, small, amount) => `<div class="kx-row"><span>${esc(name)}${small ? `<small>${esc(small)}</small>` : ''}</span><b>${fmtMoney0(amount)}</b></div>`;
+  const none = '<div class="kx-sub">Aucune vente sur cette période.</div>';
+  $('kx-admin-partners').innerHTML = best.map(([n, t]) => row(n, '', t)).join('') || none;
+
+  const recent = [...allSales].sort((a, b) => String(b.date_vente || '').localeCompare(String(a.date_vente || ''))).slice(0, 5);
+  $('kx-admin-recent').innerHTML = recent.map(v => {
+    const client = v.client_nom || state.clients.find(c => String(c.id) === String(v.client_id))?.nom || 'Client';
+    const rep = state.representants?.find(r => String(r.id) === String(v.representant_id))?.nom || '';
+    return row(client, [rep, nameOf(v), v.statut_depot === 'depot_recu' ? '' : 'à confirmer'].filter(Boolean).join(' · '), v.valeur);
+  }).join('') || none;
 }

@@ -625,3 +625,24 @@ html body #voice-sale-manual-input { background: #fff !important; color: #242426
 html body #voice-sale-assistant-box #voice-sale-manual-box button { background: #ffd65a !important; color: #242426 !important; }
 html body #form-new-vente .kx-sale-foot { bottom: -24px; margin-bottom: -24px; padding-bottom: 24px; z-index: 5; }
 html body #btn-header-chat .chat-unread-badge { background: #ffd65a !important; color: #242426 !important; z-index: 2; opacity: 1 !important; }
+
+/* ---------- Accueil administrateur ---------- */
+#kx-admin { margin-bottom: 1rem; }
+.kx-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: .75rem; margin-bottom: 1rem; }
+.kx-kpi { background: var(--bg-card); border: 1px solid var(--border); border-radius: 1.25rem; padding: .9rem 1rem; min-width: 0; }
+.kx-kpi small, .kx-kpi span { display: block; font-size: .76rem; color: var(--text-muted); }
+.kx-kpi strong { display: block; font-size: clamp(1.25rem, 2.2vw, 1.75rem); font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin: .15rem 0; }
+@media (max-width: 420px) { .kx-kpis { grid-template-columns: 1fr 1fr; } }
+.kx-admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
+.kx-months { display: flex; align-items: flex-end; gap: .5rem; height: 9rem; }
+.kx-months > div { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: .25rem; }
+.kx-months b { font-size: .7rem; font-weight: 600; }
+.kx-months i { display: block; width: 100%; max-width: 2rem; max-height: 6.5rem; border-radius: .5rem; background: #ffd65a; }
+.kx-months small { font-size: .7rem; color: var(--text-muted); }
+.kx-row { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .45rem 0; border-bottom: 1px solid var(--border); font-size: .85rem; }
+.kx-row:last-child { border-bottom: 0; }
+.kx-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kx-row span small { display: block; font-size: .72rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; }
+.kx-row b { font-variant-numeric: tabular-nums; white-space: nowrap; }
+html body .kx-team-tiles > div { padding: .6rem .5rem; min-width: 0; }
+@media (max-width: 639px) { html body #classement-team-hero { padding: 1rem; } html body #classement-team-hero > * + * { margin-top: .7rem; } }

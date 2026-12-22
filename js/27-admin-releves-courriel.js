@@ -2023,7 +2023,7 @@ Olivier — Korpo Solutions`;
       if (!state.ventes.length) return toast('Aucune vente à recalculer.', 'error');
       const ok = await askConfirm(
         `Recalculer les ${state.ventes.length} ventes ?`,
-        'Tous les taux et montants de commission seront mis à jour selon votre grille des taux actuelle.'
+        'Les taux et commissions seront mis à jour selon votre grille des taux actuelle. Les déductions HIT sont conservées; les mois clôturés et les ventes sans taux configuré ne sont pas touchés.'
       );
       if (!ok) return;
 
@@ -2041,15 +2041,23 @@ Olivier — Korpo Solutions`;
         const eff = getEffectiveRatesWithTargetBonus(v.representant_id, v.entreprise_id, v.client_id, ym, v.id, priorVol);
         runningRepMonthVol.set(key, priorVol + Number(v.valeur || 0));
 
-        const { tRep, tOli } = eff;
-        const cRep = Math.round(Number(v.valeur) * tRep * 100) / 100;
-        const cOli = Math.round(Number(v.valeur) * tOli * 100) / 100;
-
         const existingOv = saleBonusOverridesStore[String(v.id)];
         if (existingOv && (existingOv.customManual || existingOv.noBonus)) {
           continue;
         }
-        if (eff.bonusActive) {
+        // Mois clôturé : la base refuse la modification. Sans règle de taux : ne jamais mettre à 0.
+        if (isMonthClosed(v.mois_commission) || !eff.hasRule) continue;
+
+        const { tRep, tOli } = eff;
+        // Déduction HIT : ce qui manquait par rapport à montant × taux d'origine reste déduit
+        const isHit = isHitSale(v) || Boolean(existingOv?.isHit);
+        const deduction = (comm, taux) => isHit ? Math.max(0, Math.round((Math.round(Number(v.valeur) * Number(taux || 0) * 100) / 100 - Number(comm || 0)) * 100) / 100) : 0;
+        const cRep = Math.round((Number(v.valeur) * tRep - deduction(v.commission_rep, v.taux_rep_applique)) * 100) / 100;
+        const cOli = Math.round((Number(v.valeur) * tOli - deduction(v.commission_olivier, v.taux_olivier_applique)) * 100) / 100;
+
+        if (isHit) {
+          await saveSaleBonusOverride(v.id, { ...existingOv, tRep, tOli, cRep, cOli, isHit: true });
+        } else if (eff.bonusActive) {
           await saveSaleBonusOverride(v.id, { tRep, tOli, cRep, cOli });
         } else if (existingOv) {
           await saveSaleBonusOverride(v.id, null);

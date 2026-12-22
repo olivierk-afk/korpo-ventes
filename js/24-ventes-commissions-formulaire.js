@@ -6,20 +6,27 @@
         || state.taux.find(t => String(t.representant_id) === rStr && String(t.entreprise_id) === eStr && !t.client_id);
     }
 
-    function getRepMonthPriorSalesVolume(repId, ym, excludeSaleId = null) {
+    // Volume vendu avant cette vente (par date de vente, puis ordre de saisie) : une vente faite avant
+    // l'atteinte de l'objectif n'obtient jamais le bonus, même modifiée plus tard.
+    function getRepMonthPriorSalesVolume(repId, ym, excludeSaleId = null, saleDate = null) {
       const rStr = String(repId || '');
       const targetYm = ym || currentMonthStr;
       const sourceList = (state.ventes && state.ventes.length) ? state.ventes : (state.mesVentes || []);
+      const self = excludeSaleId ? sourceList.find(v => String(v.id) === String(excludeSaleId)) : null;
+      const myDate = String(saleDate || self?.date_vente || '');
+      const myOrder = String(self?.created_at || '\uffff'); // vente pas encore saisie : après toutes celles du même jour
       return sourceList.reduce((sum, v) => {
         if (excludeSaleId && String(v.id) === String(excludeSaleId)) return sum;
         if (String(v.representant_id) !== rStr) return sum;
+        const d = String(v.date_vente || '');
+        if (myDate && (d > myDate || (d === myDate && String(v.created_at || '') > myOrder))) return sum;
         const vYm = getSaleStatsMonth(v);
         if (vYm !== targetYm) return sum;
         return sum + Number(v.valeur || 0);
       }, 0);
     }
 
-    function getEffectiveRatesWithTargetBonus(repId, entId, clientId, ym, excludeSaleId = null, customPriorVolume = null) {
+    function getEffectiveRatesWithTargetBonus(repId, entId, clientId, ym, excludeSaleId = null, customPriorVolume = null, saleDate = null) {
       let rateObj = getRateForSale(repId, entId, clientId);
       if (!rateObj && state.mesVentes && state.mesVentes.length) {
         const pastSale = state.mesVentes.find(v => String(v.representant_id) === String(repId) && String(v.entreprise_id) === String(entId) && Number(v.taux_rep_applique) > 0);
@@ -38,7 +45,7 @@
       const salesTarget = repName ? getSalesTargetForRep(repName, activeYm) : 0;
       const priorVolume = customPriorVolume !== null
         ? Number(customPriorVolume)
-        : getRepMonthPriorSalesVolume(repId, activeYm, excludeSaleId);
+        : getRepMonthPriorSalesVolume(repId, activeYm, excludeSaleId, saleDate);
 
       // Le bonus configurable (+X% Rep / -X% Olivier) s'applique uniquement sur les nouvelles ventes une fois l'objectif mensuel atteint (non rétroactif)
       const isRepRole = !repObj || repObj.role !== 'admin';
@@ -103,8 +110,13 @@
         }
       }
 
+      // Rien de financier n'a changé : reprendre les montants enregistrés au cent près
+      const untouched = Boolean(eff.kept && eff.kept.sameHit);
+      if (untouched) { cRep = eff.kept.cRep; cOli = eff.kept.cOli; }
+
       return {
         ...eff,
+        untouched,
         cRep,
         cOli,
         isHit,
@@ -115,6 +127,27 @@
       };
     }
 
+    // Photo de la vente à l'ouverture de « Modifier » : tant que montant, client, entreprise et
+    // représentant sont les mêmes, les taux d'origine sont conservés.
+    let drawerOriginal = null;
+    function drawerFinancialKeys() {
+      const val = (id) => document.getElementById(id)?.value ?? '';
+      const mode = val('vente-rate-mode') || 'auto';
+      const hit = Boolean(document.getElementById('vente-is-hit')?.checked);
+      return {
+        deal: JSON.stringify([val('vente-rep'), val('vente-entreprise'), val('vente-client-nom').trim().toLowerCase(), Number(val('vente-valeur'))]),
+        rate: JSON.stringify(mode === 'custom' ? [mode, Number(val('vente-custom-taux-rep')), Number(val('vente-custom-taux-oli'))] : [mode]),
+        hit: JSON.stringify(hit ? [val('vente-hit-bearer'), val('vente-hit-amount'), val('vente-hit-amount-rep'), val('vente-hit-amount-oli')] : [])
+      };
+    }
+    function keptDrawerSale() {
+      const o = drawerOriginal;
+      if (!o || String(document.getElementById('vente-edit-id')?.value || '') !== o.id) return null;
+      const now = drawerFinancialKeys();
+      if (now.deal !== o.keys.deal) return null;
+      return { ...o, sameRateChoice: now.rate === o.keys.rate, sameHit: now.rate === o.keys.rate && now.hit === o.keys.hit };
+    }
+
     function getDrawerComputedRates() {
       const editId = document.getElementById('vente-edit-id')?.value || null;
       const repId = document.getElementById('vente-rep').value;
@@ -122,10 +155,14 @@
       const ym = document.getElementById('vente-mois-comm')?.value || currentMonthStr;
       const clientNom = document.getElementById('vente-client-nom').value.trim().toLowerCase();
       const matchedClient = state.clients.find(c => String(c.entreprise_id) === String(entId) && c.nom.toLowerCase() === clientNom);
-      const eff = getEffectiveRatesWithTargetBonus(repId, entId, matchedClient?.id || null, ym, editId);
+      const eff = getEffectiveRatesWithTargetBonus(repId, entId, matchedClient?.id || null, ym, editId, null, document.getElementById('vente-date')?.value || null);
 
       const isAdmin = currentProfile?.role === 'admin';
       const rateMode = isAdmin ? (document.getElementById('vente-rate-mode')?.value || 'auto') : 'auto';
+      const kept = keptDrawerSale();
+      if (kept && kept.sameRateChoice) {
+        return { ...eff, hasRule: true, rateMode, tRep: kept.tRep, tOli: kept.tOli, bonusActive: false, bonusDelta: 0, kept };
+      }
       if (rateMode === 'no_bonus') {
         return {
           ...eff,
@@ -229,7 +266,7 @@
       const cli = state.clients.find(c => c.id === v.client_id)?.nom || '';
       document.getElementById('vente-edit-id').value = duplicate ? '' : v.id;
       document.getElementById('drawer-title').textContent = duplicate ? 'Dupliquer la vente' : 'Modifier la vente';
-      document.getElementById('drawer-subtitle').textContent = duplicate ? 'Crée un nouveau dossier à partir de cette vente' : 'Les commissions seront recalculées selon la grille active';
+      document.getElementById('drawer-subtitle').textContent = duplicate ? 'Crée un nouveau dossier à partir de cette vente' : 'La commission reste la même, sauf si vous changez le montant, le client, l’entreprise ou le représentant';
       document.getElementById('btn-submit-drawer').textContent = duplicate ? 'Créer la copie' : 'Mettre à jour';
 
       document.getElementById('vente-rep').value = v.representant_id;
@@ -329,9 +366,19 @@
         statusBox?.classList.add('hidden');
       }
 
+      drawerOriginal = null;
       updateDrawerCommissionPreview();
+      if (!duplicate) {
+        drawerOriginal = {
+          id: String(v.id), keys: drawerFinancialKeys(),
+          tRep: Number(v.taux_rep_applique || 0), tOli: Number(v.taux_olivier_applique || 0),
+          cRep: Number(v.commission_rep || 0), cOli: Number(v.commission_olivier || 0)
+        };
+        updateDrawerCommissionPreview();
+      }
       document.getElementById('sale-drawer-backdrop').classList.remove('hidden');
     };
+
 
     function applyDrawerRoleErgonomics() {
       applyCompanyDepositRule();

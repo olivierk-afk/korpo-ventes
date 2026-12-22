@@ -119,7 +119,7 @@
         let proofRefSaved;      // valeur de preuve_url écrite : chemin Storage, null (supprimée) ou undefined (inchangée)
         if (editId) {
           const eff = computeDrawerCommissions(valeur);
-          const { tRep, tOli, cRep, cOli, bonusActive, rateMode, isHit, hitBearer, hitAmount, hitAmountRep, hitAmountOli } = eff;
+          const { tRep, tOli, cRep, cOli, bonusActive, rateMode, isHit, hitBearer, hitAmount, hitAmountRep, hitAmountOli, untouched } = eff;
           payload.taux_rep_applique = tRep;
           payload.taux_olivier_applique = tOli;
           payload.commission_rep = cRep;
@@ -146,7 +146,9 @@
             await recordSaleAudit(editId, 'Preuve photo supprimée', 'Retirée lors de la modification du dossier', '🗑️');
           }
 
-          if (isHit || bonusActive || rateMode === 'no_bonus' || rateMode === 'custom') {
+          if (untouched) {
+            // montants et ajustement d'origine laissés tels quels
+          } else if (isHit || bonusActive || rateMode === 'no_bonus' || rateMode === 'custom') {
             await sb.from('ventes').update({
               taux_rep_applique: tRep,
               taux_olivier_applique: tOli,
