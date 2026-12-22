@@ -96,6 +96,37 @@
       note(id === 'c2', 'rep : création d’un client par la fonction protégée');
     }
 
+    // Directeur : la tuile montre la part des représentants, le relevé suit la période, la dictée sépare compagnie et client
+    if (role === 'admin') {
+      const $ = (id) => w.document.getElementById(id);
+      w.switchTab('tab-overview');
+      w.renderOverviewDashboard();
+      await pause(1200);
+      const tuile = () => [...w.document.querySelectorAll('#kx-admin-kpis .kx-kpi')].find(e => e.textContent.includes('Commissions représentants'))?.querySelector('strong').textContent.replace(/\D/g, '');
+      const attendu = String(Math.round(w.eval('state.ventes').reduce((s, v) => s + Number(v.commission_rep || 0), 0)));
+      note(tuile() === attendu, 'admin : tuile « Commissions représentants » (' + tuile() + ' $, attendu ' + attendu + ' $)');
+      w.switchTab('tab-admin-equipe');
+      await pause(500);
+      w.openPayslipModal('r');
+      note($('payslip-print-area').textContent.includes('Ce mois-ci'), 'admin : le relevé suit la période de la page Équipe');
+      $('payslip-modal').classList.add('hidden');
+      w.openNewSaleDrawer();
+      await pause(500);
+      const liste = $('vente-entreprise'), ajout = w.document.createElement('option');
+      ajout.value = 'nordik'; ajout.textContent = 'Toitures Nordik'; liste.append(ajout);
+      const cas = [['Toitures Nordik, Julie Bouchard, dix-huit mille cinq cents, dépôt reçu', 'Julie Bouchard', '18500'], ['Nordik Julie Bouchard 18500', 'Julie Bouchard', '18500'], ['Toitures Nordik Pierre Lavoie 22 500 dollars il m\'a donné un chèque', 'Pierre Lavoie', '22500']];
+      const rates = [];
+      for (const [phrase, client, montant] of cas) {
+        liste.value = liste.options[0].value; $('vente-client-nom').value = ''; $('vente-valeur').value = '';
+        w.parseFullSentenceSaleIntoForm(phrase);
+        if (liste.value !== 'nordik' || $('vente-client-nom').value !== client || $('vente-valeur').value !== montant) rates.push('« ' + phrase + ' » → ' + $('vente-client-nom').value + ' / ' + $('vente-valeur').value);
+      }
+      note(!rates.length, 'dictée : ' + (rates.length ? rates.join(' ; ') : 'compagnie, client et montant séparés'));
+      ajout.remove();
+      $('btn-cancel-drawer').click();
+      await pause(300);
+    }
+
     // Modifier une vente garde sa commission d'origine, sauf si le montant, le client, l'entreprise ou le représentant change
     if (role === 'admin') {
       const $ = (id) => w.document.getElementById(id);
@@ -202,7 +233,7 @@ function fausseBase(role) {
     entreprises: [{ id: 'e1', nom: 'Entreprise Test', depot_requis: true }],
     clients: [{ id: 'c1', nom: piege, entreprise_id: 'e1' }],
     taux_commission: [{ id: 't1', representant_id: 'r', entreprise_id: 'e1', client_id: null, taux: 0.05, taux_olivier: 0.05 }],
-    ventes: [{ id: 'v1', representant_id: 'r', entreprise_id: 'e1', client_id: 'c1', valeur: 10000, date_vente: d, mois_commission: ym, statut_depot: 'a_confirmer', statut_paiement: 'non_paye', taux_rep_applique: 0.05, taux_olivier_applique: 0.05, commission_rep: 500, commission_olivier: 500, note: '[OTS] essai', created_at: d }],
+    ventes: [{ id: 'v1', representant_id: 'r', entreprise_id: 'e1', client_id: 'c1', valeur: 10000, date_vente: d, mois_commission: ym, statut_depot: 'a_confirmer', statut_paiement: 'non_paye', taux_rep_applique: 0.05, taux_olivier_applique: 0.05, commission_rep: 500, commission_olivier: 300, note: '[OTS] essai', created_at: d }],
     vue_classement_ventes: [{ representant_id: 'r', representant_nom: 'Rep Test', total_ventes: 10000 }]
   };
   db.vue_ventes_representant = db.ventes.map(v => ({ ...v, entreprise_nom: 'Entreprise Test', client_nom: piege }));

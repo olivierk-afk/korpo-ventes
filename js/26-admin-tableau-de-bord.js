@@ -214,11 +214,20 @@
     window.openPayslipModal = (repId) => {
       const rep = state.representants.find(r => r.id === repId);
       if (!rep) return;
-      const dashPeriod = readPeriodFilterState('dash-filter');
+      // Le relevé suit la période de la page d'où on l'ouvre (Équipe ou tableau de bord)
+      let dashPeriod = readPeriodFilterState('dash-filter'), moisEquipe = null;
+      if (document.getElementById('tab-admin-equipe')?.classList.contains('hidden') === false) {
+        const mode = document.getElementById('admin-rep-period-filter')?.value || 'this_month';
+        moisEquipe = getAdminSubTabMonths(mode);
+        const label = mode === 'this_month' ? `Ce mois-ci (${formatYearMonthLabelFr(currentMonthStr)})`
+          : mode === 'this_quarter' ? `Ce trimestre (${getQuarterForMonth(currentMonthStr).replace('-Q', ' • T')})`
+          : mode === 'this_year' ? `Cette année (${currentMonthStr.slice(0, 4)})` : 'Cumul global (Toutes les périodes)';
+        dashPeriod = { ...dashPeriod, mode, label, singleMonth: mode === 'this_month' ? currentMonthStr : '' };
+      }
       const m = dashPeriod.label;
       const isOlivier = rep.role === 'admin';
       const isConfirmedOnly = commDisplayMode === 'confirme';
-      const sales = state.ventes.filter(v => (isOlivier ? true : v.representant_id === repId) && matchesSalePeriod(v, dashPeriod, true) && (!isConfirmedOnly || v.statut_depot === 'depot_recu'));
+      const sales = state.ventes.filter(v => (isOlivier ? true : v.representant_id === repId) && (moisEquipe ? !moisEquipe.length || moisEquipe.includes(getSaleStatsMonth(v)) : matchesSalePeriod(v, dashPeriod, true)) && (!isConfirmedOnly || v.statut_depot === 'depot_recu'));
 
       const totalVentes = sales.reduce((s, v) => s + Number(v.valeur), 0);
       const totalComm = sales.reduce((s, v) => s + Number(isOlivier ? v.commission_olivier : v.commission_rep), 0);

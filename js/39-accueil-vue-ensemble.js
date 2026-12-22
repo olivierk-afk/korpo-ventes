@@ -182,11 +182,14 @@ function renderOverviewAdmin(sales, allSales, inPeriodYm) {
 
   if (ovSousMois()) { rdv = ovRdvDesJours('').fait; closed = sales.length; }
 
+  // En vue directeur, « commission_rep » de ces lignes contient VOTRE part : celle du représentant est dans _repCommAmount
+  const partRep = (list) => list.reduce((s, v) => s + Number(v._repCommAmount ?? v.commission_rep ?? 0), 0);
+
   const tile = (label, value, sub) => `<div class="kx-kpi"><small>${label}</small><strong>${value}</strong><span>${sub}</span></div>`;
   $('kx-admin-kpis').innerHTML =
     tile('Volume de l’équipe', fmtMoney0(sum(sales, 'valeur')), `${sales.length} vente${sales.length > 1 ? 's' : ''} · confirmé : ${fmtMoney0(sum(confirmed, 'valeur'))}`)
     + tile('En attente de dépôt', fmtMoney0(sum(pending, 'valeur')), `${pending.length} dossier${pending.length > 1 ? 's' : ''}`)
-    + tile('Commissions représentants', fmtMoney0(sum(sales, 'commission_rep')), `Confirmé : ${fmtMoney0(sum(confirmed, 'commission_rep'))}`)
+    + tile('Commissions représentants', fmtMoney0(partRep(sales)), `Confirmé : ${fmtMoney0(partRep(confirmed))}`)
     + tile('Commissions Olivier', fmtMoney0(sum(sales, 'commission_olivier')), `Confirmé : ${fmtMoney0(sum(confirmed, 'commission_olivier'))}`)
     + tile('Closing', rdv > 0 ? `${(closed / rdv * 100).toFixed(1).replace('.', ',')} %` : '—', `${closed} vente${closed > 1 ? 's' : ''} / ${rdv} RDV`);
 

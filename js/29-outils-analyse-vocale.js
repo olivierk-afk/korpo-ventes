@@ -196,6 +196,12 @@
       return formatTitleCaseName(clean);
     }
 
+    // Les mots d'un nom de compagnie qui la distinguent des autres (pas « toitures », « groupe »…)
+    function motsDistinctifs(nom) {
+      const communs = /^(?:toitures?|groupe|isolation|entreprises?|construction|renovations?|services?|solutions?|portes?|fenetres?|pro)$/;
+      return normalizePhoneticFr(nom).split(' ').filter(m => m.length >= 4 && !communs.test(m));
+    }
+
     function matchEntrepriseFromAlternatives(alternativesList) {
       const entSel = document.getElementById('vente-entreprise');
       if (!entSel) return null;
@@ -254,6 +260,13 @@
             }
           }
         }
+      }
+
+      // Un mot propre à une seule compagnie suffit (« Nordik » pour « Toitures Nordik »)
+      for (const alt of alternativesList) {
+        const mots = new Set(normalizePhoneticFr(alt).split(' '));
+        const touchees = Array.from(entSel.options).filter(o => motsDistinctifs(o.textContent).some(m => mots.has(m)));
+        if (touchees.length === 1) return touchees[0];
       }
 
       // Recherche phonétique / Levenshtein sur toutes les options actives de la liste déroulante
@@ -407,11 +420,16 @@
       // 7. Client : les mots qui restent une fois retirés l'entreprise, les montants et les mots-clés
       const stop = new Set(('vente vendu vendue pour client cliente chez montant avant taxes taxe ots suivi relance depot recu recue confirmer attente paye payee virement interac cheque acompte '
         + 'contrat estimation soumission est janvier fevrier mars avril mai juin juillet aout septembre octobre novembre decembre mois prochain commission '
-        + 'plutot correction non oui sans encore fait pris donne encaisse va payer envoyer virer faire venir je veux dire a il elle on nous que qui j ai une un avec au aux dans en et pas c monsieur madame nom toitex toit tex toitec maclim ma clim monspray mon spray verrevdm verre vdm groupe diamant pro ornithorynque texte text tech twa clime clem sprey sprait sprais diament diamand').split(' '));
+        + 'plutot correction non oui sans encore installation installer toiture isolation argent fait pris donne encaisse va payer envoyer virer faire venir je veux dire a il elle on nous que qui j ai une un avec au aux dans en et pas c monsieur madame nom toitex toit tex toitec maclim ma clim monspray mon spray verrevdm verre vdm groupe diamant pro ornithorynque texte text tech twa clime clem sprey sprait sprais diament diamand').split(' '));
       const particles = /^(?:de|la|le|les|des|du|l|d)$/i;
+      // Le nom de la compagnie ne fait pas partie du nom du client, et « m'a » n'est pas un nom
+      const singulier = (t) => t.replace(/s$/, '');
+      const motsCompagnie = new Set(normalizePhoneticFr(matchedEnt?.textContent || '').split(' ').filter(Boolean).map(singulier));
+      const estMotOutil = (w) => stop.has(normalizePhoneticFr(w))
+        || normalizePhoneticFr(w).split(' ').every(t => t.length < 2 || stop.has(t) || motsCompagnie.has(singulier(t)));
       const words = parseFrenchSpokenNumbers(original.replace(new RegExp(contractPattern.source, 'gi'), ' '))
         .split(/\s+/)
-        .filter(w => w && w.length > 1 && !/\d/.test(w) && !stop.has(normalizePhoneticFr(w)));
+        .filter(w => w && w.length > 1 && !/\d/.test(w) && !estMotOutil(w));
       while (words.length && particles.test(words[0])) words.shift();
       while (words.length && particles.test(words[words.length - 1])) words.pop();
       const clientCandidate = words.join(' ');
