@@ -898,9 +898,7 @@
       const activeKpiMode = document.getElementById('kpi-period-mode')?.value || 'this_month';
       document.querySelectorAll('.kpi-pill-btn').forEach(btn => {
         const isAct = btn.dataset.kpiMode === activeKpiMode;
-        btn.className = isAct
-          ? 'kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-extrabold rounded-xl bg-indigo-600 text-white shadow-2xs transition whitespace-nowrap cursor-pointer'
-          : 'kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer';
+        btn.classList.toggle('is-active', isAct);
       });
       const selMonthEl = document.getElementById('kpi-select-month');
       if (!selMonthEl.value) populateKpiMonthSelect(false);

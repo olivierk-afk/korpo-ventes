@@ -18,15 +18,17 @@ function getProfilePhoto() {
 }
 
 function renderProfilePhoto() {
-  const photo = getProfilePhoto();
+  // La photo mise sur sa propre fiche (Admin → Équipe) compte aussi
+  const photo = getEntityPhoto('rep', currentProfile?.id);
   const initiales = (currentProfile?.nom || '').slice(0, 2).toUpperCase();
   for (const id of ['kx-photo-face', 'header-avatar']) {
     const el = document.getElementById(id);
     if (!el) continue;
     el.textContent = photo ? '' : initiales;
     el.style.setProperty('background-image', photo ? `url("${photo}")` : '', photo ? 'important' : '');
-    el.style.backgroundSize = 'cover';
-    el.style.backgroundPosition = 'center';
+    // « important » : le thème impose un fond qui, sinon, n'affiche qu'un coin agrandi de la photo
+    el.style.setProperty('background-size', 'cover', 'important');
+    el.style.setProperty('background-position', 'center', 'important');
   }
   document.getElementById('kx-photo-remove')?.classList.toggle('hidden', !photo);
 }
@@ -36,8 +38,8 @@ async function reducePhoto(file) {
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
-    img.src = url;
-    await img.decode();
+    // onload plutôt que decode(), qui peut ne jamais répondre sur certains navigateurs
+    await new Promise((ok, echec) => { img.onload = ok; img.onerror = echec; img.src = url; });
     const cote = Math.min(img.naturalWidth, img.naturalHeight);
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 256;
@@ -57,6 +59,7 @@ document.getElementById('kx-photo-input')?.addEventListener('change', async (e) 
   if (!file) return;
   try {
     lsSet(PHOTO_KEY, JSON.stringify({ [String(currentProfile.id)]: await reducePhoto(file) }));
+    oublierPhotoDeFiche();
     renderProfilePhoto();
     toast('Photo enregistrée ✓');
   } catch (err) {
@@ -66,9 +69,16 @@ document.getElementById('kx-photo-input')?.addEventListener('change', async (e) 
 
 document.getElementById('kx-photo-remove')?.addEventListener('click', () => {
   lsSet(PHOTO_KEY, '{}');
+  oublierPhotoDeFiche();
   renderProfilePhoto();
   toast('Photo retirée');
 });
+
+// Choisir ou retirer sa photo sur l'accueil remplace aussi celle mise sur sa propre fiche
+function oublierPhotoDeFiche() {
+  const store = lsGetJson(PHOTO_ADMIN_KEY, '{}'), cle = `rep:${currentProfile?.id}`;
+  if (store[cle]) { delete store[cle]; lsSet(PHOTO_ADMIN_KEY, JSON.stringify(store)); }
+}
 
 // ---------- Fiches représentant et compagnie (administrateur) ----------
 function getEntityPhoto(type, id) {

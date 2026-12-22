@@ -790,9 +790,7 @@
 
       document.querySelectorAll('.rank-pill-btn').forEach(btn => {
         const isAct = btn.dataset.rankMode === rankPeriod.mode;
-        btn.className = isAct
-          ? 'rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-extrabold rounded-xl bg-indigo-600 text-white shadow-2xs transition whitespace-nowrap cursor-pointer'
-          : 'rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer';
+        btn.classList.toggle('is-active', isAct);
       });
 
       const enriched = computeRanking(rankPeriod);
@@ -868,15 +866,9 @@
           const podiumCls = isFirst
             ? 'rank-podium-gold border-2 md:pb-7'
             : (isSecond ? 'rank-podium-silver border' : 'rank-podium-bronze border');
-          const badgeStyle = isFirst
-            ? 'bg-amber-400 text-slate-950 shadow-2xs'
-            : (isSecond ? 'bg-slate-200 text-slate-800' : 'bg-orange-100 text-orange-900');
-          const avatarBg = isFirst
-            ? 'bg-gradient-to-br from-amber-400 via-amber-500 to-orange-500 text-slate-950 shadow-md'
-            : `bg-gradient-to-br ${getRepAvatarGradient(r.nom)} text-white shadow-sm`;
-          const barGradient = r.targetPct >= 100
-            ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
-            : (isFirst ? 'bg-gradient-to-r from-amber-500 to-orange-400' : 'bg-gradient-to-r from-indigo-600 to-sky-500');
+          const badgeStyle = isFirst ? 'kx-rang or' : 'kx-rang';
+          const avatarBg = isFirst ? 'kx-av or' : 'kx-av';
+          const barGradient = r.targetPct >= 100 ? 'kx-barre atteinte' : 'kx-barre';
 
           return `
             <div style="animation-delay: ${(rank - 1) * 55}ms" class="${orderCls} rank-card-smooth rounded-3xl p-5 text-center space-y-3 ${podiumCls} ${isMe ? 'ring-2 ring-indigo-500/45' : ''}">
@@ -891,7 +883,7 @@
                 <div class="font-extrabold text-base text-slate-900 truncate">${esc(r.nom)}</div>
                 <div class="text-[11px] font-semibold text-slate-500 mt-0.5">${sharePct} % du volume équipe</div>
               </div>
-              <div class="text-lg sm:text-2xl font-extrabold ${isFirst ? 'text-amber-700' : 'text-slate-900'} tabular-nums break-words">
+              <div class="text-lg sm:text-2xl font-extrabold text-slate-900 tabular-nums break-words">
                 ${fmtMoney(r.total)}
               </div>
               <div class="space-y-1.5 pt-1">
@@ -916,23 +908,15 @@
         const reached = r.targetPct >= 100;
         const sharePct = teamTotalVol > 0 ? Math.round((r.total / teamTotalVol) * 100) : 0;
         const gapToLeader = idx === 0 ? 0 : Math.max(0, leaderVol - r.total);
-        const rankPillCls = idx === 0
-          ? 'bg-amber-100 text-amber-900 border border-amber-300'
-          : (idx === 1
-            ? 'bg-slate-200/80 text-slate-800 border border-slate-300'
-            : (idx === 2 ? 'bg-orange-100 text-orange-900 border border-orange-200' : 'bg-slate-100 text-slate-700 border border-slate-200'));
-        const progressGradient = reached
-          ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
-          : (r.targetPct >= 65
-            ? 'bg-gradient-to-r from-indigo-600 via-sky-500 to-emerald-400'
-            : 'bg-gradient-to-r from-indigo-600 to-sky-500');
+        const rankPillCls = idx === 0 ? 'kx-rang or' : 'kx-rang';
+        const progressGradient = reached ? 'kx-barre atteinte' : 'kx-barre';
 
         return `
           <div style="animation-delay: ${Math.min(idx * 45, 250)}ms" class="rank-card-smooth bg-white p-5 rounded-2xl border ${isMe ? 'border-indigo-400 ring-2 ring-indigo-600/20' : 'border-slate-200/80'} shadow-xs space-y-3.5">
             <div class="flex items-start justify-between gap-3">
               <div class="flex items-center gap-3 min-w-0">
                 <div class="relative shrink-0">
-                  <div class="w-11 h-11 rounded-2xl bg-gradient-to-br ${getRepAvatarGradient(r.nom)} text-white font-extrabold text-sm flex items-center justify-center shadow-xs">
+                  <div class="w-11 h-11 rounded-2xl kx-av font-extrabold text-sm flex items-center justify-center shadow-xs">
                     ${esc(r.nom.slice(0, 2).toUpperCase())}
                   </div>
                   <span class="absolute -bottom-1.5 -right-1.5 px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${rankPillCls} shadow-2xs">
