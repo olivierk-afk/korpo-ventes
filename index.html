@@ -575,7 +575,7 @@
               <ol class="list-decimal pl-4 space-y-1 text-slate-300">
                 <li>Créez un compte gratuit sur <strong>resend.com</strong> et copiez votre clé API (<code>re_...</code>).</li>
                 <li>Dans <strong>Supabase &gt; Edge Functions</strong>, créez une fonction nommée <code>send-monthly-statements</code>, ajoutez le secret <code>RESEND_API_KEY</code>, et collez le code ci-dessous.</li>
-                <li>Activez l'extension <strong>pg_cron</strong> dans Supabase pour déclencher cette fonction automatiquement le dernier jour de chaque mois à 18h00. Ajoutez aussi un secret <code>KORPO_CRON_SECRET</code> (32 caractères ou plus) et envoyez-le dans l'en-tête <code>x-cron-secret</code> de la tâche.</li>
+                <li>Activez l'extension <strong>pg_cron</strong> dans Supabase pour déclencher cette fonction automatiquement le dernier jour de chaque mois à 18h00. La tâche et son secret se créent avec le script <code>supabase/sql/2026-12-22_taches_planifiees.sql</code> du dépôt.</li>
               </ol>
               <div class="flex justify-end pt-1">
                 <button type="button" id="btn-copy-edge-fn-code" class="px-3 py-1.5 text-[11px] font-bold bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition">

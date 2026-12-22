@@ -1,6 +1,6 @@
-// Supabase Edge Function : send-monthly-statements (Version complète)
+// Supabase Edge Function : send-monthly-statements (Version complète avec kilométrage)
 // Déclenchée automatiquement chaque fin de mois (pg_cron) ou depuis le portail Korpo
-// Secrets requis : RESEND_API_KEY, et KORPO_CRON_SECRET (32 caractères ou plus) pour l'envoi automatique
+// Secret requis : RESEND_API_KEY. L'envoi automatique est vérifié avec le secret du Vault (voir supabase/sql/2026-12-22_taches_planifiees.sql)
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
@@ -33,14 +33,13 @@ async function isAdminRequest(req: Request): Promise<boolean> {
   if (repErr) return false;
   return (admins || []).some((r: any) => String(r.courriel || "").trim().toLowerCase() === email);
 }
-// Envoi automatique (pg_cron) : l'en-tête x-cron-secret doit être égal au secret KORPO_CRON_SECRET.
-function isCronRequest(req: Request): boolean {
-  const expected = Deno.env.get("KORPO_CRON_SECRET") || "";
+// Envoi automatique (pg_cron) : l'en-tête x-cron-secret est comparé au secret gardé dans le Vault de Supabase.
+async function isCronRequest(req: Request): Promise<boolean> {
   const given = req.headers.get("x-cron-secret") || "";
-  if (expected.length < 32 || given.length !== expected.length) return false;
-  let diff = 0;
-  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ given.charCodeAt(i);
-  return diff === 0;
+  if (given.length < 32) return false;
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  const { data, error } = await sb.rpc("korpo_verifier_secret_cron", { p: given });
+  return !error && data === true;
 }
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -48,7 +47,7 @@ serve(async (req) => {
   }
 
   try {
-    const fromCron = isCronRequest(req);
+    const fromCron = await isCronRequest(req);
     if (!fromCron && !(await isAdminRequest(req))) {
       return new Response(JSON.stringify({ ok: false, error: "Accès réservé à l'administrateur." }), {
         status: 403, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
@@ -66,16 +65,18 @@ serve(async (req) => {
     // Si appelé par le déclencheur automatique (cron), lire directement toutes les données dans Supabase
     if (!statementsToSend) {
       const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-      const [{ data: reps }, { data: ventes }, { data: entreprises }, { data: clients }, { data: kpiRows }] = await Promise.all([
+      const [{ data: reps }, { data: ventes }, { data: entreprises }, { data: clients }, { data: kpiRows }, { data: mileageRows }] = await Promise.all([
         sb.from("representants").select("*"),
         sb.from("ventes").select("*").eq("mois_commission", targetYm),
         sb.from("entreprises").select("id,nom"),
         sb.from("clients").select("id,nom"),
         sb.from("kpi_hebdo").select("*").in("semaine_index", [-1, -7]),
+        sb.from("korpo_store").select("item_key,value").eq("store", "rep_mileage_logs").eq("owner", "shared"),
       ]);
 
       const entMap = new Map((entreprises || []).map((e: any) => [String(e.id), e.nom]));
       const cliMap = new Map((clients || []).map((c: any) => [String(c.id), c.nom]));
+      const allTrips = (mileageRows || []).map((r: any) => r.value).filter(Boolean);
 
       statementsToSend = (reps || []).map((rep: any) => {
         const isAdmin = rep.role === "admin";
@@ -84,6 +85,11 @@ serve(async (req) => {
           if (confirmedOnly && v.statut_depot !== "depot_recu") return false;
           return true;
         });
+
+        const repTrips = allTrips
+          .filter((tr: any) => tr && tr.ym === targetYm && (String(tr.repId) === String(rep.id) || tr.repNom === rep.nom))
+          .sort((a: any, b: any) => String(a.date || "").localeCompare(String(b.date || "")));
+        const totalKm = Math.round(repTrips.reduce((s: number, tr: any) => s + Number(tr.totalKm || 0), 0) * 10) / 10;
 
         const totalVentes = repSales.reduce((s: number, v: any) => s + Number(v.valeur || 0), 0);
         const confirmedSales = repSales.filter((v: any) => v.statut_depot === "depot_recu");
@@ -143,12 +149,14 @@ serve(async (req) => {
           totalPaye,
           soldeAVerser: Math.max(0, totalComm - totalPaye),
           soldeConfirmeAVerser: Math.max(0, totalCommConfirme - totalPaye),
+          totalKm,
+          trajets: repTrips,
           salesTarget,
           targetPct,
           parEntreprise: Array.from(byEntMap.values()).sort((a, b) => b.ventes - a.ventes),
           dossiers,
         };
-      }).filter((st: any) => st.courriel && st.dossiers.length > 0);
+      }).filter((st: any) => st.courriel && (st.dossiers.length > 0 || st.trajets.length > 0));
     }
 
     const csvEsc = (v: any) => {
@@ -239,7 +247,7 @@ serve(async (req) => {
         <div style="margin:18px 0;padding:14px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
           <table style="width:100%;border-collapse:collapse;">
             <tr>
-              <td style="font-size:12px;font-weight:700;color:#1e293b;">🎯 Objectif mensuel (${fmtMoney0(st.totalVentes)} / ${fmtMoney0(salesTarget)})</td>
+              <td style="font-size:12px;font-weight:700;color:#1e293b;">🎯 Progression objectif mensuel (${fmtMoney0(st.totalVentes)} / ${fmtMoney0(salesTarget)})</td>
               <td style="text-align:right;font-size:13px;font-weight:800;color:${targetPct >= 100 ? "#059669" : "#4f46e5"};">${targetPct} %</td>
             </tr>
           </table>
@@ -291,7 +299,7 @@ serve(async (req) => {
 
             <!-- INDICATEURS ACTIVITÉ -->
             <div style="padding:10px 14px;background:#f1f5f9;border-radius:8px;font-size:12px;color:#334155;margin-bottom:16px;">
-              <strong>Activité du mois :</strong> ${nbDossiers} dossier(s) signé(s) • <strong>${nbOts} OTS</strong> / <strong>${nbSuivi} Suivi</strong> • <strong>${nbConfirmes} dépôt(s) confirmé(s)</strong>
+              <strong>Activité du mois :</strong> ${nbDossiers} dossier(s) signé(s) • <strong>${nbOts} OTS</strong> / <strong>${nbSuivi} Suivi</strong> • <strong>${nbConfirmes} dépôt(s) confirmé(s)</strong>${Number(st.totalKm || 0) > 0 ? ` • <strong>🧭 ${Number(st.totalKm).toLocaleString("fr-CA", { maximumFractionDigits: 1 })} km parcourus</strong>` : ""}
             </div>
 
             ${targetSectionHtml}
@@ -311,7 +319,7 @@ serve(async (req) => {
               </table>
             ` : ""}
 
-            <h3 style="margin:20px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:0.6px;color:#334155;">Détail ligne par ligne de vos dossiers</h3>
+            ${dossiers.length > 0 ? `<h3 style="margin:20px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:0.6px;color:#334155;">Détail ligne par ligne de vos dossiers</h3>
             <table style="width:100%;border-collapse:collapse;font-size:12px;border:1px solid #e2e8f0;">
               <thead>
                 <tr style="background:#0f172a;color:#f8fafc;text-align:left;">
@@ -335,7 +343,7 @@ serve(async (req) => {
                   <td colspan="2" style="padding:10px 8px;text-align:right;color:#4338ca;">Solde : ${fmtMoney(st.soldeAVerser)}</td>
                 </tr>
               </tfoot>
-            </table>
+            </table>` : ""}
 
             ${Array.isArray(st.trajets) && st.trajets.length > 0 ? `
               <h3 style="margin:22px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:0.6px;color:#334155;">🧭 Registre kilométrage & adresses visitées (${Number(st.totalKm || 0).toLocaleString("fr-CA", { maximumFractionDigits: 1 })} km)</h3>
