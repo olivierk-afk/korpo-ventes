@@ -1113,34 +1113,10 @@
           _carriedOverFrom: isCarried ? origYm : null
         };
       };
-      const filterOutSupersededUnconfirmed = (rows) => {
-        if (!Array.isArray(rows)) return [];
-        const confirmedList = rows.filter(r => r.statut_depot === 'depot_recu');
-        const unconfirmedList = rows.filter(r => r.statut_depot === 'a_confirmer');
-
-        return rows.filter(r => {
-          if (r.statut_depot !== 'a_confirmer') return true;
-          // 1. Masquer si un dossier confirmé (`depot_recu`) existe déjà pour ce même client + entreprise + rep
-          if (confirmedList.some(cRow => areSameClientSales(cRow, r))) return false;
-          // 2. Si plusieurs entrées `a_confirmer` existent sur des mois différents pour la même vente (même client + entreprise + rep + même montant), ne garder que la plus récente
-          const rKey = `${r.date_vente || r.mois_commission || ''}_${r.created_at || ''}_${r.id || ''}`;
-          const hasNewerUnconfirmedCopy = unconfirmedList.some(other => {
-            if (String(other.id) === String(r.id)) return false;
-            if (!areSameClientSales(other, r)) return false;
-            if (Math.abs(Number(other.valeur || 0) - Number(r.valeur || 0)) >= 0.01) return false;
-            const oKey = `${other.date_vente || other.mois_commission || ''}_${other.created_at || ''}_${other.id || ''}`;
-            return oKey > rKey;
-          });
-          return !hasNewerUnconfirmedCopy;
-        });
-      };
-
-      if (Array.isArray(state.ventes)) {
-        state.ventes = filterOutSupersededUnconfirmed(state.ventes.map(applyMeta));
-      }
-      if (Array.isArray(state.mesVentes)) {
-        state.mesVentes = filterOutSupersededUnconfirmed(state.mesVentes.map(applyMeta));
-      }
+      // Aucune vente n'est masquée : un client peut signer plusieurs contrats.
+      // Les doublons possibles sont signalés dans « Ménage doublons », où l'administrateur décide.
+      if (Array.isArray(state.ventes)) state.ventes = state.ventes.map(applyMeta);
+      if (Array.isArray(state.mesVentes)) state.mesVentes = state.mesVentes.map(applyMeta);
     }
 
     async function runMonthlyAutoRolloverAndCarryOver() {
@@ -1463,6 +1439,19 @@
       if (error) return toast('Erreur de restauration : ' + error.message, 'error');
 
       const newId = String(restoredRow.id);
+      // La base recalcule les taux à l'insertion : remettre ceux de la vente d'origine (taux manuel, bonus, HIT)
+      const rateFields = ['taux_rep_applique', 'taux_olivier_applique', 'commission_rep', 'commission_olivier'];
+      let ratesRestored = true;
+      if (currentProfile?.role === 'admin' && rateFields.some(k => Math.abs(Number(s[k] || 0) - Number(restoredRow[k] || 0)) > 0.000001)) {
+        const { error: rateErr } = await sb.from('ventes')
+          .update(Object.fromEntries(rateFields.map(k => [k, Number(s[k] || 0)]))).eq('id', newId);
+        ratesRestored = !rateErr;
+      }
+      const oldOverride = saleBonusOverridesStore[sid];
+      if (oldOverride && ratesRestored) {
+        await saveSaleBonusOverride(newId, oldOverride);
+        await saveSaleBonusOverride(sid, null);
+      }
       saleAuditStore[newId] = [...(item.audit || [])];
       await recordSaleAudit(newId, 'Restaurée depuis la corbeille', `Restaurée par ${currentProfile?.nom || 'Utilisateur'}`, '♻️');
 
@@ -1476,7 +1465,8 @@
 
       updateTrashBadges();
       document.getElementById('trash-modal').classList.add('hidden');
-      toast('Vente restaurée avec succès ♻️');
+      if (ratesRestored) toast('Vente restaurée avec succès ♻️');
+      else toast('Vente restaurée, mais son taux d’origine n’a pas pu être remis : vérifiez la commission.', 'error');
       await loadAllData();
     };
 
@@ -3899,11 +3889,9 @@
         triggerSaleCelebration(repN, cliN, entN, Number(targetV.valeur || 0), Number(targetV.commission_olivier || targetV.commission_rep || 0));
       }
       await recordSaleAudit(saleId, 'Dépôt confirmé (Reçu)', 'Validation rapide depuis les notifications', '✅');
-      const mergedCount = await reconcilePreviousUnconfirmedDuplicateSales([saleId]);
-      toast(mergedCount > 0
-        ? `Vente confirmée ✓ (${mergedCount} doublon antérieur non confirmé retiré)`
-        : 'Vente confirmée (Dépôt reçu) ✓');
+      toast('Vente confirmée (Dépôt reçu) ✓');
       await loadAllData();
+      warnPossibleDuplicateSales([saleId]);
     };
 
     window.goToPendingSales = () => {
@@ -4814,14 +4802,10 @@
         'Vente $': { weeks: [0, 0, 0, 0], cumul: 0, objectif: objDol },
         '% Close': { weeks: [0, 0, 0, 0], cumul: 0, objectif: objClose }
       });
+      // Inclure toute l'équipe actuelle, pas seulement les noms d'origine : un nom absent ferait échouer le chargement
+      const repNames = Array.from(new Set([...DEFAULT_KPI_REPS, ...ALL_KPI_REPS]));
       const makeEmptyEnt = () => ({
-        reps: {
-          'Olivier': { weeks: [0, 0, 0, 0], cumul: 0, objectif: 0 },
-          'Jean-Sébastien': { weeks: [0, 0, 0, 0], cumul: 0, objectif: 0 },
-          'Gabryel': { weeks: [0, 0, 0, 0], cumul: 0, objectif: 0 },
-          'Samuel': { weeks: [0, 0, 0, 0], cumul: 0, objectif: 0 },
-          'Alexandre': { weeks: [0, 0, 0, 0], cumul: 0, objectif: 0 }
-        },
+        reps: Object.fromEntries(repNames.map(rn => [rn, { weeks: [0, 0, 0, 0], cumul: 0, objectif: 0 }])),
         total: { weeks: [0, 0, 0, 0], cumul: 0, objectif: 0 }
       });
       return {
@@ -4829,6 +4813,7 @@
         label,
         num_weeks: numWeeks,
         reps: {
+          ...Object.fromEntries(repNames.map(rn => [rn, makeEmptyRep()])),
           'Olivier': makeEmptyRep(118000, 40),
           'Jean-Sébastien': makeEmptyRep(250000, 32),
           'Gabryel': makeEmptyRep(180000, 35),
@@ -6525,7 +6510,11 @@
 
     function normalizeImportedRepName(raw) {
       if (!raw) return null;
-      const s = String(raw).trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+      const simplify = x => String(x).trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+      const s = simplify(raw);
+      // Le nom exact d'un membre passe avant les raccourcis (ex. « Samuel Roy » n'est pas « Samuel »)
+      const exactRep = ALL_KPI_REPS.find(rn => simplify(rn) === s);
+      if (exactRep) return exactRep;
       if (s.includes('olivier')) return 'Olivier';
       if (s.includes('jean') || s === 'j-s' || s === 'js') return 'Jean-Sébastien';
       if (s.includes('gabryel') || s.includes('gabriel')) return 'Gabryel';
@@ -8858,11 +8847,6 @@
         document.getElementById('mes-ventes-subtitle').textContent = 'Vos ventes directes et vos commissions sur l’ensemble de l’équipe';
 
         mergeCloudAuditAndTrash();
-        const autoCleanedDups = await reconcilePreviousUnconfirmedDuplicateSales();
-        if (autoCleanedDups > 0) {
-          state.classement = await fetchAllRows(() => sb.from('vue_classement_ventes').select('*'));
-          toast(`🔗 ${autoCleanedDups} doublon(s) antérieur(s) non confirmé(s) fusionné(s) automatiquement`);
-        }
         await runMonthlyAutoRolloverAndCarryOver();
         mergeCloudAuditAndTrash();
         syncSalesIntoKpi();
@@ -10258,7 +10242,7 @@
           const isSuivi = (v.note || '').toUpperCase().includes('[SUIVI]');
           const locked = isMonthClosed(v.mois_commission);
           const canToggleKpi = !locked && (isAdmin || (v.statut_depot === 'a_confirmer' && v.statut_paiement !== 'paye'));
-          const canDelete = !locked && v.statut_depot === 'a_confirmer' && v.statut_paiement !== 'paye';
+          const canDelete = isAdmin && !locked && v.statut_depot === 'a_confirmer' && v.statut_paiement !== 'paye';
           const proofSrc = getProofForSale(v);
           const cleanNote = cleanDisplaySaleNote(v.note);
           const hitRow = isHitSale(v);
@@ -10365,7 +10349,7 @@
         const canToggleKpi = !locked && (isAdmin || (v.statut_depot === 'a_confirmer' && v.statut_paiement !== 'paye'));
         const cleanNote = cleanDisplaySaleNote(v.note);
         const proofSrc = getProofForSale(v);
-        const canDelete = !locked && v.statut_depot === 'a_confirmer' && v.statut_paiement !== 'paye';
+        const canDelete = isAdmin && !locked && v.statut_depot === 'a_confirmer' && v.statut_paiement !== 'paye';
         const showMoisDiff = v.mois_commission && v.date_vente && !v.date_vente.startsWith(v.mois_commission);
         return `
         <tr data-sale-id="${v.id}" class="${locked ? 'bg-slate-50/60' : 'hover:bg-slate-50/90'} transition">
@@ -11490,14 +11474,9 @@
       for (const sid of ids) {
         await recordSaleAudit(sid, label, '', '📦');
       }
-      let mergedCount = 0;
-      if (field === 'statut_depot' && newVal === 'depot_recu') {
-        mergedCount = await reconcilePreviousUnconfirmedDuplicateSales(ids);
-      }
-      toast(mergedCount > 0
-        ? `${ids.length} vente(s) mise(s) à jour • ${mergedCount} doublon antérieur retiré ✓`
-        : `${ids.length} vente(s) mise(s) à jour`);
+      toast(`${ids.length} vente(s) mise(s) à jour`);
       await loadAllData();
+      if (field === 'statut_depot' && newVal === 'depot_recu') warnPossibleDuplicateSales(ids);
     };
 
     window.bulkDeleteVentes = async () => {
@@ -12653,9 +12632,15 @@
       renderAutoEmailCompanySeqInputs();
 
       const shouldAutoClose = Boolean(document.getElementById('auto-email-auto-close-month')?.checked);
+      const sentRepIds = new Set(repsList.map(r => String(r.id)));
+      const missingReps = (state.representants || []).filter(r => r.role !== 'admin' && !sentRepIds.has(String(r.id))
+        && (state.ventes || []).some(v => String(v.representant_id) === String(r.id) && v.mois_commission === ym));
+      // La clôture verrouille le mois de toute l'équipe : seulement si tous les relevés sont partis, et après confirmation
       const finalizeAutoCloseIfNeeded = async () => {
-        if (!shouldAutoClose || !isValidYearMonth(ym)) return false;
+        if (!shouldAutoClose || !isValidYearMonth(ym) || missingReps.length) return false;
         if (typeof isMonthClosed === 'function' && isMonthClosed(ym)) return true;
+        const okClose = await askConfirm(`Clôturer ${ym} pour toute l'équipe ?`, 'Tous les relevés ont été envoyés. Après la clôture, les ventes de ce mois ne pourront plus être modifiées sans rouvrir le mois.');
+        if (!okClose) return false;
         try {
           const { error: clErr } = await sb.from('mois_clotures').insert({
             ym,
@@ -12675,13 +12660,18 @@
       // 1. Tenter d'abord l'envoi automatique côté serveur via Supabase Edge Function (`send-monthly-statements`)
       try {
         const { data, error } = await sb.functions.invoke('send-monthly-statements', {
-          body: { month: ym, confirmedOnly, autoCloseMonth: shouldAutoClose, companySeqMap: startingSeqMap, statements }
+          body: { month: ym, confirmedOnly, companySeqMap: startingSeqMap, statements }
         });
-        if (!error && data && data.ok) {
+        const sentCount = Number(data?.sentCount || 0);
+        if (!error && data && data.ok && sentCount > 0) {
+          if (sentCount < statements.length) {
+            toast(`Seulement ${sentCount} relevé(s) sur ${statements.length} envoyé(s) : vérifiez les courriels de l'équipe. Le mois ${ym} reste ouvert.`, 'error');
+            return true;
+          }
           const lockedNow = await finalizeAutoCloseIfNeeded();
           toast(lockedNow
-            ? `✉️ ${data.sentCount || statements.length} relevé(s) envoyé(s) et mois ${ym} clôturé 🔒`
-            : `✉️ ${data.sentCount || statements.length} relevé(s) envoyé(s) automatiquement par courriel ✓`);
+            ? `✉️ ${sentCount} relevé(s) envoyé(s) et mois ${ym} clôturé 🔒`
+            : `✉️ ${sentCount} relevé(s) envoyé(s) par courriel ✓ Le mois ${ym} reste ouvert.`);
           return true;
         }
       } catch (e) {}
@@ -12696,10 +12686,7 @@
           window.open(mailtoUrl, idx === 0 ? '_self' : '_blank');
         }, idx * 450);
       });
-      const lockedAfterDraft = await finalizeAutoCloseIfNeeded();
-      toast(lockedAfterDraft
-        ? `✉️ Relevé(s) préparé(s) et mois ${ym} clôturé 🔒 (chiffres figés à l'identique)`
-        : `✉️ Brouillon(s) préparé(s) et fichier(s) CSV Wave téléchargé(s) pour ${statements.length} représentant(s) ✓`);
+      toast(`L'envoi automatique n'a pas fonctionné : ${statements.length} brouillon(s) préparé(s), à envoyer vous-même. Le mois ${ym} reste ouvert.`, 'error');
       return false;
     }
 
@@ -14003,12 +13990,14 @@ Olivier — Korpo Solutions`;
           const cid = String(cand.id);
           if (cid === String(confV.id) || seenDupIds.has(cid)) return;
           if (!areSameClientSales(confV, cand)) return;
+          // Montant différent = nouveau contrat du même client, pas un doublon
+          if (Math.abs(Number(confV.valeur || 0) - Number(cand.valeur || 0)) >= 0.01) return;
           seenDupIds.add(cid);
           candidates.push({
             dup: cand,
             kept: confV,
-            reason: 'Déjà confirmé (Dépôt reçu) sur un autre dossier',
-            defaultChecked: true
+            reason: 'Même client et même montant qu’un dossier déjà confirmé (vérifiez s’il s’agit d’un 2e contrat distinct)',
+            defaultChecked: false
           });
         });
       });
@@ -14027,8 +14016,8 @@ Olivier — Korpo Solutions`;
             candidates.push({
               dup: olderV,
               kept: newerV,
-              reason: 'Ancienne copie non confirmée (remplacée par une entrée plus récente)',
-              defaultChecked: true
+              reason: 'Même client et même montant qu’une entrée plus récente (vérifiez s’il s’agit d’un 2e contrat distinct)',
+              defaultChecked: false
             });
           }
         });
@@ -14078,7 +14067,7 @@ Olivier — Korpo Solutions`;
         const keptYm = kept.mois_commission || (kept.date_vente ? kept.date_vente.slice(0, 7) : '');
         await recordSaleAudit(
           String(kept.id),
-          'Doublon précédent fusionné automatiquement',
+          'Doublon précédent retiré',
           `L'entrée de ${dupYm} (${fmtMoney(dup.valeur)}) a été retirée pour ne compter ce dossier qu'une seule fois en ${keptYm}`,
           '🔗'
         );
@@ -14090,18 +14079,13 @@ Olivier — Korpo Solutions`;
       return pairsToClean.length;
     }
 
-    async function reconcilePreviousUnconfirmedDuplicateSales(confirmedSaleIds = null) {
-      if (!sb || !Array.isArray(state.ventes) || !state.ventes.length) return 0;
-      const isSpecific = Array.isArray(confirmedSaleIds) && confirmedSaleIds.length > 0;
-      const idSet = isSpecific ? new Set(confirmedSaleIds.map(x => String(x))) : null;
-
-      const allDups = findAllHistoricalDuplicates().filter(item => {
-        if (item.dup.statut_depot !== 'a_confirmer') return false;
-        if (idSet) return idSet.has(String(item.kept.id));
-        return true;
-      });
-      if (!allDups.length) return 0;
-      return await executeDuplicateCleanup(allDups);
+    // Signale un doublon possible lié aux ventes confirmées, sans jamais retirer une vente automatiquement
+    function warnPossibleDuplicateSales(saleIds) {
+      if (currentProfile?.role !== 'admin') return;
+      const idSet = new Set((saleIds || []).map(x => String(x)));
+      const found = findAllHistoricalDuplicates().filter(item =>
+        item.dup.statut_depot === 'a_confirmer' && (idSet.has(String(item.kept.id)) || idSet.has(String(item.dup.id))));
+      if (found.length) toast(`Doublon possible (${found.length}) : même client et même montant. Vérifiez dans « Ménage doublons ».`, 'error');
     }
 
     window.openDedupAuditModal = () => {
@@ -14185,14 +14169,9 @@ Olivier — Korpo Solutions`;
         ? (newVal === 'depot_recu' ? 'Dépôt confirmé (Reçu)' : 'Dépôt remis À confirmer')
         : (newVal === 'paye' ? 'Commission marquée Payée' : 'Commission remise Non payée');
       await recordSaleAudit(id, label, '', field === 'statut_depot' ? '✅' : '💳');
-      let mergedCount = 0;
-      if (field === 'statut_depot' && newVal === 'depot_recu') {
-        mergedCount = await reconcilePreviousUnconfirmedDuplicateSales([id]);
-      }
-      toast(mergedCount > 0
-        ? `Dépôt confirmé ✓ (${mergedCount} doublon antérieur non confirmé retiré automatiquement)`
-        : 'Statut mis à jour');
+      toast('Statut mis à jour');
       await loadAllData();
+      if (field === 'statut_depot' && newVal === 'depot_recu') warnPossibleDuplicateSales([id]);
     };
 
     window.toggleVenteKpiType = async (id) => {
@@ -14212,16 +14191,23 @@ Olivier — Korpo Solutions`;
     };
 
     window.deleteVente = async (id) => {
+      if (currentProfile?.role !== 'admin') return toast('Seule la direction peut supprimer une vente. Demandez-lui de la retirer.', 'error');
       const ok = await askConfirm('Mettre cette vente à la corbeille ?', 'La vente sera retirée des totaux et conservée dans la corbeille pendant 30 jours pour restauration.');
       if (!ok) return;
       const targetSale = state.ventes.find(v => String(v.id) === String(id)) || state.mesVentes.find(v => String(v.id) === String(id));
-      if (targetSale) {
-        const trashOk = await moveSalesToTrash([targetSale]);
-        if (!trashOk) toast('Attention : la corbeille n’a pu être sauvegardée que sur cet appareil.', 'error');
-
-      }
+      // Sans copie possible dans la corbeille, ne jamais supprimer
+      if (!targetSale) return toast('Cette vente n’est pas encore chargée : actualisez, puis réessayez.', 'error');
+      const trashOk = await moveSalesToTrash([targetSale]);
+      if (!trashOk) toast('Attention : la corbeille n’a pu être sauvegardée que sur cet appareil.', 'error');
       const { error } = await sb.from('ventes').delete().eq('id', id);
-      if (error) return toast(error.message, 'error');
+      if (error) {
+        // La vente existe toujours : ne pas laisser de copie dans la corbeille
+        saleTrashStore = saleTrashStore.filter(x => String(x.sale?.id) !== String(id));
+        lsSet('korpo_sale_trash_v1', JSON.stringify(saleTrashStore));
+        await sb.from('kpi_hebdo').delete().eq('mois_commission', String(id)).eq('semaine_index', -3);
+        updateTrashBadges();
+        return toast(error.message, 'error');
+      }
       toast('Vente déplacée dans la corbeille 🗑️');
       await loadAllData();
     };
@@ -17506,6 +17492,16 @@ serve(async (req) => {
 
     document.getElementById('form-new-vente')?.addEventListener('submit', async (e) => {
       e.preventDefault();
+      // Un deuxième clic pendant l'enregistrement créerait une deuxième vente
+      if (window._saleSubmitBusy) return;
+      const submitLock = window._saleSubmitBusy = {};
+      const saleSubmitBtn = document.getElementById('btn-submit-drawer');
+      if (saleSubmitBtn) saleSubmitBtn.disabled = true;
+      const releaseSubmit = () => {
+        if (window._saleSubmitBusy !== submitLock) return; // une autre vente est déjà en cours d'enregistrement
+        window._saleSubmitBusy = null;
+        if (saleSubmitBtn) saleSubmitBtn.disabled = false;
+      };
       try {
         const editId = document.getElementById('vente-edit-id').value;
         const repId = currentProfile.role === 'admin' ? document.getElementById('vente-rep').value : currentProfile.id;
@@ -17640,14 +17636,35 @@ serve(async (req) => {
           }
           if (error) throw error;
 
-          if (insertedRow?.id && (isHit || bonusActive || rateMode === 'no_bonus' || rateMode === 'custom')) {
-            await sb.from('ventes').update({
+          const isAdminCreator = currentProfile.role === 'admin';
+          let bonusRecorded = bonusActive;
+          if (!isAdminCreator && insertedRow) {
+            // Représentant : la base calcule elle-même le taux et le bonus. Afficher ce qui est réellement enregistré.
+            payload.commission_rep = Number(insertedRow.commission_rep || 0);
+            payload.commission_olivier = Number(insertedRow.commission_olivier || 0);
+            const rowRep = Number(insertedRow.taux_rep_applique || 0);
+            bonusRecorded = eff.hasRule && rowRep > Number(eff.baseRep) + 0.000001;
+            eff.bonusDelta = bonusRecorded ? Math.round((rowRep - Number(eff.baseRep)) * 100000) / 100000 : 0;
+            if (bonusRecorded) {
+              await saveSaleBonusOverride(insertedRow.id, {
+                tRep: rowRep,
+                tOli: Number(insertedRow.taux_olivier_applique || 0),
+                cRep: payload.commission_rep,
+                cOli: payload.commission_olivier,
+                noBonus: false,
+                customManual: false
+              });
+            }
+          }
+          if (isAdminCreator && insertedRow?.id && (isHit || bonusActive || rateMode === 'no_bonus' || rateMode === 'custom')) {
+            const { error: rateErr } = await sb.from('ventes').update({
               taux_rep_applique: tRep,
               taux_olivier_applique: tOli,
               commission_rep: cRep,
               commission_olivier: cOli
             }).eq('id', insertedRow.id);
-            await saveSaleBonusOverride(insertedRow.id, {
+            if (rateErr) toast('Vente enregistrée, mais son taux particulier a été refusé : ' + rateErr.message, 'error');
+            else await saveSaleBonusOverride(insertedRow.id, {
               tRep,
               tOli,
               cRep,
@@ -17679,7 +17696,7 @@ serve(async (req) => {
           }
           if (insertedRow?.id) {
             const entN = entObjCel?.nom || '';
-            const bonusNote = eff.bonusActive ? ` • 🔥 Bonus Target +${formatBonusPctShort(eff.bonusDelta)} Rep / -${formatBonusPctShort(eff.bonusDelta)} Olivier` : '';
+            const bonusNote = bonusRecorded ? ` • 🔥 Bonus Target +${formatBonusPctShort(eff.bonusDelta)} Rep / -${formatBonusPctShort(eff.bonusDelta)} Olivier` : '';
             await recordSaleAudit(insertedRow.id, 'Vente créée', `${entN} — ${clientNom.trim()} • ${fmtMoney(valeur)}${bonusNote}${pendingProofDataUrl ? ' (avec preuve photo)' : ''}`, '💵');
             const typeKpiVal = document.getElementById('vente-type-kpi')?.value || 'OTS';
             await publishAutoSaleToTeamChat(
@@ -17738,19 +17755,18 @@ serve(async (req) => {
           const targetId = editId || (insertedRow?.id ? insertedRow.id : null);
           if (targetId) {
             await loadAllData();
-            const merged = await reconcilePreviousUnconfirmedDuplicateSales([targetId]);
-            if (merged > 0) {
-              toast(`Doublon antérieur non confirmé retiré automatiquement (${merged}) ✓`);
-              await loadAllData();
-            }
+            warnPossibleDuplicateSales([targetId]);
             drawer.classList.add('hidden');
             return;
           }
         }
         drawer.classList.add('hidden');
+        releaseSubmit(); // formulaire fermé : une nouvelle vente peut être saisie pendant le rechargement
         await loadAllData();
       } catch (err) {
         toast(err.message, 'error');
+      } finally {
+        releaseSubmit();
       }
     });
 
