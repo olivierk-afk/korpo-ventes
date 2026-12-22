@@ -66,6 +66,7 @@ function renderOverviewDashboard() {
   setTxt('ov-rdv-realise-val', String(todayRdv.rdv));
   setTxt('ov-rdv-month-pill', `${overviewPeriodText().titre} : ${rdvDePeriode('Booké')} bookés · ${rdvDePeriode('RDV Réalisé')} réalisés`);
 
+  korpoSafe('renderOverviewCalendar', () => renderOverviewCalendar());
   renderOverviewHero({ repName, salesGoal, salesMonthVol, salesPct, mySales, pendingSales });
   renderOverviewAdmin(mySales, myOwnSalesOnly, (ym) => overviewPeriodMode === 'this_quarter' ? getQuarterForMonth(ym) === curQ : overviewPeriodMode === 'this_year' ? ym.startsWith(curY) : ym === currentMonthStr);
 }
@@ -95,7 +96,8 @@ function renderOverviewHero(d) {
     `<div style="flex:${Math.max(pct(v), 18)}"><span>${pct(v)} %</span><b class="${c}" title="${l} : ${fmtMoney(v)}">${l}</b></div>`).join('');
 
   const attente = d.pendingSales.slice(0, 5);
-  set('kx-todo-count', String(d.pendingSales.length));
+  $('kx-todo-count').dataset.depots = String(d.pendingSales.length);
+  if (typeof renderTasks === 'function') renderTasks();
   $('kx-todo').innerHTML = attente.map(v => {
     const cli = v.client_nom || state.clients.find(c => String(c.id) === String(v.client_id))?.nom || 'Client';
     return `<button type="button" class="kx-task" onclick="switchTab('tab-mes-ventes')">
@@ -183,7 +185,13 @@ function renderOverviewAdmin(sales, allSales, inPeriodYm) {
   const fenetre = overviewPeriodMode === 'this_month'
     ? Array.from({ length: 6 }, (_, i) => localYmd(new Date(today.getFullYear(), today.getMonth() - 5 + i, 1)).slice(0, 7))
     : periode;
-  const months = fenetre.map(ym => ({ label: short[Number(ym.slice(5)) - 1], total: sum(allSales.filter(v => getSaleStatsMonth(v) === ym), 'valeur') }));
+  const companyOf = (v) => v.entreprise_nom || state.entreprises.find(e => String(e.id) === String(v.entreprise_id))?.nom || 'Autre';
+  const months = fenetre.map(ym => {
+    const duMois = allSales.filter(v => getSaleStatsMonth(v) === ym);
+    const parEntreprise = {};
+    duMois.forEach(v => { parEntreprise[companyOf(v)] = (parEntreprise[companyOf(v)] || 0) + Number(v.valeur || 0); });
+    return { label: short[Number(ym.slice(5)) - 1], total: sum(duMois, 'valeur'), parts: Object.entries(parEntreprise).sort((a, b) => b[1] - a[1]) };
+  });
   const titre = document.getElementById('kx-admin-months-title');
   if (titre) titre.textContent = overviewPeriodMode === 'this_month' ? '6 derniers mois' : overviewPeriodText().titre;
   drawMonthsCurve($('kx-admin-months'), months);
@@ -226,8 +234,9 @@ function drawMonthsCurve(box, months) {
          <path class="aire" d="${ligne} L${pts[pts.length - 1].x} 100 L${pts[0].x} 100 Z"/>
          <path class="trait" d="${ligne}"/>
        </svg>
-       ${pts.map((p, i) => `<span class="point" style="left:${p.x}%;top:${p.y}%;--i:${i}" title="${p.label} : ${fmtMoney(p.total)}">${p.total ? `<b>${Math.round(p.total / 1000)} k</b>` : ''}</span>`).join('')}
+       ${pts.map((p, i) => `<span class="point" style="left:${p.x}%;top:${p.y}%;--i:${i}">${p.total ? `<b>${Math.round(p.total / 1000)} k</b>` : ''}</span>`).join('')}
      </div>
+     <div class="kx-curve-zones">${pts.map((p, i) => curveTip(p, i, pts.length)).join('')}</div>
      <div class="kx-curve-axe">${pts.map(p => `<small>${p.label}</small>`).join('')}</div>`;
 }
 
@@ -250,4 +259,16 @@ function overviewPeriodText() {
 
 function overviewRankPeriod() {
   return { mode: overviewPeriodMode, currentQuarter: getQuarterForMonth(currentMonthStr), currentYear: currentMonthStr.slice(0, 4) };
+}
+
+// Détail d'un mois au survol (ou au toucher) : montant total et part de chaque entreprise
+function curveTip(p, i, n) {
+  const bord = i < n / 3 ? 'gauche' : i >= n * 2 / 3 ? 'droite' : '';
+  const lignes = p.parts.map(([nom, montant]) =>
+    `<span class="ligne"><span>${esc(nom)}</span><b>${fmtMoney0(montant)}</b><small>${p.total > 0 ? Math.round(montant / p.total * 100) : 0} %</small></span>`).join('');
+  return `<span class="kx-curve-zone ${bord}" tabindex="0">
+    <span class="bulle" role="tooltip">
+      <span class="total">${p.label} · ${fmtMoney0(p.total)}</span>
+      ${lignes || '<span class="ligne"><span>Aucune vente</span></span>'}
+    </span></span>`;
 }

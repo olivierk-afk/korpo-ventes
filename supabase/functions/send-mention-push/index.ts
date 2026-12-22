@@ -91,14 +91,16 @@ serve(async (req) => {
       return sent;
     };
 
-    // MODE 1 : rappel quotidien de 19 h, seulement à ceux qui n'ont pas saisi leurs RDV du jour
+    // MODE 1 : rappel quotidien de 19 h : RDV non saisis (représentants) et tâches à faire (toute l'équipe)
     if (eventType === "daily_rdv_reminder") {
       const todayYmd = getMontrealDateYmd();
-      const { data: reps, error: repsErr } = await sb.from("representants").select("id, nom, role").neq("role", "admin");
+      const { data: reps, error: repsErr } = await sb.from("representants").select("id, nom, courriel, role");
       if (repsErr) throw repsErr;
       const { data: logs, error: logsErr } = await sb
         .from("korpo_store").select("item_key, value").eq("store", "daily_rdv_logs").like("item_key", `${todayYmd}__%`);
       if (logsErr) throw logsErr;
+      const { data: taches, error: tachesErr } = await sb.from("korpo_store").select("owner, value").eq("store", "todo_tasks");
+      if (tachesErr) throw tachesErr;
 
       const done = new Set<string>();
       (logs || []).forEach((row: any) => {
@@ -106,19 +108,50 @@ serve(async (req) => {
         const name = String(val?.rep || String(row.item_key || "").split("__")[1] || "").trim().toLowerCase();
         if (name && Number(val?.booke || 0) + Number(val?.rdv || 0) > 0) done.add(name);
       });
-      const missing = (reps || []).filter((r: any) => r.nom && !done.has(String(r.nom).trim().toLowerCase()));
-      if (!missing.length) return json({ ok: true, sent: 0, message: "Tous les représentants ont déjà saisi leurs RDV." });
+
+      // Les tâches sont attribuées au compte qui les a écrites (owner), jamais à un identifiant fourni par l'appareil
+      const aFaire = new Map<string, string[]>();
+      const comptes = new Map<string, string>();
+      for (const row of (taches || []) as any[]) {
+        const texte = String(row.value?.texte || "").trim();
+        if (!texte || row.value?.fait) continue;
+        const owner = String(row.owner || "");
+        if (!comptes.has(owner)) {
+          const { data } = await sb.auth.admin.getUserById(owner);
+          const email = String(data?.user?.email || "").trim().toLowerCase();
+          const rep = (reps || []).find((r: any) => String(r.courriel || "").trim().toLowerCase() === email);
+          comptes.set(owner, email && rep ? String(rep.id) : "");
+        }
+        const repId = comptes.get(owner)!;
+        if (repId) aFaire.set(repId, [...(aFaire.get(repId) || []), texte]);
+      }
+
+      const sansRdv = new Set((reps || [])
+        .filter((r: any) => r.role !== "admin" && r.nom && !done.has(String(r.nom).trim().toLowerCase()))
+        .map((r: any) => String(r.id)));
+      const vises = [...new Set([...sansRdv, ...aFaire.keys()])];
+      if (!vises.length) return json({ ok: true, sent: 0, message: "Rien à rappeler." });
 
       const { data: subs, error: subsErr } = await sb
-        .from("push_subscriptions").select("id, subscription, representant_nom").in("representant_id", missing.map((r: any) => r.id));
+        .from("push_subscriptions").select("id, subscription, representant_id, representant_nom").in("representant_id", vises);
       if (subsErr) throw subsErr;
-      const sent = await sendAll(subs || [], (row) => JSON.stringify({
-        title: "📅 Rappel 19h — Rendez-vous du jour",
-        body: `${String(row.representant_nom || "").split(" ")[0] || "Bonjour"}, n'oublie pas d'inscrire tes RDV bookés et réalisés aujourd'hui dans Korpo !`,
-        tag: `korpo-daily-rdv-${todayYmd}`,
-        url: "./",
-      }));
-      return json({ ok: true, date: todayYmd, remindedReps: missing.map((r: any) => r.nom), sent });
+      const sent = await sendAll(subs || [], (row) => {
+        const id = String(row.representant_id);
+        const prenom = String(row.representant_nom || "").split(" ")[0] || "Bonjour";
+        const liste = aFaire.get(id) || [];
+        const lignes: string[] = [];
+        if (sansRdv.has(id)) lignes.push(`${prenom}, inscris tes RDV d'aujourd'hui dans Korpo.`);
+        if (liste.length) {
+          lignes.push(`À faire : ${liste.slice(0, 4).map((t) => t.slice(0, 60)).join(" · ")}${liste.length > 4 ? ` (+${liste.length - 4})` : ""}`);
+        }
+        return JSON.stringify({
+          title: liste.length ? "📋 Rappel 19h — À faire" : "📅 Rappel 19h — Rendez-vous du jour",
+          body: lignes.join("\n"),
+          tag: `korpo-daily-rdv-${todayYmd}`,
+          url: "./",
+        });
+      });
+      return json({ ok: true, date: todayYmd, reminded: vises.length, sent });
     }
 
     // MODE 2 : mentions, ventes, téléphone rouge, relance de fin de mois

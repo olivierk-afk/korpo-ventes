@@ -2,9 +2,19 @@
 // personnels (korpo_store, propriétaire = son compte), réduite à une petite image carrée.
 const PHOTO_KEY = 'korpo_profile_photo_v1';
 
-function getProfilePhoto() {
-  const p = lsGetJson(PHOTO_KEY, '{}').me;
+const PHOTO_ADMIN_KEY = 'korpo_admin_photos_v1'; // logos et photos ajoutés par l'administrateur
+let teamPhotos = null;                           // photos choisies par les représentants (lecture admin)
+
+function validPhoto(p) {
   return typeof p === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p) ? p : '';
+}
+
+// La photo est rangée sous l'identifiant du représentant, pour que l'administrateur la retrouve
+function getProfilePhoto() {
+  const store = lsGetJson(PHOTO_KEY, '{}');
+  const id = String(currentProfile?.id || '');
+  if (id && store.me && !store[id]) lsSet(PHOTO_KEY, JSON.stringify({ [id]: store.me }));
+  return validPhoto(store[id] || store.me);
 }
 
 function renderProfilePhoto() {
@@ -46,7 +56,7 @@ document.getElementById('kx-photo-input')?.addEventListener('change', async (e) 
   e.target.value = '';
   if (!file) return;
   try {
-    lsSet(PHOTO_KEY, JSON.stringify({ me: await reducePhoto(file) }));
+    lsSet(PHOTO_KEY, JSON.stringify({ [String(currentProfile.id)]: await reducePhoto(file) }));
     renderProfilePhoto();
     toast('Photo enregistrée ✓');
   } catch (err) {
@@ -58,4 +68,68 @@ document.getElementById('kx-photo-remove')?.addEventListener('click', () => {
   lsSet(PHOTO_KEY, '{}');
   renderProfilePhoto();
   toast('Photo retirée');
+});
+
+// ---------- Fiches représentant et compagnie (administrateur) ----------
+function getEntityPhoto(type, id) {
+  const ajoutee = validPhoto(lsGetJson(PHOTO_ADMIN_KEY, '{}')[`${type}:${id}`]);
+  if (ajoutee) return ajoutee;
+  if (type !== 'rep') return '';
+  return String(id) === String(currentProfile?.id) ? getProfilePhoto() : validPhoto(teamPhotos?.[String(id)]);
+}
+
+function entityPhotoHtml(type, id, nom) {
+  const photo = getEntityPhoto(type, id);
+  const retirable = Boolean(validPhoto(lsGetJson(PHOTO_ADMIN_KEY, '{}')[`${type}:${id}`]));
+  const quoi = type === 'rep' ? 'la photo' : 'le logo';
+  const initiales = String(nom || '').trim().slice(0, 2).toUpperCase();
+  return `<span class="kx-ent-photo ${type === 'rep' ? 'rond' : ''}">
+    <label title="Ajouter ou changer ${quoi} de ${esc(nom)}">
+      <span class="face" ${photo ? `style="background-image:url('${photo}')"` : ''}>${photo ? '' : esc(initiales)}</span>
+      <input type="file" accept="image/*" class="sr-only" data-photo-type="${type}" data-photo-id="${esc(id)}" aria-label="Ajouter ou changer ${quoi} de ${esc(nom)}">
+    </label>
+    ${retirable ? `<button type="button" data-photo-remove="${type}:${esc(id)}" aria-label="Retirer ${quoi}">×</button>` : ''}
+  </span>`;
+}
+
+// Les photos que les représentants ont choisies eux-mêmes : la base ne les montre qu'à l'administrateur
+async function loadTeamPhotos() {
+  if (teamPhotos || currentProfile?.role !== 'admin') return;
+  teamPhotos = {};
+  const { data, error } = await sb.from('korpo_store').select('item_key,value').eq('store', 'profile_photo');
+  if (error) { teamPhotos = null; return; }
+  (data || []).forEach(r => { if (validPhoto(r.value)) teamPhotos[String(r.item_key)] = r.value; });
+  if (Object.keys(teamPhotos).length) korpoSafe('renderAdminEquipe', () => renderAdminEquipe());
+}
+
+function refreshEntityPhotos() {
+  korpoSafe('renderAdminEquipe', () => renderAdminEquipe());
+  korpoSafe('renderAdminEntreprises', () => renderAdminEntreprises());
+  renderProfilePhoto();
+}
+
+function setEntityPhoto(cle, data) {
+  const store = lsGetJson(PHOTO_ADMIN_KEY, '{}');
+  if (data) store[cle] = data; else delete store[cle];
+  lsSet(PHOTO_ADMIN_KEY, JSON.stringify(store));
+  refreshEntityPhotos();
+}
+
+document.addEventListener('change', async (e) => {
+  const input = e.target.closest?.('input[data-photo-type]');
+  const file = input?.files?.[0];
+  if (!file) return;
+  try {
+    setEntityPhoto(`${input.dataset.photoType}:${input.dataset.photoId}`, await reducePhoto(file));
+    toast('Image enregistrée ✓');
+  } catch (err) {
+    toast('Image illisible. Essayez une photo JPG ou PNG.', 'error');
+  }
+});
+
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest?.('[data-photo-remove]');
+  if (!btn) return;
+  setEntityPhoto(btn.dataset.photoRemove, '');
+  toast('Image retirée');
 });

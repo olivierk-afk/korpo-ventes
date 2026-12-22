@@ -672,3 +672,45 @@ html body .kx-team-tiles > div { padding: .6rem .5rem; min-width: 0; }
 .v-ico { display: inline-block; width: 1.1em; height: 1.1em; flex: none; vertical-align: -.18em; }
 html body :is(button, label, span):not(.hidden):has(> .v-ico) { display: inline-flex; align-items: center; justify-content: center; gap: .25rem; line-height: 1; }
 html body :is(button, label):not(.hidden):has(> .v-ico) { min-height: 1.9rem; min-width: 1.9rem; }
+
+/* Photo du représentant et logo de compagnie sur les fiches */
+.kx-ent-photo { position: relative; display: inline-block; flex: none; }
+.kx-ent-photo label { display: block; cursor: pointer; }
+.kx-ent-photo label:focus-within { outline: 3px solid #f4cf4e; outline-offset: 2px; border-radius: .9rem; }
+.kx-ent-photo .face { display: flex; align-items: center; justify-content: center; width: 3rem; height: 3rem; border-radius: .9rem; background-color: #242426; color: #f4cf4e; font-size: .85rem; font-weight: 600; background-size: contain; background-position: center; background-repeat: no-repeat; border: 2px solid #fff; box-shadow: 0 4px 12px rgba(36,36,38,.14); }
+.kx-ent-photo .face[style] { background-color: #fff; }
+.kx-ent-photo.rond .face { border-radius: 999px; background-size: cover; }
+.kx-ent-photo button { position: absolute; top: -5px; right: -5px; width: 1.25rem; height: 1.25rem; border-radius: 999px; background: #fff; color: #242426; font-size: .85rem; line-height: 1; box-shadow: 0 2px 6px rgba(36,36,38,.3); cursor: pointer; }
+
+/* Graphique centré dans sa carte, détail par entreprise au survol */
+.kx-admin-grid > .kx-card-courbe { display: flex; flex-direction: column; position: relative; }
+.kx-admin-grid > .kx-card:hover, .kx-admin-grid > .kx-card:focus-within { z-index: 5; position: relative; }
+.kx-card-courbe .kx-months { flex: 1; justify-content: center; position: relative; }
+.kx-curve-plot { margin-top: 1rem; }
+.kx-curve-zones { position: absolute; inset: 0; display: flex; }
+.kx-curve-zone { flex: 1; position: relative; border-radius: .6rem; cursor: pointer; outline: none; }
+.kx-curve-zone:hover, .kx-curve-zone:focus { background: rgba(232,185,35,.12); }
+.kx-curve-zone .bulle { display: none; position: absolute; bottom: calc(50% + 2.5rem); left: 50%; transform: translateX(-50%); z-index: 6; width: max-content; min-width: 12rem; max-width: 16rem; padding: .7rem .8rem; border-radius: .9rem; background: #242426; color: #fff; box-shadow: 0 12px 30px rgba(36,36,38,.3); font-size: .78rem; text-align: left; }
+.kx-curve-zone.gauche .bulle { left: 0; transform: none; }
+.kx-curve-zone.droite .bulle { left: auto; right: 0; transform: none; }
+.kx-curve-zone:hover .bulle, .kx-curve-zone:focus .bulle { display: block; }
+.kx-curve-zone .bulle .total { display: block; font-weight: 700; color: #ffd65a; margin-bottom: .35rem; }
+.kx-curve-zone .bulle .ligne { display: flex; align-items: baseline; gap: .6rem; line-height: 1.6; }
+.kx-curve-zone .bulle .ligne > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kx-curve-zone .bulle .ligne b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.kx-curve-zone .bulle .ligne small { width: 2.6rem; text-align: right; opacity: .65; }
+
+/* Tâches écrites dans « À faire » */
+.kx-tache { display: flex; align-items: center; gap: .5rem; padding: .35rem 0; font-size: .85rem; }
+.kx-tache label { display: flex; align-items: center; gap: .75rem; flex: 1; min-width: 0; cursor: pointer; }
+.kx-tache label span { min-width: 0; overflow-wrap: anywhere; }
+html .kx-tache input { width: 1.15rem; height: 1.15rem; flex: none; accent-color: #ffd65a; }
+.kx-tache.faite label span { text-decoration: line-through; opacity: .5; }
+html .kx-tache button { flex: none; width: 1.6rem; height: 1.6rem; color: #fff; opacity: .45; cursor: pointer; }
+html .kx-tache button:hover { opacity: 1; }
+.kx-task-form { display: flex; gap: .5rem; margin: .5rem 0 .25rem; }
+html .kx-task-form input { flex: 1; min-width: 0; height: 2.4rem; padding: 0 .8rem; border-radius: 999px; border: 0; background: rgba(255,255,255,.12) !important; color: #fff !important; font-size: 1rem; }
+html .kx-task-form input::placeholder { color: rgba(255,255,255,.55); }
+html .kx-task-form button { width: 2.4rem; height: 2.4rem; flex: none; border-radius: 999px; background: #ffd65a; color: #242426; font-size: 1.2rem; cursor: pointer; }
+html body main section .kx-todo #kx-task-input { background: #45454a !important; color: #fff !important; border: 0 !important; border-radius: 999px !important; }
+html body main section .kx-todo #kx-task-input::placeholder { color: rgba(255,255,255,.6) !important; }

@@ -1097,6 +1097,7 @@ Olivier — Korpo Solutions`;
               <!-- 1. EN-TÊTE ÉPURÉ & UNIFORME -->
               <div class="flex items-center justify-between gap-2 pb-3.5 border-b border-slate-100 min-h-[3.25rem]">
                 <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+                  ${entityPhotoHtml('ent', e.id, e.nom)}
                   ${entBadge(e.nom)}
                   <button type="button" onclick="toggleEntrepriseDepot('${escJs(e.id)}')" title="Basculer l'exigence de dépôt" class="text-[11px] font-bold px-2.5 py-1 rounded-xl border transition cursor-pointer whitespace-nowrap ${e.depot_requis === false ? 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'}">${e.depot_requis === false ? '🚫 Sans dépôt' : '💵 Dépôt exigé'}</button>
                   ${isToitexSpecial ? '<span class="px-2 py-1 text-[10px] font-bold rounded-xl bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap" title="Seules les ventes d’Olivier (10 %) sont facturées à Toitex">★ 10 % Oli</span>' : ''}
@@ -1330,6 +1331,7 @@ Olivier — Korpo Solutions`;
     };
 
     function renderAdminEquipe() {
+      if (typeof loadTeamPhotos === 'function') loadTeamPhotos();
       syncRedPhoneUI();
       renderEquipeTargetsTable();
 
@@ -1443,9 +1445,7 @@ Olivier — Korpo Solutions`;
               <!-- 1. EN-TÊTE ÉPURÉ -->
               <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
                 <div class="flex items-center gap-3 min-w-0">
-                  <div class="w-11 h-11 rounded-2xl ${isAdminRep ? 'bg-slate-900 text-emerald-300' : 'bg-indigo-600 text-white'} font-extrabold text-sm flex items-center justify-center shrink-0 shadow-2xs">
-                    ${esc(r.nom.slice(0, 2).toUpperCase())}
-                  </div>
+                  ${entityPhotoHtml('rep', r.id, r.nom)}
                   <div class="min-w-0">
                     <div class="flex flex-wrap items-center gap-1.5">
                       <h4 class="text-base font-extrabold text-slate-900 truncate">${esc(r.nom)}</h4>
