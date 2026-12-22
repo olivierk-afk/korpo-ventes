@@ -52,6 +52,23 @@
       return /\[HIT(?::(?:REP|OLIVIER|BOTH))?\]/i.test(String(v.note || ''));
     }
 
+    // Icônes des ventes : même taille et même alignement partout (les émojis variaient d'un appareil à l'autre)
+    const VENTES_ICONES = {
+      photo: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+      plus: '<path d="M12 5v14M5 12h14"/>',
+      histo: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+      poubelle: '<path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/>',
+      copie: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/>',
+      cadenas: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+      alerte: '<path d="M12 4 2.5 20h19z"/><path d="M12 10v4M12 17v.5"/>',
+      fleche: '<path d="m15 6 5 5-5 5"/><path d="M20 11h-9a6 6 0 0 0-6 6v2"/>',
+      attente: '<path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/>',
+      ok: '<path d="m4 12.5 5 5L20 6.5"/>'
+    };
+    function ventesIco(nom) {
+      return `<svg class="v-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${VENTES_ICONES[nom]}</svg>`;
+    }
+
     function hitBadgeHtml(v) {
       if (!isHitSale(v)) return '';
       const rawN = String(v.note || '');
@@ -61,7 +78,7 @@
         (Number(v.commission_olivier) < 0 && Number(v.commission_rep) >= 0 ? 'olivier' : 'both')
       ));
       const lbl = bearer === 'rep' ? 'HIT Rep' : (bearer === 'olivier' ? 'HIT Olivier' : 'HIT Rep+Oli');
-      return `<span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-rose-100 text-rose-700 border border-rose-200" title="Remboursement / reprise de commission">🚨 ${lbl}</span>`;
+      return `<span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-rose-100 text-rose-700 border border-rose-200" title="Remboursement / reprise de commission">${ventesIco('alerte')} ${lbl}</span>`;
     }
 
     function cleanDisplaySaleNote(noteStr) {
@@ -75,7 +92,7 @@
       if (v.statut_depot === 'depot_recu') return '';
       const days = getDaysSince(v.date_vente);
       if (days >= 7) {
-        return `<span class="ml-1.5 inline-flex items-center px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-rose-100 text-rose-700 border border-rose-200" title="En attente depuis ${days} jours">⚠ ${days}j</span>`;
+        return `<span class="ml-1.5 inline-flex items-center px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-rose-100 text-rose-700 border border-rose-200" title="En attente depuis ${days} jours">${ventesIco('alerte')} ${days}j</span>`;
       }
       if (days >= 3) {
         return `<span class="ml-1.5 inline-flex items-center px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-amber-100 text-amber-800">${days}j</span>`;

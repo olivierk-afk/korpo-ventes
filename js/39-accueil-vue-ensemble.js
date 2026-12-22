@@ -50,32 +50,23 @@ function renderOverviewDashboard() {
   const totalComm = mySales.reduce((s, v) => s + Number(v.commission_rep || 0), 0);
   const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
   setTxt('ov-kpi-comm', fmtMoney(totalComm));
-  setTxt('ov-kpi-pending', String(pendingSales.length));
 
   // RDV selon la période sélectionnée (Ce mois / Trimestre / Année)
   const repName = resolveKpiRepName(currentProfile.nom || '') || currentProfile.nom;
-  const curMonthObj = kpiStore[currentMonthStr]?.reps?.[repName];
-  const rdvBooke = Number(curMonthObj?.['Booké']?.cumul || 0);
-  const rdvReaMonth = Number(curMonthObj?.['RDV Réalisé']?.cumul || 0);
-  const periodRdvRea = Object.keys(kpiStore || {}).filter(ym => {
-    if (!isValidYearMonth(ym)) return false;
-    if (overviewPeriodMode === 'this_quarter') return getQuarterForMonth(ym) === curQ;
-    if (overviewPeriodMode === 'this_year') return ym.startsWith(curY);
-    return ym === currentMonthStr;
-  }).reduce((s, ym) => s + Number(kpiStore[ym]?.reps?.[repName]?.['RDV Réalisé']?.cumul || 0), 0);
-
+  const rdvDePeriode = (champ) => overviewPeriodMonths().reduce((s, ym) => s + Number(kpiStore[ym]?.reps?.[repName]?.[champ]?.cumul || 0), 0);
   // Objectifs du mois (barres épaisses)
-  const salesGoal = getSalesTargetForRep(repName, currentMonthStr) || 150000;
-  const salesMonthVol = myOwnSalesOnly.filter(v => getSaleStatsMonth(v) === currentMonthStr).reduce((s, v) => s + Number(v.valeur || 0), 0);
+  const moisPeriode = overviewPeriodMonths();
+  const salesGoal = moisPeriode.reduce((s, ym) => s + (getSalesTargetForRep(repName, ym) || 150000), 0);
+  const salesMonthVol = mySales.reduce((s, v) => s + Number(v.valeur || 0), 0);
   const salesPct = salesGoal > 0 ? Math.round((salesMonthVol / salesGoal) * 100) : 0;
 
   // RDV du jour
   const todayRdv = getTodayDailyRdvEntry(repName);
   setTxt('ov-rdv-booke-val', String(todayRdv.booke));
   setTxt('ov-rdv-realise-val', String(todayRdv.rdv));
-  setTxt('ov-rdv-month-pill', `Ce mois : ${rdvBooke} bookés · ${rdvReaMonth} réalisés`);
+  setTxt('ov-rdv-month-pill', `${overviewPeriodText().titre} : ${rdvDePeriode('Booké')} bookés · ${rdvDePeriode('RDV Réalisé')} réalisés`);
 
-  renderOverviewHero({ repName, salesGoal, salesMonthVol, salesPct, mySales, pendingSales, periodRdvRea });
+  renderOverviewHero({ repName, salesGoal, salesMonthVol, salesPct, mySales, pendingSales });
   renderOverviewAdmin(mySales, myOwnSalesOnly, (ym) => overviewPeriodMode === 'this_quarter' ? getQuarterForMonth(ym) === curQ : overviewPeriodMode === 'this_year' ? ym.startsWith(curY) : ym === currentMonthStr);
 }
 
@@ -86,10 +77,8 @@ function renderOverviewHero(d) {
   const set = (id, val) => { $(id).textContent = val; };
   const equipe = isEffectiveAdminView();
 
-  set('kx-n-sales', String(d.mySales.length));
-  set('kx-n-rdv', String(d.periodRdvRea));
 
-  const liste = window._korpoRankMois || [];
+  const liste = computeRanking(overviewRankPeriod());
   const moi = liste.findIndex(r => resolveKpiRepName(r.nom) === resolveKpiRepName(d.repName));
   renderOverviewMotivation(d, liste, moi, equipe);
 
@@ -140,13 +129,13 @@ function renderOverviewMotivation(d, liste, moi, equipe) {
   $('kx-streak-days').innerHTML = Array.from({ length: 7 }, (_, i) => `<i class="${i < serie ? '' : 'no'}"></i>`).join('');
   const reste = d.salesGoal - d.salesMonthVol;
   $('kx-quest-text').innerHTML = reste > 0
-    ? `Plus que <b>${fmtMoney0(reste)}</b> pour atteindre votre objectif du mois 💰`
-    : '<b>Objectif du mois atteint</b>, bravo ! 🎉';
+    ? `Plus que <b>${fmtMoney0(reste)}</b> pour atteindre votre objectif ${overviewPeriodText().de} 💰`
+    : `<b>Objectif ${overviewPeriodText().de} atteint</b>, bravo ! 🎉`;
   $('kx-quest-meter').style.width = `${Math.max(0, Math.min(100, d.salesPct))}%`;
   const devant = moi > 0 ? liste[moi - 1] : null;
   $('kx-rank').textContent = moi < 0 || !(liste[moi].total > 0) ? ''
     : devant ? `${moi + 1}ᵉ au classement · ${fmtMoney0(devant.total - liste[moi].total)} pour rejoindre ${String(devant.nom).split(/\s+/)[0]}`
-    : 'En tête du classement ce mois-ci';
+    : `En tête du classement ${overviewPeriodText().sur}`;
 
   // Les quatre premiers, et toujours la personne connectée
   const rangs = liste.map((r, i) => ({ ...r, rang: i })).filter(r => r.total > 0);
@@ -156,7 +145,7 @@ function renderOverviewMotivation(d, liste, moi, equipe) {
   $('kx-board').innerHTML = top.length ? top.map(r => `
     <li class="${r.rang === moi ? 'me' : ''}"><span class="medal">${['🥇', '🥈', '🥉'][r.rang] || r.rang + 1}</span>
       <span class="nom">${r.rang === moi ? 'Vous' : esc(r.nom)}</span><b>${fmtMoney0(r.total)}</b></li>`).join('')
-    : '<li><span class="nom">Aucune vente ce mois-ci : la première place est libre.</span></li>';
+    : `<li><span class="nom">Aucune vente ${overviewPeriodText().sur} : la première place est libre.</span></li>`;
 
 }
 
@@ -182,20 +171,22 @@ function renderOverviewAdmin(sales, allSales, inPeriodYm) {
 
   const tile = (label, value, sub) => `<div class="kx-kpi"><small>${label}</small><strong>${value}</strong><span>${sub}</span></div>`;
   $('kx-admin-kpis').innerHTML =
-    tile('Volume de l’équipe', fmtMoney0(sum(sales, 'valeur')), `Confirmé : ${fmtMoney0(sum(confirmed, 'valeur'))}`)
+    tile('Volume de l’équipe', fmtMoney0(sum(sales, 'valeur')), `${sales.length} vente${sales.length > 1 ? 's' : ''} · confirmé : ${fmtMoney0(sum(confirmed, 'valeur'))}`)
     + tile('En attente de dépôt', fmtMoney0(sum(pending, 'valeur')), `${pending.length} dossier${pending.length > 1 ? 's' : ''}`)
     + tile('Commissions représentants', fmtMoney0(sum(sales, 'commission_rep')), `Confirmé : ${fmtMoney0(sum(confirmed, 'commission_rep'))}`)
     + tile('Commissions Olivier', fmtMoney0(sum(sales, 'commission_olivier')), `Confirmé : ${fmtMoney0(sum(confirmed, 'commission_olivier'))}`)
     + tile('Closing', rdv > 0 ? `${(closed / rdv * 100).toFixed(1).replace('.', ',')} %` : '—', `${closed} vente${closed > 1 ? 's' : ''} / ${rdv} RDV`);
 
   const short = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
-  const months = Array.from({ length: 6 }, (_, i) => {
-    const m = new Date(today.getFullYear(), today.getMonth() - 5 + i, 1);
-    const ym = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}`;
-    return { label: short[m.getMonth()], total: sum(allSales.filter(v => getSaleStatsMonth(v) === ym), 'valeur') };
-  });
-  const max = Math.max(1, ...months.map(m => m.total));
-  $('kx-admin-months').innerHTML = months.map(m => `<div title="${fmtMoney(m.total)}"><b>${m.total ? `${Math.round(m.total / 1000)} k` : ''}</b><i style="height:${Math.max(3, m.total / max * 100)}%"></i><small>${m.label}</small></div>`).join('');
+  // Ce mois : les 6 derniers mois pour voir la tendance; sinon les mois de la période
+  const periode = overviewPeriodMonths();
+  const fenetre = overviewPeriodMode === 'this_month'
+    ? Array.from({ length: 6 }, (_, i) => localYmd(new Date(today.getFullYear(), today.getMonth() - 5 + i, 1)).slice(0, 7))
+    : periode;
+  const months = fenetre.map(ym => ({ label: short[Number(ym.slice(5)) - 1], total: sum(allSales.filter(v => getSaleStatsMonth(v) === ym), 'valeur') }));
+  const titre = document.getElementById('kx-admin-months-title');
+  if (titre) titre.textContent = overviewPeriodMode === 'this_month' ? '6 derniers mois' : overviewPeriodText().titre;
+  drawMonthsCurve($('kx-admin-months'), months);
 
   const nameOf = (v) => v.entreprise_nom || state.entreprises.find(e => String(e.id) === String(v.entreprise_id))?.nom || 'Autre';
   const partners = {};
@@ -205,10 +196,58 @@ function renderOverviewAdmin(sales, allSales, inPeriodYm) {
   const none = '<div class="kx-sub">Aucune vente sur cette période.</div>';
   $('kx-admin-partners').innerHTML = best.map(([n, t]) => row(n, '', t)).join('') || none;
 
-  const recent = [...allSales].sort((a, b) => String(b.date_vente || '').localeCompare(String(a.date_vente || ''))).slice(0, 5);
+  const recent = [...sales].sort((a, b) => String(b.date_vente || '').localeCompare(String(a.date_vente || ''))).slice(0, 5);
   $('kx-admin-recent').innerHTML = recent.map(v => {
     const client = v.client_nom || state.clients.find(c => String(c.id) === String(v.client_id))?.nom || 'Client';
     const rep = state.representants?.find(r => String(r.id) === String(v.representant_id))?.nom || '';
     return row(client, [rep, nameOf(v), v.statut_depot === 'depot_recu' ? '' : 'à confirmer'].filter(Boolean).join(' · '), v.valeur);
   }).join('') || none;
+}
+
+// Courbe des 6 derniers mois : la ligne se trace de gauche à droite
+function drawMonthsCurve(box, months) {
+  const signature = JSON.stringify(months);
+  if (box.dataset.courbe === signature) return; // mêmes chiffres : ne pas rejouer l'animation
+  box.dataset.courbe = signature;
+  const max = Math.max(1, ...months.map(m => m.total));
+  const pts = months.map((m, i) => ({
+    ...m,
+    x: (i + 0.5) / months.length * 100,
+    y: 86 - (Math.max(0, m.total) / max) * 68 // place pour le montant au-dessus du point le plus haut
+  }));
+  const ligne = pts.map((p, i) => {
+    if (!i) return `M${p.x} ${p.y}`;
+    const a = pts[i - 1], mx = (a.x + p.x) / 2;
+    return `C${mx} ${a.y} ${mx} ${p.y} ${p.x} ${p.y}`;
+  }).join(' ');
+  box.innerHTML =
+    `<div class="kx-curve-plot">
+       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+         <path class="aire" d="${ligne} L${pts[pts.length - 1].x} 100 L${pts[0].x} 100 Z"/>
+         <path class="trait" d="${ligne}"/>
+       </svg>
+       ${pts.map((p, i) => `<span class="point" style="left:${p.x}%;top:${p.y}%;--i:${i}" title="${p.label} : ${fmtMoney(p.total)}">${p.total ? `<b>${Math.round(p.total / 1000)} k</b>` : ''}</span>`).join('')}
+     </div>
+     <div class="kx-curve-axe">${pts.map(p => `<small>${p.label}</small>`).join('')}</div>`;
+}
+
+// Mois couverts par la période choisie sur l'accueil (trimestre et année complets)
+function overviewPeriodMonths() {
+  const annee = currentMonthStr.slice(0, 4);
+  const nums = Array.from({ length: 12 }, (_, i) => `${annee}-${String(i + 1).padStart(2, '0')}`);
+  if (overviewPeriodMode === 'this_year') return nums;
+  if (overviewPeriodMode === 'this_quarter') return nums.filter(ym => getQuarterForMonth(ym) === getQuarterForMonth(currentMonthStr));
+  return [currentMonthStr];
+}
+
+function overviewPeriodText() {
+  return {
+    this_month: { titre: 'Ce mois', de: 'du mois', sur: 'ce mois-ci' },
+    this_quarter: { titre: 'Trimestre', de: 'du trimestre', sur: 'ce trimestre' },
+    this_year: { titre: 'Année', de: 'de l’année', sur: 'cette année' }
+  }[overviewPeriodMode];
+}
+
+function overviewRankPeriod() {
+  return { mode: overviewPeriodMode, currentQuarter: getQuarterForMonth(currentMonthStr), currentYear: currentMonthStr.slice(0, 4) };
 }

@@ -132,14 +132,14 @@
         sumEl.innerHTML = `
           <div class="flex flex-wrap items-center gap-2">
             <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100 text-slate-900 font-bold tabular-nums">
-              📋 ${signedInAdminPeriod.length} contrat(s) • Total vendu : <strong class="ml-1">${fmtMoney(sumVal)}</strong>
+              ${ventesIco('copie')} ${signedInAdminPeriod.length} contrat(s) • Total vendu : <strong class="ml-1">${fmtMoney(sumVal)}</strong>
             </span>
             <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 font-bold tabular-nums">
-              ↪️ Total déplacé : <strong class="ml-1">${movedOutSum > 0 ? `- ${fmtMoney(movedOutSum)}` : fmtMoney(0)}</strong> (${movedOutSales.length})
+              ${ventesIco('fleche')} Total déplacé : <strong class="ml-1">${movedOutSum > 0 ? `- ${fmtMoney(movedOutSum)}` : fmtMoney(0)}</strong> (${movedOutSales.length})
             </span>
             ${movedInBadge}
             <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-200 font-extrabold tabular-nums">
-              ✅ Total facturable : <strong class="ml-1">${fmtMoney(billableSum)}</strong> (${billableCount})
+              ${ventesIco('ok')} Total facturable : <strong class="ml-1">${fmtMoney(billableSum)}</strong> (${billableCount})
             </span>
           </div>
         `;
@@ -174,7 +174,7 @@
                     ${hitBadgeHtml(v)}
                     <span class="text-xs font-bold text-indigo-700">${esc(rep)}</span>
                     <span class="text-[11px] text-slate-400">• ${esc(v.date_vente)}</span>
-                    ${v._carriedOverFrom ? `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-50 text-amber-800 border border-amber-200">↪ Transférée de ${esc(v._carriedOverFrom)}</span>` : ''}
+                    ${v._carriedOverFrom ? `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-50 text-amber-800 border border-amber-200">${ventesIco('fleche')} Transférée de ${esc(v._carriedOverFrom)}</span>` : ''}
                   </div>
                   <div class="font-extrabold text-sm text-slate-900 mt-1 truncate">${esc(cli)}</div>
                   ${cleanNote ? `<div class="text-[11px] text-slate-400 truncate">${esc(cleanNote)}</div>` : ''}
@@ -201,10 +201,10 @@
 
               <div class="grid grid-cols-4 gap-1.5 pt-1">
                 ${proofSrc
-                  ? `<button type="button" onclick="openProofModal('${escJs(v.id)}')" class="py-2 px-1.5 text-[11px] font-bold rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-center">📷 Preuve</button>`
-                  : `<label class="cursor-pointer py-2 px-1.5 text-[11px] font-bold rounded-xl bg-slate-100 text-slate-700 text-center">+ 📷<input type="file" accept="image/*" class="sr-only" onchange="attachProofToExistingSale('${escJs(v.id)}', this.files[0])" /></label>`
+                  ? `<button type="button" onclick="openProofModal('${escJs(v.id)}')" class="py-2 px-1.5 text-[11px] font-bold rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-center">${ventesIco('photo')} Preuve</button>`
+                  : `<label class="cursor-pointer py-2 px-1.5 text-[11px] font-bold rounded-xl bg-slate-100 text-slate-700 text-center">${ventesIco('plus')}${ventesIco('photo')}<input type="file" accept="image/*" class="sr-only" onchange="attachProofToExistingSale('${escJs(v.id)}', this.files[0])" /></label>`
                 }
-                <button type="button" onclick="openSaleAuditModal('${escJs(v.id)}')" class="py-2 px-1.5 text-[11px] font-bold rounded-xl bg-slate-100 text-slate-700 text-center">🕒 Audit</button>
+                <button type="button" onclick="openSaleAuditModal('${escJs(v.id)}')" class="py-2 px-1.5 text-[11px] font-bold rounded-xl bg-slate-100 text-slate-700 text-center">${ventesIco('histo')} Audit</button>
                 <button type="button" onclick="openEditVenteDrawer('${escJs(v.id)}', false)" class="py-2 px-1.5 text-[11px] font-bold rounded-xl bg-slate-100 text-slate-800 text-center">Modifier</button>
                 <button type="button" onclick="deleteVente('${escJs(v.id)}')" class="py-2 px-1.5 text-[11px] font-bold rounded-xl bg-rose-50 text-rose-600 text-center">Supprimer</button>
               </div>
@@ -230,7 +230,7 @@
             <td class="py-3 px-3 text-xs whitespace-nowrap align-middle">
               <div class="font-semibold text-slate-900 tabular-nums">${esc(v.date_vente)}</div>
               ${showMoisDiff ? `<div class="text-[11px] text-slate-400">Paie ${esc(v.mois_commission)}</div>` : ''}
-              ${v._carriedOverFrom ? `<span class="mt-0.5 inline-block px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-50 text-amber-800 border border-amber-200" title="Reportée de ${esc(v._carriedOverFrom)}">↪ ${esc(v._carriedOverFrom)}</span>` : ''}
+              ${v._carriedOverFrom ? `<span class="mt-0.5 inline-block px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-50 text-amber-800 border border-amber-200" title="Reportée de ${esc(v._carriedOverFrom)}">${ventesIco('fleche')} ${esc(v._carriedOverFrom)}</span>` : ''}
             </td>
             <td class="py-3 px-3 align-middle">
               <div class="flex items-center gap-2">
@@ -289,13 +289,13 @@
             <td class="py-3 px-3 text-right whitespace-nowrap align-middle">
               <div class="inline-flex items-center gap-1">
                 ${proofSrc
-                  ? `<button type="button" onclick="openProofModal('${escJs(v.id)}')" title="Voir la preuve photo" class="p-1.5 text-xs font-bold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">📷</button>`
-                  : `<label title="Ajouter une preuve photo" class="cursor-pointer p-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:bg-slate-100 hover:text-indigo-700 transition">+📷<input type="file" accept="image/*" class="sr-only" onchange="attachProofToExistingSale('${escJs(v.id)}', this.files[0])" /></label>`
+                  ? `<button type="button" onclick="openProofModal('${escJs(v.id)}')" title="Voir la preuve photo" class="p-1.5 text-xs font-bold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">${ventesIco('photo')}</button>`
+                  : `<label title="Ajouter une preuve photo" class="cursor-pointer p-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:bg-slate-100 hover:text-indigo-700 transition">${ventesIco('plus')}${ventesIco('photo')}<input type="file" accept="image/*" class="sr-only" onchange="attachProofToExistingSale('${escJs(v.id)}', this.files[0])" /></label>`
                 }
-                <button onclick="openSaleAuditModal('${escJs(v.id)}')" title="Journal d'audit" class="p-1.5 text-xs rounded-lg text-slate-400 hover:text-indigo-700 hover:bg-slate-100 transition">🕒</button>
+                <button onclick="openSaleAuditModal('${escJs(v.id)}')" title="Journal d'audit" class="p-1.5 text-xs rounded-lg text-slate-400 hover:text-indigo-700 hover:bg-slate-100 transition">${ventesIco('histo')}</button>
                 <button onclick="openEditVenteDrawer('${escJs(v.id)}', false)" title="Modifier" class="px-2 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 rounded-lg transition">Modifier</button>
-                <button onclick="openEditVenteDrawer('${escJs(v.id)}', true)" title="Dupliquer" class="p-1.5 text-xs rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">📋</button>
-                <button onclick="deleteVente('${escJs(v.id)}')" title="Supprimer" class="p-1.5 text-xs rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">🗑️</button>
+                <button onclick="openEditVenteDrawer('${escJs(v.id)}', true)" title="Dupliquer" class="p-1.5 text-xs rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">${ventesIco('copie')}</button>
+                <button onclick="deleteVente('${escJs(v.id)}')" title="Supprimer" class="p-1.5 text-xs rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">${ventesIco('poubelle')}</button>
               </div>
             </td>
           </tr>
@@ -527,7 +527,7 @@
               const statusTile = isHit
                 ? `<span class="w-6 h-6 rounded-lg bg-rose-100 text-rose-700 border border-rose-200 flex items-center justify-center text-xs font-extrabold shrink-0" title="HIT">!</span>`
                 : (isConfirmed
-                  ? `<span class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center text-xs font-extrabold shrink-0" title="Confirmé">✓</span>`
+                  ? `<span class="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center text-xs font-extrabold shrink-0" title="Confirmé">${ventesIco('ok')}</span>`
                   : `<span class="w-6 h-6 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 flex items-center justify-center text-xs font-extrabold shrink-0" title="En attente">•</span>`);
 
               return `

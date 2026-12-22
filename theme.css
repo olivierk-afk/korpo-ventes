@@ -634,11 +634,19 @@ html body #btn-header-chat .chat-unread-badge { background: #ffd65a !important; 
 .kx-kpi strong { display: block; font-size: clamp(1.25rem, 2.2vw, 1.75rem); font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin: .15rem 0; }
 @media (max-width: 420px) { .kx-kpis { grid-template-columns: 1fr 1fr; } }
 .kx-admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
-.kx-months { display: flex; align-items: flex-end; gap: .5rem; height: 9rem; }
-.kx-months > div { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: .25rem; }
-.kx-months b { font-size: .7rem; font-weight: 600; }
-.kx-months i { display: block; width: 100%; max-width: 2rem; max-height: 6.5rem; border-radius: .5rem; background: #ffd65a; }
-.kx-months small { font-size: .7rem; color: var(--text-muted); }
+.kx-months { display: flex; flex-direction: column; gap: .4rem; }
+.kx-curve-plot { position: relative; height: 8rem; }
+.kx-curve-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.kx-curve-plot .trait { fill: none; stroke: #e8b923; stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.kx-curve-plot .aire { fill: #ffd65a; opacity: .22; }
+.kx-curve-plot svg { clip-path: inset(-10% 0 -10% 0); animation: kx-trace 1.4s cubic-bezier(.4,0,.2,1) both; }
+.kx-curve-plot .point { position: absolute; width: .6rem; height: .6rem; margin: -.3rem 0 0 -.3rem; border-radius: 999px; background: var(--strong); box-shadow: 0 0 0 2px #fff; animation: kx-point .3s ease-out both; animation-delay: calc(var(--i) * .23s + .1s); }
+.kx-curve-plot .point b { position: absolute; bottom: .65rem; left: 50%; transform: translateX(-50%); font-size: .7rem; font-weight: 600; white-space: nowrap; }
+.kx-curve-axe { display: flex; }
+.kx-curve-axe small { flex: 1; text-align: center; font-size: .7rem; color: var(--text-muted); }
+@keyframes kx-trace { from { clip-path: inset(-10% 100% -10% 0); } to { clip-path: inset(-10% 0 -10% 0); } }
+@keyframes kx-point { from { opacity: 0; transform: scale(0); } }
+@media (prefers-reduced-motion: reduce) { .kx-curve-plot svg, .kx-curve-plot .point { animation: none; } }
 .kx-row { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .45rem 0; border-bottom: 1px solid var(--border); font-size: .85rem; }
 .kx-row:last-child { border-bottom: 0; }
 .kx-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -659,3 +667,8 @@ html body .kx-team-tiles > div { padding: .6rem .5rem; min-width: 0; }
 
 /* Entête épuré : nom et courriel restent dans le menu du compte */
 #btn-user-menu > div.text-left { display: none !important; }
+
+/* Icônes des ventes alignées au texte */
+.v-ico { display: inline-block; width: 1.1em; height: 1.1em; flex: none; vertical-align: -.18em; }
+html body :is(button, label, span):not(.hidden):has(> .v-ico) { display: inline-flex; align-items: center; justify-content: center; gap: .25rem; line-height: 1; }
+html body :is(button, label):not(.hidden):has(> .v-ico) { min-height: 1.9rem; min-width: 1.9rem; }

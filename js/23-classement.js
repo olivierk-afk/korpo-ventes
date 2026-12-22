@@ -276,7 +276,7 @@
                 <div class="space-y-1 min-w-0">
                   <div class="flex items-center flex-wrap gap-1.5">
                     ${entBadge(v.entreprise_nom)}
-                    ${locked ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-extrabold rounded-md bg-slate-800 text-amber-300 border border-slate-700" title="Mois clôturé après l'envoi du relevé">🔒 Clôturée</span>` : ''}
+                    ${locked ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-extrabold rounded-md bg-slate-800 text-amber-300 border border-slate-700" title="Mois clôturé après l'envoi du relevé">${ventesIco('cadenas')} Clôturée</span>` : ''}
                     ${hitBadgeHtml(v)}
                     ${canToggleKpi
                       ? `<button type="button" onclick="toggleVenteKpiType('${escJs(v.id)}')" class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-md border ${isSuivi ? 'bg-purple-50 text-purple-700 border-purple-200' : 'bg-sky-50 text-sky-700 border-sky-200'}">${isSuivi ? 'SUIVI' : 'OTS'}</button>`
@@ -287,7 +287,7 @@
                   <div class="font-extrabold text-sm text-slate-900 truncate">${esc(v.client_nom)}</div>
                   ${isAdmin ? `<div class="text-[11px] font-semibold text-indigo-600">Rep : ${esc(v.rep_nom || '—')}</div>` : ''}
                   ${cleanNote ? `<div class="text-[11px] text-slate-400 truncate">${esc(cleanNote)}</div>` : ''}
-                  ${v._carriedOverFrom ? `<span class="inline-block px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-50 text-amber-800 border border-amber-200">↪ Transférée de ${esc(v._carriedOverFrom)}</span>` : ''}
+                  ${v._carriedOverFrom ? `<span class="inline-block px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-50 text-amber-800 border border-amber-200">${ventesIco('fleche')} Transférée de ${esc(v._carriedOverFrom)}</span>` : ''}
                 </div>
                 <div class="text-right shrink-0 tabular-nums">
                   <div class="text-base font-extrabold text-slate-900">${fmtMoney(v.valeur)}</div>
@@ -303,12 +303,12 @@
                 </div>
                 <div class="flex items-center gap-1.5">
                   ${proofSrc
-                    ? `<button type="button" onclick="openProofModal('${escJs(v.id)}')" class="px-2 py-1 text-[11px] font-bold rounded-lg bg-indigo-50 text-indigo-700">📷 Preuve</button>`
-                    : `<label class="cursor-pointer px-2 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 text-slate-700">+ 📷<input type="file" accept="image/*" class="sr-only" onchange="attachProofToExistingSale('${escJs(v.id)}', this.files[0])" /></label>`
+                    ? `<button type="button" onclick="openProofModal('${escJs(v.id)}')" class="px-2 py-1 text-[11px] font-bold rounded-lg bg-indigo-50 text-indigo-700">${ventesIco('photo')} Preuve</button>`
+                    : `<label class="cursor-pointer px-2 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 text-slate-700">${ventesIco('plus')}${ventesIco('photo')}<input type="file" accept="image/*" class="sr-only" onchange="attachProofToExistingSale('${escJs(v.id)}', this.files[0])" /></label>`
                   }
-                  <button type="button" onclick="openSaleAuditModal('${escJs(v.id)}')" class="px-2 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 text-slate-700">🕒</button>
+                  <button type="button" onclick="openSaleAuditModal('${escJs(v.id)}')" class="px-2 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 text-slate-700">${ventesIco('histo')}</button>
                   ${locked
-                    ? `<button type="button" onclick="toast('🔒 Vente verrouillée : le relevé mensuel a été envoyé et le mois est clôturé.')" title="Vente verrouillée (mois clôturé)" class="px-2 py-1 text-[11px] font-extrabold rounded-lg bg-slate-800 text-amber-300">🔒</button>`
+                    ? `<button type="button" onclick="toast('🔒 Vente verrouillée : le relevé mensuel a été envoyé et le mois est clôturé.')" title="Vente verrouillée (mois clôturé)" class="px-2 py-1 text-[11px] font-extrabold rounded-lg bg-slate-800 text-amber-300">${ventesIco('cadenas')}</button>`
                     : (canDelete ? `<button type="button" onclick="deleteVente('${escJs(v.id)}')" class="px-2 py-1 text-[11px] font-semibold rounded-lg bg-rose-50 text-rose-600">Suppr.</button>` : '')
                   }
                 </div>
@@ -330,7 +330,7 @@
               <div class="space-y-1 min-w-0">
                 <div class="flex items-center flex-wrap gap-1.5">
                   ${entBadge(v.entreprise_nom)}
-                  ${isMonthClosed(v.mois_commission) ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-slate-800 text-amber-300">🔒 Clôturée</span>` : ''}
+                  ${isMonthClosed(v.mois_commission) ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-slate-800 text-amber-300">${ventesIco('cadenas')} Clôturée</span>` : ''}
                   <span class="text-[11px] font-medium text-slate-400">${esc(v.date_vente)} (${esc(v.mois_commission)})</span>
                 </div>
                 <div class="font-extrabold text-sm text-slate-900 truncate">${esc(v.client_nom)}</div>
@@ -359,7 +359,7 @@
                     ${v.statut_paiement === 'paye' ? '✓ Payé' : 'À recevoir'}
                   </span>
                 </div>
-                <button type="button" onclick="openSaleAuditModal('${escJs(v.id)}')" class="px-2 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 text-slate-700">🕒 Historique</button>
+                <button type="button" onclick="openSaleAuditModal('${escJs(v.id)}')" class="px-2 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 text-slate-700">${ventesIco('histo')} Historique</button>
               </div>
             </div>
           `;
@@ -380,13 +380,13 @@
           <td class="py-3.5 px-4 whitespace-nowrap align-middle">
             <div class="font-semibold text-slate-800 tabular-nums">${esc(v.date_vente)}</div>
             ${showMoisDiff ? `<div class="text-[11px] text-slate-400">Paie ${esc(v.mois_commission)}</div>` : ''}
-            ${v._carriedOverFrom ? `<span class="mt-0.5 inline-block px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-50 text-amber-800 border border-amber-200" title="Reportée de ${esc(v._carriedOverFrom)}">↪ ${esc(v._carriedOverFrom)}</span>` : ''}
+            ${v._carriedOverFrom ? `<span class="mt-0.5 inline-block px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-50 text-amber-800 border border-amber-200" title="Reportée de ${esc(v._carriedOverFrom)}">${ventesIco('fleche')} ${esc(v._carriedOverFrom)}</span>` : ''}
           </td>
           <td class="py-3.5 px-4 align-middle">
             <div class="flex items-center flex-wrap gap-2">
               ${entBadge(v.entreprise_nom)}
               <span class="font-bold text-slate-900">${esc(v.client_nom)}</span>
-              ${locked ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-extrabold rounded-md bg-slate-800 text-amber-300 border border-slate-700" title="Mois clôturé après l'envoi du relevé">🔒 Clôturée</span>` : ''}
+              ${locked ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-extrabold rounded-md bg-slate-800 text-amber-300 border border-slate-700" title="Mois clôturé après l'envoi du relevé">${ventesIco('cadenas')} Clôturée</span>` : ''}
             </div>
             <div class="flex items-center flex-wrap gap-1.5 mt-1">
               ${canToggleKpi
@@ -416,14 +416,14 @@
           <td class="py-3.5 px-4 text-right whitespace-nowrap align-middle">
             <div class="inline-flex items-center justify-end gap-1.5">
               ${proofSrc
-                ? `<button type="button" onclick="openProofModal('${escJs(v.id)}')" title="Voir la preuve photo" class="px-2 py-1 text-xs font-bold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200/70 transition">📷</button>`
-                : `<label title="Ajouter une preuve photo" class="cursor-pointer px-2 py-1 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 transition">+📷<input type="file" accept="image/*" class="sr-only" onchange="attachProofToExistingSale('${escJs(v.id)}', this.files[0])" /></label>`
+                ? `<button type="button" onclick="openProofModal('${escJs(v.id)}')" title="Voir la preuve photo" class="px-2 py-1 text-xs font-bold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200/70 transition">${ventesIco('photo')}</button>`
+                : `<label title="Ajouter une preuve photo" class="cursor-pointer px-2 py-1 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 transition">${ventesIco('plus')}${ventesIco('photo')}<input type="file" accept="image/*" class="sr-only" onchange="attachProofToExistingSale('${escJs(v.id)}', this.files[0])" /></label>`
               }
-              <button type="button" onclick="openSaleAuditModal('${escJs(v.id)}')" title="Historique du dossier" class="px-2 py-1 text-xs rounded-lg bg-slate-100 text-slate-600 hover:text-indigo-700 hover:bg-indigo-50 transition">🕒</button>
+              <button type="button" onclick="openSaleAuditModal('${escJs(v.id)}')" title="Historique du dossier" class="px-2 py-1 text-xs rounded-lg bg-slate-100 text-slate-600 hover:text-indigo-700 hover:bg-indigo-50 transition">${ventesIco('histo')}</button>
               ${locked
-                ? `<button type="button" onclick="toast('🔒 Vente verrouillée : le relevé mensuel a été envoyé et le mois est clôturé.')" title="Vente verrouillée (mois clôturé)" class="px-2 py-1 text-xs font-extrabold rounded-lg bg-slate-800 text-amber-300 hover:bg-slate-700 transition">🔒</button>`
+                ? `<button type="button" onclick="toast('🔒 Vente verrouillée : le relevé mensuel a été envoyé et le mois est clôturé.')" title="Vente verrouillée (mois clôturé)" class="px-2 py-1 text-xs font-extrabold rounded-lg bg-slate-800 text-amber-300 hover:bg-slate-700 transition">${ventesIco('cadenas')}</button>`
                 : (canDelete
-                  ? `<button type="button" onclick="deleteVente('${escJs(v.id)}')" title="Supprimer" class="px-2 py-1 text-xs rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 transition">🗑️</button>`
+                  ? `<button type="button" onclick="deleteVente('${escJs(v.id)}')" title="Supprimer" class="px-2 py-1 text-xs rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 transition">${ventesIco('poubelle')}</button>`
                   : '')
               }
             </div>
@@ -447,7 +447,7 @@
               <div class="flex items-center flex-wrap gap-2">
                 ${entBadge(v.entreprise_nom)}
                 <span class="font-bold text-slate-900">${esc(v.client_nom)}</span>
-                ${locked ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-extrabold rounded-md bg-slate-800 text-amber-300 border border-slate-700">🔒 Clôturée</span>` : ''}
+                ${locked ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-extrabold rounded-md bg-slate-800 text-amber-300 border border-slate-700">${ventesIco('cadenas')} Clôturée</span>` : ''}
               </div>
             </td>
             ${showRepCol ? `<td class="py-3.5 px-4 text-xs font-semibold text-slate-700 whitespace-nowrap align-middle">${esc(v.rep_nom || '—')}</td>` : ''}
@@ -468,7 +468,7 @@
               </div>
             </td>
             <td class="py-3.5 px-4 text-right whitespace-nowrap align-middle">
-              <button type="button" onclick="openSaleAuditModal('${escJs(v.id)}')" title="Historique du dossier" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:text-indigo-700 hover:bg-indigo-50 transition">🕒 Historique</button>
+              <button type="button" onclick="openSaleAuditModal('${escJs(v.id)}')" title="Historique du dossier" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:text-indigo-700 hover:bg-indigo-50 transition">${ventesIco('histo')} Historique</button>
             </td>
           </tr>
         `;
@@ -500,18 +500,8 @@
       return REP_AVATAR_GRADIENTS[Math.abs(h) % REP_AVATAR_GRADIENTS.length];
     }
 
-    function renderClassement() {
-      const rankPeriod = readPeriodFilterState('filter-rank');
-      const pillEl = document.getElementById('classement-period-pill');
-      if (pillEl) pillEl.textContent = rankPeriod.label || 'Ce mois-ci';
-
-      document.querySelectorAll('.rank-pill-btn').forEach(btn => {
-        const isAct = btn.dataset.rankMode === rankPeriod.mode;
-        btn.className = isAct
-          ? 'rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-extrabold rounded-xl bg-indigo-600 text-white shadow-2xs transition whitespace-nowrap cursor-pointer'
-          : 'rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer';
-      });
-
+    // Totaux par représentant pour une période : utilisé par la page Classement et par l'accueil
+    function computeRanking(rankPeriod) {
       const totalsByRep = new Map();
       const ensureRepEntry = (id, nom) => {
         const key = String(id || nom);
@@ -790,6 +780,22 @@
         };
       }).filter(r => !isRepArchived(r.nom) && !isRepArchived(r.id) || r.total > 0 || r.dealsCount > 0).sort((a, b) => b.total - a.total);
 
+      return enriched;
+    }
+
+    function renderClassement() {
+      const rankPeriod = readPeriodFilterState('filter-rank');
+      const pillEl = document.getElementById('classement-period-pill');
+      if (pillEl) pillEl.textContent = rankPeriod.label || 'Ce mois-ci';
+
+      document.querySelectorAll('.rank-pill-btn').forEach(btn => {
+        const isAct = btn.dataset.rankMode === rankPeriod.mode;
+        btn.className = isAct
+          ? 'rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-extrabold rounded-xl bg-indigo-600 text-white shadow-2xs transition whitespace-nowrap cursor-pointer'
+          : 'rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer';
+      });
+
+      const enriched = computeRanking(rankPeriod);
       if (rankPeriod.mode === 'this_month') window._korpoRankMois = enriched.map(r => ({ nom: r.nom, total: r.total }));
 
       const teamTotalVol = enriched.reduce((s, r) => s + r.total, 0);
