@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Vérification avant publication</title>
+<style>body{font:14px system-ui;margin:16px}li{margin:2px 0}.ok{color:#15803d}.ko{color:#b91c1c;font-weight:700}iframe{width:1280px;height:800px;border:1px solid #ccc}</style>
+</head>
+<body>
+<h1>Vérification avant publication</h1>
+<p id="resume">En cours…</p>
+<ul id="liste"></ul>
+<iframe id="app" title="Application avec données fictives"></iframe>
+<script>
+// Charge l'application avec une FAUSSE base en mémoire : aucune donnée réelle n'est lue ni écrite.
+// À lancer seulement en local :  powershell -ExecutionPolicy Bypass -File tests/serveur.ps1
+//                                puis ouvrir http://localhost:8765/tests/verification.html
+(async function () {
+  const resume = document.getElementById('resume');
+  if (!['localhost', '127.0.0.1'].includes(location.hostname)) {
+    resume.textContent = 'Cette page fonctionne seulement en local (elle remplirait la mémoire du navigateur de données fictives).';
+    return;
+  }
+  let echecs = 0;
+  const note = (ok, texte) => {
+    if (!ok) echecs++;
+    const li = document.createElement('li');
+    li.className = ok ? 'ok' : 'ko';
+    li.textContent = (ok ? '✓ ' : '✗ ') + texte;
+    document.getElementById('liste').appendChild(li);
+  };
+  const pause = (ms) => new Promise(r => setTimeout(r, ms));
+
+  const html = await (await fetch('../index.html', { cache: 'no-store' })).text();
+
+  // 1. Chaque module doit être du JavaScript valide
+  const modules = [...html.matchAll(/<script src="(js\/[^"?]+)/g)].map(m => m[1]);
+  let invalides = 0;
+  for (const chemin of modules) {
+    const res = await fetch('../' + chemin, { cache: 'no-store' });
+    try { if (!res.ok) throw new Error('fichier introuvable'); new Function(await res.text()); }
+    catch (e) { invalides++; note(false, chemin + ' : ' + e.message); }
+  }
+  note(modules.length > 0 && !invalides, modules.length + ' modules lus, ' + invalides + ' invalide(s)');
+
+  // 2. L'application démarre avec la fausse base, en administrateur puis en représentant
+  for (const role of ['admin', 'rep']) {
+    const erreurs = [];
+    const frame = document.getElementById('app');
+    window.__fausseBase = fausseBase(role);
+    window.__erreurs = erreurs;
+    const prelude = '<base href="' + new URL('../', location.href).href + '">' +
+      '<script>localStorage.removeItem("korpo_cached_profiles_v1");window.supabase={createClient:()=>parent.__fausseBase};' +
+      'addEventListener("error",e=>{if(e.message)parent.__erreurs.push(e.message);else if(e.target&&e.target.tagName==="SCRIPT")parent.__erreurs.push("chargement : "+e.target.src)},true);' +
+      'addEventListener("unhandledrejection",e=>parent.__erreurs.push(String(e.reason&&e.reason.message||e.reason)));' +
+      'const ce=console.error;console.error=(...a)=>{parent.__erreurs.push(a.map(x=>x&&x.message||String(x)).join(" "));ce(...a)};<\/script>';
+    frame.srcdoc = html
+      .replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase[^"]*"><\/script>/, '')
+      .replace(/<head>/i, '<head>' + prelude);
+    await new Promise(r => { frame.onload = r; });
+    const w = frame.contentWindow;
+    for (let i = 0; i < 50 && !w._initialDataSynced; i++) await pause(200);
+    note(!!w._initialDataSynced, role + ' : connexion et chargement des données');
+
+    const onglets = [...w.document.querySelectorAll('main > section')].map(s => s.id)
+      .filter(id => role === 'admin' || !id.startsWith('tab-admin'));
+    for (const id of onglets) {
+      const avant = erreurs.length;
+      try { w.switchTab(id); } catch (e) { erreurs.push(e.message); }
+      await pause(250);
+      const texte = w.document.getElementById(id).innerText;
+      const louche = texte.match(/NaN|undefined|\[object|Invalid Date/);
+      note(erreurs.length === avant && texte.length > 0 && !louche, role + ' : ' + id + (louche ? ' affiche « ' + louche[0] + ' »' : ''));
+    }
+    note(!w.__xss, role + ' : le code piégé dans un nom de client ne s’exécute pas');
+    if (role === 'rep') {
+      note(!!window.__appelsEquipe, 'rep : les ventes d’équipe passent par la fonction sans données confidentielles');
+      const id = await w.eval("getOrCreateClient('Nouveau client essai', 'e1')").catch(e => e.message);
+      note(id === 'c2', 'rep : création d’un client par la fonction protégée');
+    }
+
+    // 3. Une section qui plante ne doit pas emporter les autres
+    if (role === 'admin') {
+      const original = w.renderClassement;
+      const avant = erreurs.length;
+      w.renderClassement = () => { throw new Error('panne simulée'); };
+      const resultat = await w.loadAllData();
+      w.renderClassement = original;
+      const autres = erreurs.slice(avant).filter(m => !m.includes('panne simulée'));
+      note(resultat !== false && !autres.length, 'panne simulée d’une section : le reste se charge');
+      erreurs.splice(avant);
+    }
+    erreurs.slice(0, 8).forEach(m => note(false, role + ' : ' + m.slice(0, 200)));
+  }
+
+  resume.textContent = echecs ? '✗ ' + echecs + ' problème(s) : NE PAS PUBLIER' : '✓ Tout passe';
+  resume.className = echecs ? 'ko' : 'ok';
+})().catch(e => { document.getElementById('resume').textContent = 'La vérification a échoué : ' + e.message; });
+
+function fausseBase(role) {
+  const ym = new Date().toISOString().slice(0, 7), d = ym + '-10';
+  const piege = '<img src=x onerror="window.__xss=1">';
+  const db = {
+    representants: [{ id: 'a', nom: 'Admin Test', courriel: 'admin@test.local', role: 'admin' }, { id: 'r', nom: 'Rep Test', courriel: 'rep@test.local', role: 'rep' }],
+    entreprises: [{ id: 'e1', nom: 'Entreprise Test', depot_requis: true }],
+    clients: [{ id: 'c1', nom: piege, entreprise_id: 'e1' }],
+    taux_commission: [{ id: 't1', representant_id: 'r', entreprise_id: 'e1', client_id: null, taux: 0.05, taux_olivier: 0.05 }],
+    ventes: [{ id: 'v1', representant_id: 'r', entreprise_id: 'e1', client_id: 'c1', valeur: 10000, date_vente: d, mois_commission: ym, statut_depot: 'a_confirmer', statut_paiement: 'non_paye', taux_rep_applique: 0.05, taux_olivier_applique: 0.05, commission_rep: 500, commission_olivier: 500, note: '[OTS] essai', created_at: d }],
+    vue_classement_ventes: [{ representant_id: 'r', representant_nom: 'Rep Test', total_ventes: 10000 }]
+  };
+  db.vue_ventes_representant = db.ventes.map(v => ({ ...v, entreprise_nom: 'Entreprise Test', client_nom: piege }));
+  const user = { id: 'u-' + role, email: role + '@test.local' };
+  const requete = (table) => {
+    let lignes = (db[table] || []).slice(), une = false;
+    const q = new Proxy({}, { get: (_, k) => {
+      if (k === 'then') return (res, rej) => Promise.resolve({ data: une ? lignes[0] || null : lignes, error: null }).then(res, rej);
+      return (...args) => {
+        if (k === 'eq') lignes = lignes.filter(l => String(l[args[0]]) === String(args[1]));
+        if (k === 'ilike') lignes = lignes.filter(l => String(l[args[0]]).toLowerCase() === String(args[1]).toLowerCase());
+        if (k === 'range') lignes = lignes.slice(args[0], args[1] + 1);
+        if (k === 'single' || k === 'maybeSingle') une = true;
+        return q;
+      };
+    } });
+    return q;
+  };
+  const canal = { on: () => canal, subscribe: () => canal, send: async () => {}, track: async () => {}, unsubscribe: async () => {}, presenceState: () => ({}) };
+  return {
+    from: requete,
+    rpc: (fn, args) => {
+      if (fn === 'korpo_ventes_equipe') { window.__appelsEquipe = (window.__appelsEquipe || 0) + 1; return requete('ventes'); }
+      if (fn === 'korpo_client') { db.nouveaux = [{ id: 'c2', nom: args.p_nom, entreprise_id: args.p_entreprise }]; return requete('nouveaux'); }
+      return requete('vide');
+    },
+    channel: () => canal,
+    removeChannel: async () => {},
+    functions: { invoke: async () => ({ data: { ok: true }, error: null }) },
+    storage: { from: () => ({ createSignedUrl: async () => ({ data: null }), createSignedUrls: async () => ({ data: [] }), upload: async () => ({ error: null }), list: async () => ({ data: [] }), remove: async () => ({}) }) },
+    auth: {
+      getSession: async () => ({ data: { session: { user } } }),
+      getUser: async () => ({ data: { user } }),
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+      signOut: async () => ({})
+    }
+  };
+}
+</script>
+</body>
+</html>

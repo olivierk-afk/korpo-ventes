@@ -39,6 +39,24 @@
       } catch (e) {}
     })();
   </script>
+<script>
+    // Signale un module qui n'a pas chargé (fichier manquant ou erreur dans le code). Indépendant de tous les modules.
+    window.addEventListener('error', function (ev) {
+      var src = (ev.target && ev.target.src) || ev.filename || '';
+      var m = /\/js\/([\w-]+\.js)/.exec(src);
+      if (!m || window.__korpoModuleKo || (ev.target === window && document.readyState === 'complete')) return;
+      window.__korpoModuleKo = m[1];
+      var show = function () {
+        var d = document.createElement('div');
+        d.id = 'korpo-module-ko';
+        d.setAttribute('role', 'alert');
+        d.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:200;padding:12px 16px;border-radius:12px;background:#b91c1c;color:#fff;font:600 13px system-ui';
+        d.textContent = 'Une partie de l’application n’a pas chargé (' + m[1] + '). Rechargez la page; si le message revient, avisez la direction.';
+        document.body.appendChild(d);
+      };
+      if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
+    }, true);
+  </script>
 <style>@keyframes korpoLogoSpin{from{transform:rotateY(0deg);}to{transform:rotateY(360deg);}}</style>
 </head>
 <body class="bg-slate-50/90 text-slate-900 min-h-screen antialiased selection:bg-indigo-600 selection:text-white">
@@ -3192,7 +3210,48 @@
 
   <script src="route-optimizer.js?v=20261221cmd8lightclean" defer></script>
   <script src="guide.js?v=20261221cmd8lightclean" defer></script>
-  <script src="app.js?v=20261222cles1" defer></script>
+  <script src="js/01-socle-config-utilitaires.js?v=20261222mod2" defer></script>
+  <script src="js/02-socle-synchronisation.js?v=20261222mod2" defer></script>
+  <script src="js/03-socle-preuves-stockage.js?v=20261222mod2" defer></script>
+  <script src="js/04-kpi-base.js?v=20261222mod2" defer></script>
+  <script src="js/05-ventes-audit-corbeille.js?v=20261222mod2" defer></script>
+  <script src="js/06-ventes-report-mensuel.js?v=20261222mod2" defer></script>
+  <script src="js/07-app-vue-admin-vendeur.js?v=20261222mod2" defer></script>
+  <script src="js/08-notifications-push.js?v=20261222mod2" defer></script>
+  <script src="js/09-telephone-rouge.js?v=20261222mod2" defer></script>
+  <script src="js/10-app-connexion-navigation.js?v=20261222mod2" defer></script>
+  <script src="js/11-kpi-tableau-affichage.js?v=20261222mod2" defer></script>
+  <script src="js/12-objectifs-clients.js?v=20261222mod2" defer></script>
+  <script src="js/13-notifications-temps-reel.js?v=20261222mod2" defer></script>
+  <script src="js/14-ventes-preuves.js?v=20261222mod2" defer></script>
+  <script src="js/15-equipe-cadence-bonus.js?v=20261222mod2" defer></script>
+  <script src="js/16-kpi-moteur.js?v=20261222mod2" defer></script>
+  <script src="js/17-kpi-import.js?v=20261222mod2" defer></script>
+  <script src="js/18-chat.js?v=20261222mod2" defer></script>
+  <script src="js/19-chat-avatars-affichage.js?v=20261222mod2" defer></script>
+  <script src="js/20-app-chargement-donnees.js?v=20261222mod2" defer></script>
+  <script src="js/21-equipe-objectifs.js?v=20261222mod2" defer></script>
+  <script src="js/22-equipe-relances-resume.js?v=20261222mod2" defer></script>
+  <script src="js/23-classement.js?v=20261222mod2" defer></script>
+  <script src="js/24-ventes-commissions-formulaire.js?v=20261222mod2" defer></script>
+  <script src="js/25-ventes-tableau-admin.js?v=20261222mod2" defer></script>
+  <script src="js/26-admin-tableau-de-bord.js?v=20261222mod2" defer></script>
+  <script src="js/27-admin-releves-courriel.js?v=20261222mod2" defer></script>
+  <script src="js/28-outils-assistant-vocal.js?v=20261222mod2" defer></script>
+  <script src="js/29-outils-analyse-vocale.js?v=20261222mod2" defer></script>
+  <script src="js/30-finances.js?v=20261222mod2" defer></script>
+  <script src="js/31-finances-wave.js?v=20261222mod2" defer></script>
+  <script src="js/32-app-session.js?v=20261222mod2" defer></script>
+  <script src="js/33-app-filtres-periodes.js?v=20261222mod2" defer></script>
+  <script src="js/34-recherche-globale.js?v=20261222mod2" defer></script>
+  <script src="js/35-ventes-saisie.js?v=20261222mod2" defer></script>
+  <script src="js/36-ventes-import-csv.js?v=20261222mod2" defer></script>
+  <script src="js/37-admin-cloture-mois.js?v=20261222mod2" defer></script>
+  <script src="js/38-app-aide-mot-de-passe.js?v=20261222mod2" defer></script>
+  <script src="js/39-accueil-vue-ensemble.js?v=20261222mod2" defer></script>
+  <script src="js/40-app-navigation-mobile.js?v=20261222mod2" defer></script>
+  <script src="js/41-accueil-calendrier.js?v=20261222mod2" defer></script>
+  <script src="js/99-demarrage.js?v=20261222mod2" defer></script>
 
 
   <!-- MODALE DÉTAIL JOURNALIER CALENDRIER (ADMIN UNIQUEMENT) -->
