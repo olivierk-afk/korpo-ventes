@@ -876,7 +876,7 @@
                 <span class="px-3 py-0.5 text-[11px] font-extrabold rounded-full ${badgeStyle}">${crownOrMedal} #${rank}</span>
                 ${isMe ? '<span class="px-2 py-0.5 text-[10px] font-extrabold uppercase rounded-full bg-indigo-600 text-white">Vous</span>' : ''}
               </div>
-              <div class="w-12 h-12 mx-auto rounded-2xl ${avatarBg} font-extrabold text-base flex items-center justify-center">
+              <div class="w-12 h-12 mx-auto rounded-2xl ${avatarBg} font-extrabold text-base flex items-center justify-center" style="${photoRepCss(r.nom)}">
                 ${esc(r.nom.slice(0, 2).toUpperCase())}
               </div>
               <div>
@@ -916,7 +916,7 @@
             <div class="flex items-start justify-between gap-3">
               <div class="flex items-center gap-3 min-w-0">
                 <div class="relative shrink-0">
-                  <div class="w-11 h-11 rounded-2xl kx-av font-extrabold text-sm flex items-center justify-center shadow-xs">
+                  <div class="w-11 h-11 rounded-2xl kx-av font-extrabold text-sm flex items-center justify-center shadow-xs" style="${photoRepCss(r.nom)}">
                     ${esc(r.nom.slice(0, 2).toUpperCase())}
                   </div>
                   <span class="absolute -bottom-1.5 -right-1.5 px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${rankPillCls} shadow-2xs">

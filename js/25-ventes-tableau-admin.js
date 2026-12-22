@@ -533,7 +533,7 @@
               return `
                 <div class="px-5 py-3 hover:bg-slate-50 transition flex items-center justify-between gap-3">
                   <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-8 h-8 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/80 text-xs font-extrabold flex items-center justify-center shrink-0">${esc(repN.slice(0, 2).toUpperCase())}</div>
+                    <div class="w-8 h-8 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/80 text-xs font-extrabold flex items-center justify-center shrink-0" style="${photoRepCss(repN)}">${esc(repN.slice(0, 2).toUpperCase())}</div>
                     <div class="min-w-0">
                       <div class="text-xs font-bold text-slate-900 truncate">${esc(cliN)} <span class="text-slate-400 font-semibold">• ${esc(entN)}</span></div>
                       <div class="text-[11px] text-slate-500 truncate">${esc(repN)} • ${esc(v.date_vente || '')}</div>

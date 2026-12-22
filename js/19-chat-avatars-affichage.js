@@ -156,7 +156,7 @@
 
         const avatarHtml = !isMe
           ? (!isGroupedWithPrev
-              ? `<span class="chat-avatar-dot" style="background-color: ${getChatAvatarBgHex(m.authorName)};" title="${esc(m.authorName)}">${esc(getChatAvatarInitials(m.authorName))}</span>`
+              ? `<span class="chat-avatar-dot" style="background-color: ${getChatAvatarBgHex(m.authorName)};${photoRepCss(m.authorName)}" title="${esc(m.authorName)}">${esc(getChatAvatarInitials(m.authorName))}</span>`
               : `<span class="chat-avatar-spacer"></span>`)
           : '';
 
@@ -222,7 +222,7 @@
       listEl.innerHTML = mentionAcCandidates.map((m, idx) => `
         <button type="button" onmousedown="event.preventDefault(); applyMentionAutocomplete(${idx});" class="w-full px-3.5 py-2 text-left text-xs flex items-center justify-between gap-2 transition ${idx === mentionAcSelectedIndex ? 'bg-indigo-50 text-indigo-900 font-extrabold' : 'hover:bg-slate-50 text-slate-700 font-semibold'}">
           <span class="flex items-center gap-2">
-            <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-[10px] font-extrabold flex items-center justify-center">${esc(m.nom.slice(0, 2).toUpperCase())}</span>
+            <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-[10px] font-extrabold flex items-center justify-center" style="${photoRepCss(m.nom)}">${esc(m.nom.slice(0, 2).toUpperCase())}</span>
             <span>@${esc(m.nom)}</span>
           </span>
           <span class="text-[10px] text-slate-400">${m.role === 'admin' ? 'Admin' : 'Rep'}</span>

@@ -3,7 +3,9 @@
 const PHOTO_KEY = 'korpo_profile_photo_v1';
 
 const PHOTO_ADMIN_KEY = 'korpo_admin_photos_v1'; // logos et photos ajoutés par l'administrateur
-let teamPhotos = null;                           // photos choisies par les représentants (lecture admin)
+let teamPhotos = null;                           // photos choisies par les représentants
+let teamAjouts = {};                             // images ajoutées par l'administrateur, vues par l'équipe
+let teamPhotosPour = '';                         // compte pour lequel elles ont été lues
 
 function validPhoto(p) {
   return typeof p === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p) ? p : '';
@@ -82,7 +84,8 @@ function oublierPhotoDeFiche() {
 
 // ---------- Fiches représentant et compagnie (administrateur) ----------
 function getEntityPhoto(type, id) {
-  const ajoutee = validPhoto(lsGetJson(PHOTO_ADMIN_KEY, '{}')[`${type}:${id}`]);
+  const ajoutee = validPhoto(lsGetJson(PHOTO_ADMIN_KEY, '{}')[`${type}:${id}`])
+    || (currentProfile?.role !== 'admin' ? validPhoto(teamAjouts[`${type}:${id}`]) : '');
   if (ajoutee) return ajoutee;
   if (type !== 'rep') return '';
   return String(id) === String(currentProfile?.id) ? getProfilePhoto() : validPhoto(teamPhotos?.[String(id)]);
@@ -102,14 +105,42 @@ function entityPhotoHtml(type, id, nom) {
   </span>`;
 }
 
-// Les photos que les représentants ont choisies eux-mêmes : la base ne les montre qu'à l'administrateur
+// Style d'une bulle à initiales : la photo du représentant recouvre les lettres, sinon rien ne change
+function photoRepCss(nomOuId) {
+  const cle = String(nomOuId || '');
+  if (!cle) return '';
+  const reps = state.representants || [];
+  const rep = reps.find(r => String(r.id) === cle) || reps.find(r => resolveKpiRepName(r.nom) === resolveKpiRepName(cle));
+  const id = rep?.id ?? (resolveKpiRepName(currentProfile?.nom || '') === resolveKpiRepName(cle) ? currentProfile?.id : null);
+  const photo = id == null ? '' : getEntityPhoto('rep', id);
+  return photo ? `background:url('${photo}') center/cover !important;color:transparent !important;` : '';
+}
+
+// Photos de l'équipe. La base décide de ce que chaque compte peut lire.
 async function loadTeamPhotos() {
-  if (teamPhotos || currentProfile?.role !== 'admin') return;
+  const moi = String(currentProfile?.id || '');
+  if (!moi || teamPhotosPour === moi) return;
+  teamPhotosPour = moi;
   teamPhotos = {};
-  const { data, error } = await sb.from('korpo_store').select('item_key,value').eq('store', 'profile_photo');
-  if (error) { teamPhotos = null; return; }
-  (data || []).forEach(r => { if (validPhoto(r.value)) teamPhotos[String(r.item_key)] = r.value; });
-  if (Object.keys(teamPhotos).length) korpoSafe('renderAdminEquipe', () => renderAdminEquipe());
+  teamAjouts = {};
+  const { data, error } = await sb.from('korpo_store').select('store,item_key,value').in('store', ['profile_photo', 'admin_photos']);
+  if (error) { teamPhotosPour = ''; return; }
+  (data || []).forEach(r => {
+    if (!validPhoto(r.value)) return;
+    if (r.store === 'admin_photos') teamAjouts[String(r.item_key)] = r.value;
+    else if (r.store === 'profile_photo') teamPhotos[String(r.item_key)] = r.value;
+  });
+  if (!Object.keys(teamPhotos).length && !Object.keys(teamAjouts).length) return;
+  redessinerBulles();
+}
+
+// Les pages déjà dessinées reprennent les photos
+function redessinerBulles() {
+  refreshEntityPhotos();
+  korpoSafe('renderClassement', () => renderClassement());
+  korpoSafe('renderKpiDashboard', () => renderKpiDashboard());
+  korpoSafe('renderAdminDashboard', () => { if (currentProfile?.role === 'admin') renderAdminDashboard(); });
+  korpoSafe('renderTeamChatFeed', () => renderTeamChatFeed());
 }
 
 function refreshEntityPhotos() {
@@ -122,7 +153,7 @@ function setEntityPhoto(cle, data) {
   const store = lsGetJson(PHOTO_ADMIN_KEY, '{}');
   if (data) store[cle] = data; else delete store[cle];
   lsSet(PHOTO_ADMIN_KEY, JSON.stringify(store));
-  refreshEntityPhotos();
+  redessinerBulles();
 }
 
 document.addEventListener('change', async (e) => {
