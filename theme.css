@@ -701,12 +701,13 @@ html body :is(button, label):not(.hidden):has(> .v-ico) { min-height: 1.9rem; mi
 .kx-curve-zone .bulle .ligne small { width: 2.6rem; text-align: right; opacity: .65; }
 
 /* Tâches écrites dans « À faire » */
-.kx-tache { display: flex; align-items: center; gap: .5rem; padding: .35rem 0; font-size: .85rem; }
-.kx-tache label { display: flex; align-items: center; gap: .75rem; flex: 1; min-width: 0; cursor: pointer; }
-.kx-tache label span { min-width: 0; overflow-wrap: anywhere; }
-html .kx-tache input { width: 1.15rem; height: 1.15rem; flex: none; accent-color: #ffd65a; }
-.kx-tache.faite label span { text-decoration: line-through; opacity: .5; }
-html .kx-tache button { flex: none; width: 1.6rem; height: 1.6rem; color: #fff; opacity: .45; cursor: pointer; }
+.kx-tache { display: flex; align-items: center; gap: .35rem; }
+html .kx-tache .kx-task { flex: 1; min-width: 0; cursor: pointer; }
+.kx-tache .txt { overflow-wrap: anywhere; }
+html body .kx-tache input.dot { appearance: none; -webkit-appearance: none; margin: 0 0 0 auto; width: 1.1rem; height: 1.1rem; min-width: 0; border: 0; border-radius: 50%; background: rgba(255,255,255,.18); cursor: pointer; }
+html body .kx-tache input.dot:checked { background: #ffd65a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23242426' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center / .75rem no-repeat; }
+.kx-tache.faite .txt { text-decoration: line-through; opacity: .5; }
+html .kx-tache button { flex: none; width: 1.4rem; height: 1.6rem; color: #fff; opacity: .4; cursor: pointer; }
 html .kx-tache button:hover { opacity: 1; }
 .kx-task-form { display: flex; gap: .5rem; margin: .5rem 0 .25rem; }
 html .kx-task-form input { flex: 1; min-width: 0; height: 2.4rem; padding: 0 .8rem; border-radius: 999px; border: 0; background: rgba(255,255,255,.12) !important; color: #fff !important; font-size: 1rem; }
@@ -717,10 +718,18 @@ html body main section .kx-todo #kx-task-input::placeholder { color: rgba(255,25
 
 /* ------------- Sélecteur de période unique, comme sur l'accueil ------------- */
 html .kx-periode-source { display: none !important; }
-html body .kx-periode { display: flex; flex-wrap: nowrap; width: max-content; max-width: 100%; overflow-x: auto; scrollbar-width: none; flex: 0 1 auto; padding: .25rem; gap: .25rem; margin-inline: 0; border: 1px solid var(--border); }
-html body .kx-periode button { flex: none; padding: .45rem .95rem; border-radius: 999px; font-size: .75rem; font-weight: 700; line-height: 1.2; white-space: nowrap; box-shadow: none; }
-html body .kx-periode button:not(.is-active) { background: transparent; color: var(--text-secondary); }
-html body .kx-periode button.is-active { background: var(--strong); color: var(--on-strong); }
+html body .kx-periode { position: relative; flex: 0 0 auto; }
+html body .kx-periode-btn { display: inline-flex; align-items: center; gap: .6rem; height: 2.4rem; padding: 0 1rem; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary, inherit); font-size: .85rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+html body .kx-periode-btn::after { content: ''; width: .45rem; height: .45rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
+html body .kx-periode-menu[popover] { position: fixed; inset: auto; margin: 0; width: 13rem; overflow-y: auto; padding: .35rem; gap: .15rem; flex-direction: column; border-radius: 1.1rem; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary, inherit); box-shadow: 0 18px 45px rgba(36,36,38,.22); }
+html body .kx-periode-menu[popover]:popover-open { display: flex; }
+html body .kx-periode-menu > button { flex: none; width: 100%; min-height: 2.5rem; padding: .5rem .85rem; border-radius: .8rem; text-align: left; justify-content: flex-start; font-size: .85rem; font-weight: 600; background: transparent; color: inherit; box-shadow: none; cursor: pointer; }
+html body .kx-periode-menu > button:hover { background: var(--bg-muted); }
+html body .kx-periode-menu > button.is-active { background: var(--strong); color: var(--on-strong); }
+.kx-ov-periode { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; }
+.kx-ov-dates { display: flex; flex-wrap: wrap; gap: .5rem; }
+.kx-ov-dates.hidden { display: none; }
+.kx-ov-dates label { display: flex; align-items: center; gap: .4rem; font-size: .8rem; font-weight: 700; }
 /* Champs de date et de mois : même forme partout */
 html body input[type="date"], html body input[type="month"] { height: 2.4rem; padding: 0 .9rem !important; border-radius: 999px !important; border: 1px solid var(--border) !important; background: var(--bg-card) !important; color: var(--text-primary, inherit); font-size: .85rem; font-weight: 600; text-align: center; }
 html.dark input[type="date"], html.dark input[type="month"] { color-scheme: dark; }
@@ -738,12 +747,10 @@ html body .kx-rang { background: var(--bg-muted) !important; color: var(--text-s
 html body .kx-rang.or { background: #ffd65a !important; color: #242426 !important; border-color: #ffd65a !important; }
 html body .kx-barre { background: #ffd65a !important; }
 html body .kx-barre.atteinte { background: #2f9e6b !important; }
-html body #kpi-quick-pills.kx-periode > button, html body #rank-quick-pills.kx-periode > button { min-height: 0 !important; height: auto !important; padding: .45rem .95rem !important; border-radius: 999px !important; font-size: .75rem !important; }
 html body #tab-classement .rank-podium-gold { background: linear-gradient(180deg, rgba(255,214,90,.4), var(--bg-card) 70%) !important; border-color: #ffd65a !important; }
 html body #tab-classement .rank-podium-silver, html body #tab-classement .rank-podium-bronze { background: var(--bg-card) !important; border-color: var(--border) !important; }
 /* « Du » et « au » : pas de boîte autour de la boîte */
 html body main label.ui-input:has(input[type="date"]) { border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 0 !important; height: auto; display: flex; align-items: center; gap: .5rem; }
-@media (max-width: 639px) { html body .kx-periode { width: 100%; flex-basis: auto; } }
 /* Appareil photo : montre qu'on peut toucher la photo ou le logo d'une fiche */
 html .kx-ent-photo label { position: relative; }
 html .kx-ent-photo label::after { content: ''; position: absolute; right: -5px; bottom: -5px; width: 1.35rem; height: 1.35rem; border-radius: 999px; border: 2px solid var(--bg-card); background: #ffd65a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23242426' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M4 8h3l2-3h6l2 3h3v11H4z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3C/svg%3E") center / .8rem no-repeat; }

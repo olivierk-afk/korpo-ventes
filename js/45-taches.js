@@ -27,9 +27,13 @@ function updateTodoCount() {
 function renderTasks() {
   const box = document.getElementById('kx-tasks');
   if (!box) return;
+  // Même présentation que les autres lignes de la carte : pastille, texte, sous-titre et rond à cocher
   box.innerHTML = getTasks().map(([id, t]) => `
     <div class="kx-tache ${t.fait ? 'faite' : ''}">
-      <label><input type="checkbox" data-task-check="${esc(id)}" ${t.fait ? 'checked' : ''}><span>${esc(t.texte)}</span></label>
+      <label class="kx-task">
+        <span class="ico">📝</span><span class="txt">${esc(t.texte)}<small>${t.fait ? 'Faite aujourd’hui' : 'Ma tâche'}</small></span>
+        <input type="checkbox" class="dot" data-task-check="${esc(id)}" ${t.fait ? 'checked' : ''} aria-label="Tâche faite">
+      </label>
       <button type="button" data-task-del="${esc(id)}" aria-label="Supprimer la tâche">×</button>
     </div>`).join('');
   updateTodoCount();

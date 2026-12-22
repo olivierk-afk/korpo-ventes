@@ -75,6 +75,10 @@
     for (let i = 0; i < 50 && !w._initialDataSynced; i++) await pause(200);
     note(!!w._initialDataSynced, role + ' : connexion et chargement des données');
 
+    // Une balise fermante en trop sort des pages de la zone principale : elles ne s'affichent plus
+    const hors = [...w.document.querySelectorAll('section[id^="tab-"]')].filter(s => s.parentElement.tagName !== 'MAIN').map(s => s.id);
+    note(!hors.length, role + ' : toutes les pages sont dans la zone principale' + (hors.length ? ' (dehors : ' + hors.join(', ') + ')' : ''));
+
     const onglets = [...w.document.querySelectorAll('main > section')].map(s => s.id)
       .filter(id => role === 'admin' || !id.startsWith('tab-admin'));
     for (const id of onglets) {
