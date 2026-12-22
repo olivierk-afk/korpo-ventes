@@ -45,6 +45,8 @@ function renderOverviewDashboard() {
   const confirmedSales = mySales.filter(v => v.statut_depot === 'depot_recu');
   const pendingSales = mySales.filter(v => v.statut_depot !== 'depot_recu');
 
+  if (typeof renderProfilePhoto === 'function') renderProfilePhoto();
+
   const totalComm = mySales.reduce((s, v) => s + Number(v.commission_rep || 0), 0);
   const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
   setTxt('ov-kpi-comm', fmtMoney(totalComm));

@@ -23,6 +23,7 @@
       'korpo_archived_reps_v1':         { store: 'archived_reps',        shared: true,  type: 'map' },
       'korpo_archived_entreprises_v1':  { store: 'archived_entreprises', shared: true,  type: 'map' },
       'korpo_partner_profiles_v1':      { store: 'partner_profiles',     shared: true,  type: 'map' },
+      'korpo_profile_photo_v1':            { store: 'profile_photo',           shared: false, type: 'map' },
       'korpo_rep_profiles_v1':          { store: 'rep_profiles',         shared: true,  type: 'map' },
       'korpo_personal_monthly_targets_v1': { store: 'personal_monthly_targets', shared: false, type: 'map' },
       'korpo_personal_comm_targets_v1':    { store: 'personal_comm_targets',    shared: false, type: 'map' },
@@ -103,6 +104,7 @@
       personalCommTargets = lsGetJson('korpo_personal_comm_targets_v1', '{}');
       personalBonusPctTargets = lsGetJson('korpo_personal_bonus_pct_v1', '{}');
       window.KorpoRoute?.renderMileageLog?.();
+      if (typeof renderProfilePhoto === 'function') renderProfilePhoto();
     }
     // Relit la base. Au premier passage sur un appareil, les données locales existantes sont ajoutées à la base
     // (la base l'emporte en cas de conflit) ; ensuite la base fait foi. Retourne true si les données locales ont changé.
@@ -143,7 +145,7 @@
     function kvReset() {
       Object.values(kvState.timers).forEach(clearTimeout);
       kvState.ready = false; kvState.uid = null; kvState.last = {}; kvState.timers = {}; kvState.pending = {}; kvState.dirty = new Set();
-      ['korpo_personal_monthly_targets_v1', 'korpo_personal_comm_targets_v1', 'korpo_personal_bonus_pct_v1', 'korpo_read_mention_ids_v1', 'korpo_chat_last_seen_v1']
+      ['korpo_personal_monthly_targets_v1', 'korpo_personal_comm_targets_v1', 'korpo_personal_bonus_pct_v1', 'korpo_read_mention_ids_v1', 'korpo_chat_last_seen_v1', 'korpo_profile_photo_v1']
         .forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); // pas de fuite entre comptes sur un même appareil
     }
     document.addEventListener('visibilitychange', async () => {

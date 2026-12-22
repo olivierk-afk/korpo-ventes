@@ -9,29 +9,16 @@
       const isRealAdmin = currentProfile?.role === 'admin';
       const isSellerMode = isRealAdmin && adminViewMode === 'vendeur';
       const hdrBtn = document.getElementById('btn-admin-view-mode-toggle');
-      const hdrIcon = document.getElementById('admin-view-mode-icon');
-      const hdrLbl = document.getElementById('admin-view-mode-label');
-      const roleBadge = document.getElementById('header-role-badge');
       const menuBtn = document.getElementById('menu-item-admin-view-mode');
       const menuIcon = document.getElementById('menu-view-mode-icon');
       const menuText = document.getElementById('menu-view-mode-text');
       const menuBadge = document.getElementById('menu-view-mode-badge');
 
+      // L'entête ne signale que l'exception : la vue Vendeur, avec un appui pour revenir
       if (hdrBtn) {
-        hdrBtn.className = isRealAdmin
-          ? (isSellerMode
-              ? 'hidden sm:inline-flex h-7 px-2.5 rounded-full text-[11px] font-extrabold border border-emerald-400/50 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 transition cursor-pointer items-center gap-1 shrink-0'
-              : 'hidden sm:inline-flex h-7 px-2.5 rounded-full text-[11px] font-extrabold border border-amber-400/50 bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 transition cursor-pointer items-center gap-1 shrink-0')
+        hdrBtn.className = isSellerMode
+          ? 'hidden sm:inline-flex h-7 px-2.5 rounded-full text-[11px] font-extrabold border border-emerald-400/50 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 transition cursor-pointer items-center gap-1 shrink-0'
           : 'hidden';
-      }
-      if (hdrIcon) hdrIcon.textContent = isSellerMode ? '👤' : '🛡️';
-      if (hdrLbl) hdrLbl.textContent = isSellerMode ? 'Vue Vendeur' : 'Vue Admin';
-      if (roleBadge) {
-        if (isRealAdmin) {
-          roleBadge.textContent = isSellerMode ? 'Vendeur (Olivier)' : 'Administrateur';
-        } else {
-          roleBadge.textContent = currentProfile?.nom ? `Rep (${currentProfile.nom})` : 'Représentant';
-        }
       }
       if (menuBtn) menuBtn.classList.toggle('hidden', !isRealAdmin);
       if (menuIcon) menuIcon.textContent = isSellerMode ? '🛡️' : '👤';

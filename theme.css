@@ -498,7 +498,7 @@ html main .ui-auto .text-2xl, html main .ui-auto .text-3xl { font-weight: 300; }
   #desktop-sidebar-nav { flex: 1 1 auto; justify-content: center; }
 }
 @media (min-width: 1024px) and (max-width: 1535px) {
-  #korpo-topbar > div:first-child span.truncate, #header-role-badge, #admin-view-mode-label,
+  #korpo-topbar > div:first-child span.truncate, #header-role-badge,
   #btn-global-search-open > span, #btn-global-search-open .ck-kbd { display: none; }
   html body #desktop-sidebar-nav .kx-tab { padding-left: .7rem; padding-right: .7rem; }
   html body #desktop-sidebar-nav .kx-admin > summary { padding-left: .8rem; padding-right: .8rem; }
@@ -646,3 +646,16 @@ html body #btn-header-chat .chat-unread-badge { background: #ffd65a !important; 
 .kx-row b { font-variant-numeric: tabular-nums; white-space: nowrap; }
 html body .kx-team-tiles > div { padding: .6rem .5rem; min-width: 0; }
 @media (max-width: 639px) { html body #classement-team-hero { padding: 1rem; } html body #classement-team-hero > * + * { margin-top: .7rem; } }
+
+/* Photo du représentant (accueil) */
+.kx-hello { display: flex; align-items: center; gap: .9rem; min-width: 0; }
+.kx-photo { position: relative; flex: none; }
+.kx-photo-pick { display: block; position: relative; cursor: pointer; border-radius: 999px; }
+.kx-photo-pick:focus-within { outline: 3px solid #f4cf4e; outline-offset: 2px; }
+.kx-photo-face { display: flex; align-items: center; justify-content: center; width: 4.5rem; height: 4.5rem; border-radius: 999px; background-color: #242426; color: #f4cf4e; font-size: 1.25rem; font-weight: 600; border: 3px solid #fff; box-shadow: 0 8px 22px rgba(36,36,38,.16); }
+.kx-photo-cam { position: absolute; right: -2px; bottom: -2px; display: flex; align-items: center; justify-content: center; width: 1.7rem; height: 1.7rem; border-radius: 999px; background: #f4cf4e; color: #242426; border: 2px solid #fff; }
+.kx-photo-remove { position: absolute; top: -4px; right: -4px; width: 1.4rem; height: 1.4rem; border-radius: 999px; background: #fff; color: #242426; font-size: .95rem; line-height: 1; box-shadow: 0 2px 8px rgba(36,36,38,.25); cursor: pointer; }
+.kx-photo-remove.hidden { display: none; }
+
+/* Entête épuré : nom et courriel restent dans le menu du compte */
+#btn-user-menu > div.text-left { display: none !important; }
