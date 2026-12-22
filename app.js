@@ -26,6 +26,11 @@
     function esc(s) {
       return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
+    // Valeur placée dans une chaîne JS d'un attribut on…="fn('…')" : esc() n'y protège pas, car le navigateur
+    // décode les entités HTML avant d'exécuter le JS. Tout caractère spécial est donc encodé en \uXXXX.
+    function escJs(s) {
+      return String(s ?? '').replace(/[^A-Za-z0-9_-]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+    }
     function lsSet(key, value) {
       try { localStorage.setItem(key, value); }
       catch (e) { console.warn('localStorage indisponible ou plein :', key, e && e.message); }
@@ -1363,7 +1368,7 @@
         <div class="relative pl-6 space-y-3 before:content-[''] before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
           ${recorded.slice().reverse().map(ev => `
             <div class="relative bg-white rounded-xl border border-slate-200/80 p-3 shadow-2xs">
-              <span class="absolute -left-6 top-3 w-5 h-5 rounded-full bg-indigo-50 border border-indigo-200 flex items-center justify-center text-[11px]">${ev.icon || '📝'}</span>
+              <span class="absolute -left-6 top-3 w-5 h-5 rounded-full bg-indigo-50 border border-indigo-200 flex items-center justify-center text-[11px]">${esc(ev.icon || '📝')}</span>
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-extrabold text-slate-900">${esc(ev.action)}</span>
                 <span class="text-[10px] font-semibold text-slate-400 tabular-nums">${fmtAuditDateTime(ev.at)}</span>
@@ -1405,17 +1410,17 @@
                   <span class="text-xs font-bold text-indigo-600">(${esc(item.repNom || '—')})</span>
                 </div>
                 <div class="text-xs text-slate-600 tabular-nums">
-                  Date vente : <strong>${s.date_vente || '—'}</strong> • Montant : <strong>${fmtMoney(s.valeur)}</strong> • Comm. Rep : <strong class="text-emerald-700">${fmtMoney(s.commission_rep)}</strong>
+                  Date vente : <strong>${esc(s.date_vente || '—')}</strong> • Montant : <strong>${fmtMoney(s.valeur)}</strong> • Comm. Rep : <strong class="text-emerald-700">${fmtMoney(s.commission_rep)}</strong>
                 </div>
                 <div class="text-[11px] text-slate-400">
                   Supprimée par <strong>${esc(item.deletedBy)}</strong> le ${fmtAuditDateTime(item.deletedAt)} • <span class="text-amber-700 font-semibold">${daysLeft}j restant(s)</span>
                 </div>
               </div>
               <div class="flex items-center gap-2 shrink-0">
-                <button type="button" onclick="restoreSaleFromTrash('${sid}')" class="px-3.5 py-2 text-xs font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-xs transition">
+                <button type="button" onclick="restoreSaleFromTrash('${escJs(sid)}')" class="px-3.5 py-2 text-xs font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-xs transition">
                   ♻️ Restaurer
                 </button>
-                ${isAdmin ? `<button type="button" onclick="permanentlyDeleteFromTrash('${sid}')" class="px-2.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition">Supprimer</button>` : ''}
+                ${isAdmin ? `<button type="button" onclick="permanentlyDeleteFromTrash('${escJs(sid)}')" class="px-2.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition">Supprimer</button>` : ''}
               </div>
             </div>
           `;
@@ -3275,14 +3280,14 @@
         const labelVal = isAnn
           ? `${fmtMoney0(m.annualAmount)}/an (${fmtMoney0(m.monthlyAmount)}/mois)`
           : `${fmtMoney0(m.monthlyAmount)}/mois (${fmtMoney0(m.annualAmount || (m.monthlyAmount * 12))}/an)`;
-        const safeKey = key.replace(/'/g, "\'");
+        const safeKey = key;
         return `
           <div class="flex items-center justify-between p-3 rounded-xl border bg-indigo-50/50 border-indigo-200">
             <div class="min-w-0 pr-2">
               <div class="text-xs font-extrabold text-indigo-950 truncate">🏢 ${esc(entN)} <span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-indigo-100 text-indigo-700">${isAnn ? 'Annuel' : 'Mensuel'}</span></div>
               <div class="text-[11px] text-slate-700 tabular-nums mt-0.5">Cible : <strong>${labelVal}</strong> • ${esc(repN === 'ALL' ? 'Équipe' : repN)}</div>
             </div>
-            <button type="button" onclick="deleteCompanyTargetEntry('${safeKey}')" title="Supprimer cet objectif compagnie" class="px-2 py-1 text-[10px] font-bold text-rose-600 hover:bg-rose-50 rounded-lg shrink-0">✕</button>
+            <button type="button" onclick="deleteCompanyTargetEntry('${escJs(safeKey)}')" title="Supprimer cet objectif compagnie" class="px-2 py-1 text-[10px] font-bold text-rose-600 hover:bg-rose-50 rounded-lg shrink-0">✕</button>
           </div>
         `;
       }).join('');
@@ -3806,7 +3811,7 @@
                   </div>
                   <div class="text-xs text-slate-700 break-words">${esc(c.reason || 'Aide closing deal')}</div>
                 </div>
-                ${isFresh ? `<button type="button" onclick="seenRedPhoneCallIds.add('${esc(c.id)}'); lsSet('korpo_seen_red_calls_v1', JSON.stringify(Array.from(seenRedPhoneCallIds).slice(-60))); renderUnifiedBellNotifications();" class="px-2.5 py-1 text-[10px] font-bold bg-rose-600 text-white rounded-lg shrink-0 cursor-pointer">Vu ✓</button>` : ''}
+                ${isFresh ? `<button type="button" onclick="seenRedPhoneCallIds.add('${escJs(c.id)}'); lsSet('korpo_seen_red_calls_v1', JSON.stringify(Array.from(seenRedPhoneCallIds).slice(-60))); renderUnifiedBellNotifications();" class="px-2.5 py-1 text-[10px] font-bold bg-rose-600 text-white rounded-lg shrink-0 cursor-pointer">Vu ✓</button>` : ''}
               </div>
             `;
           }).join('')}
@@ -3822,7 +3827,7 @@
           ${myMentions.slice(0, 12).map(m => {
             const isUnread = !readMentionIds.has(String(m.id));
             return `
-              <button type="button" onclick="jumpToChatMessage('${esc(m.id)}')" class="w-full text-left p-3.5 hover:bg-indigo-50/60 transition flex items-start justify-between gap-3 ${isUnread ? 'bg-indigo-50/40' : ''}">
+              <button type="button" onclick="jumpToChatMessage('${escJs(m.id)}')" class="w-full text-left p-3.5 hover:bg-indigo-50/60 transition flex items-start justify-between gap-3 ${isUnread ? 'bg-indigo-50/40' : ''}">
                 <div class="min-w-0 space-y-0.5">
                   <div class="flex items-center gap-1.5">
                     ${isUnread ? '<span class="w-2 h-2 rounded-full bg-indigo-600 shrink-0"></span>' : ''}
@@ -3853,16 +3858,16 @@
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
                     <span class="text-xs font-extrabold text-slate-900">${esc(repN)}</span>
-                    <span class="text-[10px] text-slate-400">• ${v.date_vente}</span>
+                    <span class="text-[10px] text-slate-400">• ${esc(v.date_vente)}</span>
                   </div>
                   <div class="text-xs font-semibold text-slate-700 truncate mt-0.5">${esc(entN)} — ${esc(cliN)}</div>
                   <div class="text-xs font-extrabold text-indigo-600 tabular-nums mt-0.5">${fmtMoney(v.valeur)}</div>
                 </div>
                 <div class="flex flex-col gap-1.5 shrink-0">
-                  <button type="button" onclick="quickConfirmSale('${v.id}')" class="px-2.5 py-1 text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-xs transition">
+                  <button type="button" onclick="quickConfirmSale('${escJs(v.id)}')" class="px-2.5 py-1 text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-xs transition">
                     ✓ Confirmer
                   </button>
-                  <button type="button" onclick="openEditVenteDrawer('${v.id}', false); document.getElementById('admin-notif-dropdown').classList.add('hidden');" class="px-2.5 py-1 text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">
+                  <button type="button" onclick="openEditVenteDrawer('${escJs(v.id)}', false); document.getElementById('admin-notif-dropdown').classList.add('hidden');" class="px-2.5 py-1 text-[10px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">
                     Inspecter
                   </button>
                 </div>
@@ -5784,8 +5789,8 @@
             <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-indigo-50 text-indigo-700">${showRate}% présence</span>
           </div>
           <div class="flex items-baseline gap-2">
-            <span class="text-3xl font-extrabold text-slate-900 tabular-nums">${rdv}</span>
-            <span class="text-xs font-semibold text-slate-400">/ ${booke} bookés</span>
+            <span class="text-3xl font-extrabold text-slate-900 tabular-nums">${esc(rdv)}</span>
+            <span class="text-xs font-semibold text-slate-400">/ ${esc(booke)} bookés</span>
           </div>
           <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
             <div class="h-full bg-indigo-600 rounded-full" style="width: ${Math.min(100, objRdv > 0 ? Math.round((rdv / objRdv) * 100) : 0)}%"></div>
@@ -5796,10 +5801,10 @@
         <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-2">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-slate-500">${isEntFiltered ? `2. Contrats (${esc(entFilter)})` : 'Contrats'}</span>
-            <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-sky-50 text-sky-700">${ots} OTS • ${suivi} Suivi</span>
+            <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-sky-50 text-sky-700">${esc(ots)} OTS • ${esc(suivi)} Suivi</span>
           </div>
           <div class="flex items-baseline gap-2">
-            <span class="text-3xl font-extrabold text-slate-900 tabular-nums">${totalVentesCnt}</span>
+            <span class="text-3xl font-extrabold text-slate-900 tabular-nums">${esc(totalVentesCnt)}</span>
             ${isEntFiltered
               ? `<span class="text-xs font-semibold text-slate-400">Panier moy. : ${totalVentesCnt > 0 ? fmtMoney0(ventesDol / totalVentesCnt) : '0 $'}</span>`
               : `<span class="text-xs font-semibold text-slate-400">/ ${objVentesCnt} objectif</span>`}
@@ -5821,7 +5826,7 @@
             ? `
               <div class="flex items-baseline gap-2">
                 <span class="text-3xl font-extrabold text-indigo-700 tabular-nums">${closeRate.toFixed(1)} %</span>
-                <span class="text-xs font-semibold text-slate-400">conv. / ${rdv} RDV</span>
+                <span class="text-xs font-semibold text-slate-400">conv. / ${esc(rdv)} RDV</span>
               </div>
               <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
                 <div class="h-full bg-indigo-600 rounded-full" style="width: ${Math.min(100, (mObj.team?.['VENTE $']?.cumul || 0) > 0 ? Math.round((ventesDol / mObj.team['VENTE $'].cumul) * 100) : 0)}%"></div>
@@ -5896,7 +5901,7 @@
         const isSelected = repFilter === rn;
 
         return `
-          <tr onclick="selectKpiRep('${esc(rn)}')" class="cursor-pointer transition ${isSelected ? 'bg-indigo-50/70' : 'hover:bg-slate-50'}">
+          <tr onclick="selectKpiRep('${escJs(rn)}')" class="cursor-pointer transition ${isSelected ? 'bg-indigo-50/70' : 'hover:bg-slate-50'}">
             <td class="py-3.5 px-5">
               <div class="flex items-center gap-3">
                 <span class="w-8 h-8 rounded-xl ${isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'} text-xs font-extrabold flex items-center justify-center">${esc(rn.slice(0, 2).toUpperCase())}</span>
@@ -5907,12 +5912,12 @@
               </div>
             </td>
             <td class="py-3.5 px-4 text-center tabular-nums">
-              <span class="font-bold text-slate-900">${rea}</span>
-              <span class="text-xs text-slate-400"> / ${b}</span>
+              <span class="font-bold text-slate-900">${esc(rea)}</span>
+              <span class="text-xs text-slate-400"> / ${esc(b)}</span>
             </td>
             <td class="py-3.5 px-4 text-center tabular-nums">
-              <span class="font-bold text-slate-900">${vTot}</span>
-              <span class="text-[11px] text-slate-400 block">${vOts} OTS • ${vSui} Suivi</span>
+              <span class="font-bold text-slate-900">${esc(vTot)}</span>
+              <span class="text-[11px] text-slate-400 block">${esc(vOts)} OTS • ${esc(vSui)} Suivi</span>
             </td>
             <td class="py-3.5 px-4 text-center tabular-nums">
               <span class="font-extrabold ${cl >= clObj ? 'text-emerald-600' : 'text-slate-800'}">${cl.toFixed(1)} %</span>
@@ -5979,7 +5984,7 @@
           const pctObj = dolObj > 0 ? Math.round((dol / dolObj) * 100) : 0;
           const isSelected = repFilter === rn;
           return `
-            <div onclick="selectKpiRep('${esc(rn)}')" class="p-4 space-y-2.5 cursor-pointer transition ${isSelected ? 'bg-indigo-50/70' : 'bg-white active:bg-slate-50'}">
+            <div onclick="selectKpiRep('${escJs(rn)}')" class="p-4 space-y-2.5 cursor-pointer transition ${isSelected ? 'bg-indigo-50/70' : 'bg-white active:bg-slate-50'}">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2.5">
                   <span class="w-8 h-8 rounded-xl ${isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'} text-xs font-extrabold flex items-center justify-center">${esc(rn.slice(0, 2).toUpperCase())}</span>
@@ -5996,11 +6001,11 @@
               <div class="grid grid-cols-3 gap-2 bg-slate-50 rounded-xl p-2 text-center text-[11px] tabular-nums">
                 <div>
                   <span class="text-slate-400 block text-[10px]">RDV Réa</span>
-                  <strong class="text-slate-800">${rea} / ${b}</strong>
+                  <strong class="text-slate-800">${esc(rea)} / ${esc(b)}</strong>
                 </div>
                 <div>
                   <span class="text-slate-400 block text-[10px]">Ventes</span>
-                  <strong class="text-slate-800">${vTot}</strong> <span class="text-[10px] text-slate-500">(${vOts}/${vSui})</span>
+                  <strong class="text-slate-800">${esc(vTot)}</strong> <span class="text-[10px] text-slate-500">(${esc(vOts)}/${esc(vSui)})</span>
                 </div>
                 <div>
                   <span class="text-slate-400 block text-[10px]">% Close</span>
@@ -6175,8 +6180,8 @@
                     <strong class="text-emerald-700 tabular-nums">+ ${fmtMoney0(appDol)}</strong>
                   </div>
                   <div class="grid grid-cols-2 gap-1.5 text-center text-[10px] bg-emerald-50/50 rounded-lg p-1.5 tabular-nums">
-                    <div><span class="text-sky-700 block">Ventes OTS</span><strong class="text-sky-700">+ ${appOts}</strong></div>
-                    <div><span class="text-purple-700 block">Ventes SUIVI</span><strong class="text-purple-700">+ ${appSuivi}</strong></div>
+                    <div><span class="text-sky-700 block">Ventes OTS</span><strong class="text-sky-700">+ ${esc(appOts)}</strong></div>
+                    <div><span class="text-purple-700 block">Ventes SUIVI</span><strong class="text-purple-700">+ ${esc(appSuivi)}</strong></div>
                   </div>
                 </div>
 
@@ -6229,8 +6234,8 @@
                       <td class="py-2.5 px-4 font-semibold text-emerald-700">💵 Fichier de ventes (${repMonthSales.length} vente(s))</td>
                       <td class="py-2.5 px-3 text-center text-slate-400">—</td>
                       <td class="py-2.5 px-3 text-center text-slate-400">—</td>
-                      <td class="py-2.5 px-3 text-center font-bold text-sky-700">+ ${appOts}</td>
-                      <td class="py-2.5 px-3 text-center font-bold text-purple-700">+ ${appSuivi}</td>
+                      <td class="py-2.5 px-3 text-center font-bold text-sky-700">+ ${esc(appOts)}</td>
+                      <td class="py-2.5 px-3 text-center font-bold text-purple-700">+ ${esc(appSuivi)}</td>
                       <td class="py-2.5 px-4 text-right font-bold text-emerald-700">+ ${fmtMoney0(appDol)}</td>
                     </tr>
                     <tr class="bg-indigo-50/50 font-extrabold text-slate-900">
@@ -6305,14 +6310,14 @@
           }).join('');
 
         return `
-          <div onclick="selectKpiEntreprise('${esc(entName)}')" class="cursor-pointer rounded-2xl border p-4 flex flex-col justify-between space-y-3 transition ${isCardSelected ? 'border-2 border-indigo-600 bg-indigo-50/40 shadow-sm' : 'border-slate-200/90 bg-slate-50/40 hover:border-indigo-300'}">
+          <div onclick="selectKpiEntreprise('${escJs(entName)}')" class="cursor-pointer rounded-2xl border p-4 flex flex-col justify-between space-y-3 transition ${isCardSelected ? 'border-2 border-indigo-600 bg-indigo-50/40 shadow-sm' : 'border-slate-200/90 bg-slate-50/40 hover:border-indigo-300'}">
             <div class="space-y-2">
               <div class="flex items-center justify-between gap-2">
                 ${entBadge(entName)}
                 <div class="flex items-center gap-1.5">
                   <span class="px-2 py-0.5 text-[10px] font-bold rounded-full ${isYear ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-600'}">${objScopeTag}</span>
                   <span class="text-xs font-extrabold ${pct >= 100 ? 'text-emerald-600' : 'text-slate-600'} tabular-nums">${totObj > 0 ? pct + ' %' : '—'}</span>
-                  ${isAdminRole ? `<button type="button" onclick="event.stopPropagation(); openClientTargetsPanel('${esc(entName)}')" title="Configurer l'objectif mensuel ou annuel de ${esc(entName)}" class="px-1.5 py-0.5 text-[11px] font-bold text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 rounded-md transition">✎</button>` : ''}
+                  ${isAdminRole ? `<button type="button" onclick="event.stopPropagation(); openClientTargetsPanel('${escJs(entName)}')" title="Configurer l'objectif mensuel ou annuel de ${esc(entName)}" class="px-1.5 py-0.5 text-[11px] font-bold text-slate-500 hover:text-indigo-700 hover:bg-indigo-50 rounded-md transition">✎</button>` : ''}
                 </div>
               </div>
               <div class="flex items-baseline justify-between pt-1">
@@ -6412,7 +6417,7 @@
               <div class="bg-white p-3.5 rounded-xl border border-slate-200/80">
                 <div class="text-[11px] font-semibold text-slate-500">Panier moyen & Mix</div>
                 <div class="text-lg font-extrabold text-slate-900 mt-1">${fmtMoney0(avgEntTicket)}</div>
-                <div class="text-[10px] text-slate-400 mt-0.5">${ots} OTS • ${suivi} Suivi</div>
+                <div class="text-[10px] text-slate-400 mt-0.5">${esc(ots)} OTS • ${esc(suivi)} Suivi</div>
               </div>
               <div class="bg-white p-3.5 rounded-xl border border-slate-200/80">
                 <div class="text-[11px] font-semibold text-slate-500">${isAdminRole ? 'Commissions générées' : 'Dossiers payés'}</div>
@@ -6745,19 +6750,19 @@
           <td class="py-2 px-3 font-bold text-slate-800">${esc(r.ym)}</td>
           <td class="py-2 px-3 font-semibold text-indigo-700">${esc(r.rep)}</td>
           <td class="py-2 px-3 text-center">
-            <input type="number" min="0" value="${r.booke}" onchange="parsedCondensedRows[${idx}].booke = parseFloat(this.value) || 0" class="w-16 px-1.5 py-0.5 text-center font-bold bg-slate-50 border border-slate-200 rounded-md tabular-nums" />
+            <input type="number" min="0" value="${esc(r.booke)}" onchange="parsedCondensedRows[${idx}].booke = parseFloat(this.value) || 0" class="w-16 px-1.5 py-0.5 text-center font-bold bg-slate-50 border border-slate-200 rounded-md tabular-nums" />
           </td>
           <td class="py-2 px-3 text-center">
-            <input type="number" min="0" value="${r.rdv}" onchange="parsedCondensedRows[${idx}].rdv = parseFloat(this.value) || 0" class="w-16 px-1.5 py-0.5 text-center font-bold bg-slate-50 border border-slate-200 rounded-md tabular-nums" />
+            <input type="number" min="0" value="${esc(r.rdv)}" onchange="parsedCondensedRows[${idx}].rdv = parseFloat(this.value) || 0" class="w-16 px-1.5 py-0.5 text-center font-bold bg-slate-50 border border-slate-200 rounded-md tabular-nums" />
           </td>
           <td class="py-2 px-3 text-center">
-            <input type="number" min="0" value="${r.ots}" onchange="parsedCondensedRows[${idx}].ots = parseFloat(this.value) || 0" class="w-16 px-1.5 py-0.5 text-center font-extrabold text-sky-700 bg-sky-50/50 border border-sky-200 rounded-md tabular-nums" />
+            <input type="number" min="0" value="${esc(r.ots)}" onchange="parsedCondensedRows[${idx}].ots = parseFloat(this.value) || 0" class="w-16 px-1.5 py-0.5 text-center font-extrabold text-sky-700 bg-sky-50/50 border border-sky-200 rounded-md tabular-nums" />
           </td>
           <td class="py-2 px-3 text-center">
-            <input type="number" min="0" value="${r.suivi}" onchange="parsedCondensedRows[${idx}].suivi = parseFloat(this.value) || 0" class="w-16 px-1.5 py-0.5 text-center font-extrabold text-purple-700 bg-purple-50/50 border border-purple-200 rounded-md tabular-nums" />
+            <input type="number" min="0" value="${esc(r.suivi)}" onchange="parsedCondensedRows[${idx}].suivi = parseFloat(this.value) || 0" class="w-16 px-1.5 py-0.5 text-center font-extrabold text-purple-700 bg-purple-50/50 border border-purple-200 rounded-md tabular-nums" />
           </td>
           <td class="py-2 px-3 text-right">
-            <input type="number" step="0.01" min="0" value="${r.dollars}" onchange="parsedCondensedRows[${idx}].dollars = parseFloat(this.value) || 0" class="w-28 px-2 py-0.5 text-right font-extrabold text-slate-900 bg-slate-50 border border-slate-200 rounded-md tabular-nums" />
+            <input type="number" step="0.01" min="0" value="${esc(r.dollars)}" onchange="parsedCondensedRows[${idx}].dollars = parseFloat(this.value) || 0" class="w-28 px-2 py-0.5 text-right font-extrabold text-slate-900 bg-slate-50 border border-slate-200 rounded-md tabular-nums" />
           </td>
         </tr>
       `).join('');
@@ -8065,6 +8070,7 @@
 
     function renderWhatsAppVoicePlayerHtml(msg, audioUrl, isMe) {
       const mid = esc(msg.id);
+      const midJs = escJs(msg.id);
       const defaultPeaks = [28, 52, 74, 42, 86, 96, 62, 38, 70, 92, 50, 34, 78, 98, 66, 46, 84, 58, 40, 76, 52, 36, 60, 30];
       const peaks = Array.isArray(msg.wavePeaks) && msg.wavePeaks.length === 24 ? msg.wavePeaks : defaultPeaks;
       const durLabel = esc(msg.audioDuration || '0:05');
@@ -8084,21 +8090,21 @@
       return `
         <div class="wa-player-wrap">
           <audio id="wa-audio-el-${mid}" preload="metadata" src="${esc(audioUrl)}"
-            ontimeupdate="updateWaVoiceProgress('${mid}')"
-            onloadedmetadata="updateWaVoiceProgress('${mid}')"
-            onended="onWaVoiceEnded('${mid}')"></audio>
-          <button type="button" onclick="toggleWaVoicePlay('${mid}')" aria-label="Lire ou mettre en pause" class="wa-play-btn ${playBtnCls}">
+            ontimeupdate="updateWaVoiceProgress('${midJs}')"
+            onloadedmetadata="updateWaVoiceProgress('${midJs}')"
+            onended="onWaVoiceEnded('${midJs}')"></audio>
+          <button type="button" onclick="toggleWaVoicePlay('${midJs}')" aria-label="Lire ou mettre en pause" class="wa-play-btn ${playBtnCls}">
             <svg id="wa-play-icon-${mid}" class="w-4 h-4 translate-x-0.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
             <svg id="wa-pause-icon-${mid}" class="hidden w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
           </button>
           <div class="flex-1 min-w-0 flex flex-col gap-1.5">
-            <div id="wa-wave-${mid}" data-isme="${isMe ? '1' : '0'}" onclick="seekWaVoiceWave(event, '${mid}')" class="wa-wave-bars">
+            <div id="wa-wave-${mid}" data-isme="${isMe ? '1' : '0'}" onclick="seekWaVoiceWave(event, '${midJs}')" class="wa-wave-bars">
               ${barsHtml}
             </div>
             <div class="flex items-center justify-between gap-2 text-[10px] font-bold tabular-nums leading-none">
               <div class="flex items-center gap-1.5">
                 <span id="wa-time-${mid}" data-default-dur="${durLabel}" class="opacity-90">${durLabel}</span>
-                <button type="button" onclick="cycleWaVoiceSpeed('${mid}', this)" title="Changer la vitesse de lecture" class="wa-speed-pill ${speedPillCls}">1x</button>
+                <button type="button" onclick="cycleWaVoiceSpeed('${midJs}', this)" title="Changer la vitesse de lecture" class="wa-speed-pill ${speedPillCls}">1x</button>
               </div>
               <span class="opacity-70 font-semibold">${timeLabel}${isMe ? ' ✓✓' : ''}</span>
             </div>
@@ -8408,7 +8414,7 @@
             : '';
           const showClient = Boolean(displayCli);
           return dayDividerHtml + unreadDividerHtml + `
-            <div id="chat-item-${esc(m.id)}" ontouchstart="handleChatTouchStart(event, this)" ontouchmove="handleChatTouchMove(event)" ontouchend="handleChatTouchEnd(event, '${esc(m.id)}')" class="my-2 flex justify-center">
+            <div id="chat-item-${esc(m.id)}" ontouchstart="handleChatTouchStart(event, this)" ontouchmove="handleChatTouchMove(event)" ontouchend="handleChatTouchEnd(event, '${escJs(m.id)}')" class="my-2 flex justify-center">
               <div class="chat-sale-pill w-full max-w-[96%] sm:max-w-md px-3.5 py-2.5 flex flex-col gap-1.5 text-xs shadow-2xs">
                 <div class="flex items-center justify-between gap-2 w-full">
                   <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
@@ -8423,8 +8429,8 @@
                 <div class="flex items-center justify-between gap-2 w-full pt-0.5 border-t border-emerald-200/40 dark:border-emerald-500/20">
                   <strong class="text-sm font-extrabold text-emerald-700 dark:text-emerald-300 tabular-nums">${fmtMoney(sd.valeur)}</strong>
                   <div class="flex items-center gap-2 shrink-0">
-                    <button type="button" onclick="setChatReplyTarget('${esc(m.id)}')" class="text-[11px] font-bold text-indigo-600 dark:text-indigo-300 hover:underline cursor-pointer">Répondre</button>
-                    ${!isMe ? `<button type="button" onclick="sendQuickBravoInChat('${esc(sd.repNom || m.authorName)}', '${esc(sd.entNom || '')}', ${Number(sd.valeur || 0)})" class="px-2.5 py-0.5 text-[10.5px] font-extrabold rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 transition cursor-pointer">👏 Bravo</button>` : ''}
+                    <button type="button" onclick="setChatReplyTarget('${escJs(m.id)}')" class="text-[11px] font-bold text-indigo-600 dark:text-indigo-300 hover:underline cursor-pointer">Répondre</button>
+                    ${!isMe ? `<button type="button" onclick="sendQuickBravoInChat('${escJs(sd.repNom || m.authorName)}', '${escJs(sd.entNom || '')}', ${Number(sd.valeur || 0)})" class="px-2.5 py-0.5 text-[10.5px] font-extrabold rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 transition cursor-pointer">👏 Bravo</button>` : ''}
                   </div>
                 </div>
               </div>
@@ -8451,7 +8457,7 @@
         const audioUrl = getChatMediaUrl(m.audioRef);
 
         const quotedHtml = m.replyTo ? `
-          <div onclick="scrollToQuotedChatMessage('${esc(m.replyTo.id)}')" class="mb-1.5 px-2.5 py-1.5 rounded-xl text-[11px] cursor-pointer border-l-3 ${isMe ? 'bg-white/15 border-l-white text-indigo-100' : 'bg-slate-100 dark:bg-slate-800/90 border-l-indigo-500 text-slate-600 dark:text-slate-300'}">
+          <div onclick="scrollToQuotedChatMessage('${escJs(m.replyTo.id)}')" class="mb-1.5 px-2.5 py-1.5 rounded-xl text-[11px] cursor-pointer border-l-3 ${isMe ? 'bg-white/15 border-l-white text-indigo-100' : 'bg-slate-100 dark:bg-slate-800/90 border-l-indigo-500 text-slate-600 dark:text-slate-300'}">
             <div class="font-extrabold truncate">${esc(m.replyTo.authorName || '')}</div>
             <div class="truncate opacity-90">${esc(m.replyTo.snippet || '')}</div>
           </div>
@@ -8459,7 +8465,7 @@
 
         const photoHtml = imgUrl ? `
           <div class="${m.text ? 'mb-1.5' : 'mb-0.5'}">
-            <img src="${esc(imgUrl)}" alt="Photo" onclick="openChatImageLightbox('${esc(imgUrl)}')" class="max-h-56 w-auto rounded-xl object-cover cursor-pointer hover:opacity-95 transition" />
+            <img src="${esc(imgUrl)}" alt="Photo" onclick="openChatImageLightbox('${escJs(imgUrl)}')" class="max-h-56 w-auto rounded-xl object-cover cursor-pointer hover:opacity-95 transition" />
           </div>
         ` : '';
 
@@ -8479,7 +8485,7 @@
 
 
         return dayDividerHtml + unreadDividerHtml + `
-          <div id="chat-item-${esc(m.id)}" ondblclick="setChatReplyTarget('${esc(m.id)}')" ontouchstart="handleChatTouchStart(event, this)" ontouchmove="handleChatTouchMove(event)" ontouchend="handleChatTouchEnd(event, '${esc(m.id)}')" class="group flex items-end gap-2 ${isMe ? 'justify-end' : 'justify-start'} ${isGroupedWithPrev ? 'mt-[2px]' : 'mt-2.5'}">
+          <div id="chat-item-${esc(m.id)}" ondblclick="setChatReplyTarget('${escJs(m.id)}')" ontouchstart="handleChatTouchStart(event, this)" ontouchmove="handleChatTouchMove(event)" ontouchend="handleChatTouchEnd(event, '${escJs(m.id)}')" class="group flex items-end gap-2 ${isMe ? 'justify-end' : 'justify-start'} ${isGroupedWithPrev ? 'mt-[2px]' : 'mt-2.5'}">
             ${avatarHtml}
             <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} max-w-[82%] sm:max-w-[74%]">
               <div class="w-fit max-w-full px-3.5 py-2 text-[13.5px] leading-snug break-words text-left flex flex-col items-start ${bubbleClass}">
@@ -8502,8 +8508,8 @@
                 ` : ''}
               </div>
               <div class="flex items-center ${isMe ? 'justify-end' : 'justify-start'} gap-2 mt-0.5 px-1 text-[10.5px] text-slate-400">
-                <button type="button" onclick="setChatReplyTarget('${esc(m.id)}')" class="hover:text-indigo-600 dark:hover:text-indigo-300 font-semibold transition cursor-pointer">Répondre</button>
-                ${canDel ? `<button type="button" onclick="deleteTeamChatMessage('${esc(m.id)}')" class="hover:text-rose-600 transition cursor-pointer">Supprimer</button>` : ''}
+                <button type="button" onclick="setChatReplyTarget('${escJs(m.id)}')" class="hover:text-indigo-600 dark:hover:text-indigo-300 font-semibold transition cursor-pointer">Répondre</button>
+                ${canDel ? `<button type="button" onclick="deleteTeamChatMessage('${escJs(m.id)}')" class="hover:text-rose-600 transition cursor-pointer">Supprimer</button>` : ''}
               </div>
             </div>
           </div>
@@ -8760,7 +8766,7 @@
       if (!grid || grid.dataset.ready) return;
       grid.dataset.ready = '1';
       grid.innerHTML = KORPO_CHAT_EMOJIS.map(em => `
-        <button type="button" onclick="insertEmojiInChat('${em}')" class="w-8 h-8 rounded-lg hover:bg-slate-100 active:scale-90 flex items-center justify-center transition">
+        <button type="button" onclick="insertEmojiInChat('${escJs(em)}')" class="w-8 h-8 rounded-lg hover:bg-slate-100 active:scale-90 flex items-center justify-center transition">
           ${em}
         </button>
       `).join('');
@@ -9432,7 +9438,7 @@
         const commVal = getCommissionTargetForRep(rn, currentMonthStr);
         const salesVal = getSalesTargetForRep(rn, currentMonthStr);
         const bonusValPct = Math.round(getBonusPctForRep(rn, currentMonthStr) * 10000) / 100;
-        const safeKey = rn.replace(/'/g, "\'");
+        const safeKey = rn;
         return `
           <tr class="hover:bg-slate-50/80 transition" data-target-rep="${esc(rn)}">
             <td class="py-3 px-4">
@@ -9460,7 +9466,7 @@
               </div>
             </td>
             <td class="py-2.5 px-4 text-right">
-              <button type="button" onclick="saveSingleEquipeTarget('${safeKey}')" class="px-3 py-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition">
+              <button type="button" onclick="saveSingleEquipeTarget('${escJs(safeKey)}')" class="px-3 py-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition">
                 Enregistrer
               </button>
             </td>
@@ -9815,7 +9821,7 @@
               </div>
               <label for="${inputId}" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold shrink-0 cursor-pointer transition">
                 📷 Photo
-                <input id="${inputId}" type="file" accept="image/*" class="sr-only" onchange="if(this.files && this.files[0]) attachProofToExistingSale('${v.id}', this.files[0])" />
+                <input id="${inputId}" type="file" accept="image/*" class="sr-only" onchange="if(this.files && this.files[0]) attachProofToExistingSale('${escJs(v.id)}', this.files[0])" />
               </label>
             </div>
           `;
@@ -10265,15 +10271,15 @@
                     ${locked ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-extrabold rounded-md bg-slate-800 text-amber-300 border border-slate-700" title="Mois clôturé après l'envoi du relevé">🔒 Clôturée</span>` : ''}
                     ${hitBadgeHtml(v)}
                     ${canToggleKpi
-                      ? `<button type="button" onclick="toggleVenteKpiType('${v.id}')" class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-md border ${isSuivi ? 'bg-purple-50 text-purple-700 border-purple-200' : 'bg-sky-50 text-sky-700 border-sky-200'}">${isSuivi ? 'SUIVI' : 'OTS'}</button>`
+                      ? `<button type="button" onclick="toggleVenteKpiType('${escJs(v.id)}')" class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-md border ${isSuivi ? 'bg-purple-50 text-purple-700 border-purple-200' : 'bg-sky-50 text-sky-700 border-sky-200'}">${isSuivi ? 'SUIVI' : 'OTS'}</button>`
                       : `<span class="px-1.5 py-0.5 text-[10px] font-extrabold rounded-md border ${isSuivi ? 'bg-purple-50 text-purple-700 border-purple-200' : 'bg-sky-50 text-sky-700 border-sky-200'}">${isSuivi ? 'SUIVI' : 'OTS'}</span>`
                     }
-                    <span class="text-[11px] font-medium text-slate-400">${v.date_vente}</span>
+                    <span class="text-[11px] font-medium text-slate-400">${esc(v.date_vente)}</span>
                   </div>
                   <div class="font-extrabold text-sm text-slate-900 truncate">${esc(v.client_nom)}</div>
                   ${isAdmin ? `<div class="text-[11px] font-semibold text-indigo-600">Rep : ${esc(v.rep_nom || '—')}</div>` : ''}
                   ${cleanNote ? `<div class="text-[11px] text-slate-400 truncate">${esc(cleanNote)}</div>` : ''}
-                  ${v._carriedOverFrom ? `<span class="inline-block px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-50 text-amber-800 border border-amber-200">↪ Transférée de ${v._carriedOverFrom}</span>` : ''}
+                  ${v._carriedOverFrom ? `<span class="inline-block px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-50 text-amber-800 border border-amber-200">↪ Transférée de ${esc(v._carriedOverFrom)}</span>` : ''}
                 </div>
                 <div class="text-right shrink-0 tabular-nums">
                   <div class="text-base font-extrabold text-slate-900">${fmtMoney(v.valeur)}</div>
@@ -10289,13 +10295,13 @@
                 </div>
                 <div class="flex items-center gap-1.5">
                   ${proofSrc
-                    ? `<button type="button" onclick="openProofModal('${v.id}')" class="px-2 py-1 text-[11px] font-bold rounded-lg bg-indigo-50 text-indigo-700">📷 Preuve</button>`
-                    : `<label class="cursor-pointer px-2 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 text-slate-700">+ 📷<input type="file" accept="image/*" class="sr-only" onchange="attachProofToExistingSale('${v.id}', this.files[0])" /></label>`
+                    ? `<button type="button" onclick="openProofModal('${escJs(v.id)}')" class="px-2 py-1 text-[11px] font-bold rounded-lg bg-indigo-50 text-indigo-700">📷 Preuve</button>`
+                    : `<label class="cursor-pointer px-2 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 text-slate-700">+ 📷<input type="file" accept="image/*" class="sr-only" onchange="attachProofToExistingSale('${escJs(v.id)}', this.files[0])" /></label>`
                   }
-                  <button type="button" onclick="openSaleAuditModal('${v.id}')" class="px-2 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 text-slate-700">🕒</button>
+                  <button type="button" onclick="openSaleAuditModal('${escJs(v.id)}')" class="px-2 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 text-slate-700">🕒</button>
                   ${locked
                     ? `<button type="button" onclick="toast('🔒 Vente verrouillée : le relevé mensuel a été envoyé et le mois est clôturé.')" title="Vente verrouillée (mois clôturé)" class="px-2 py-1 text-[11px] font-extrabold rounded-lg bg-slate-800 text-amber-300">🔒</button>`
-                    : (canDelete ? `<button type="button" onclick="deleteVente('${v.id}')" class="px-2 py-1 text-[11px] font-semibold rounded-lg bg-rose-50 text-rose-600">Suppr.</button>` : '')
+                    : (canDelete ? `<button type="button" onclick="deleteVente('${escJs(v.id)}')" class="px-2 py-1 text-[11px] font-semibold rounded-lg bg-rose-50 text-rose-600">Suppr.</button>` : '')
                   }
                 </div>
               </div>
@@ -10317,7 +10323,7 @@
                 <div class="flex items-center flex-wrap gap-1.5">
                   ${entBadge(v.entreprise_nom)}
                   ${isMonthClosed(v.mois_commission) ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-slate-800 text-amber-300">🔒 Clôturée</span>` : ''}
-                  <span class="text-[11px] font-medium text-slate-400">${v.date_vente} (${v.mois_commission})</span>
+                  <span class="text-[11px] font-medium text-slate-400">${esc(v.date_vente)} (${esc(v.mois_commission)})</span>
                 </div>
                 <div class="font-extrabold text-sm text-slate-900 truncate">${esc(v.client_nom)}</div>
                 ${isAdmin ? `<div class="text-[11px] font-semibold text-indigo-600">Rep : ${esc(v.rep_nom || '—')}</div>` : ''}
@@ -10345,7 +10351,7 @@
                     ${v.statut_paiement === 'paye' ? '✓ Payé' : 'À recevoir'}
                   </span>
                 </div>
-                <button type="button" onclick="openSaleAuditModal('${v.id}')" class="px-2 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 text-slate-700">🕒 Historique</button>
+                <button type="button" onclick="openSaleAuditModal('${escJs(v.id)}')" class="px-2 py-1 text-[11px] font-semibold rounded-lg bg-slate-100 text-slate-700">🕒 Historique</button>
               </div>
             </div>
           `;
@@ -10364,9 +10370,9 @@
         return `
         <tr data-sale-id="${v.id}" class="${locked ? 'bg-slate-50/60' : 'hover:bg-slate-50/90'} transition">
           <td class="py-3.5 px-4 whitespace-nowrap align-middle">
-            <div class="font-semibold text-slate-800 tabular-nums">${v.date_vente}</div>
-            ${showMoisDiff ? `<div class="text-[11px] text-slate-400">Paie ${v.mois_commission}</div>` : ''}
-            ${v._carriedOverFrom ? `<span class="mt-0.5 inline-block px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-50 text-amber-800 border border-amber-200" title="Reportée de ${v._carriedOverFrom}">↪ ${v._carriedOverFrom}</span>` : ''}
+            <div class="font-semibold text-slate-800 tabular-nums">${esc(v.date_vente)}</div>
+            ${showMoisDiff ? `<div class="text-[11px] text-slate-400">Paie ${esc(v.mois_commission)}</div>` : ''}
+            ${v._carriedOverFrom ? `<span class="mt-0.5 inline-block px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-50 text-amber-800 border border-amber-200" title="Reportée de ${esc(v._carriedOverFrom)}">↪ ${esc(v._carriedOverFrom)}</span>` : ''}
           </td>
           <td class="py-3.5 px-4 align-middle">
             <div class="flex items-center flex-wrap gap-2">
@@ -10376,7 +10382,7 @@
             </div>
             <div class="flex items-center flex-wrap gap-1.5 mt-1">
               ${canToggleKpi
-                ? `<button type="button" onclick="toggleVenteKpiType('${v.id}')" title="Basculer OTS / SUIVI"
+                ? `<button type="button" onclick="toggleVenteKpiType('${escJs(v.id)}')" title="Basculer OTS / SUIVI"
                     class="px-1.5 py-0.2 text-[10px] font-extrabold rounded border transition ${isSuivi ? 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100' : 'bg-sky-50 text-sky-700 border-sky-200 hover:bg-sky-100'}">
                     ${isSuivi ? 'SUIVI' : 'OTS'}
                   </button>`
@@ -10402,14 +10408,14 @@
           <td class="py-3.5 px-4 text-right whitespace-nowrap align-middle">
             <div class="inline-flex items-center justify-end gap-1.5">
               ${proofSrc
-                ? `<button type="button" onclick="openProofModal('${v.id}')" title="Voir la preuve photo" class="px-2 py-1 text-xs font-bold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200/70 transition">📷</button>`
-                : `<label title="Ajouter une preuve photo" class="cursor-pointer px-2 py-1 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 transition">+📷<input type="file" accept="image/*" class="sr-only" onchange="attachProofToExistingSale('${v.id}', this.files[0])" /></label>`
+                ? `<button type="button" onclick="openProofModal('${escJs(v.id)}')" title="Voir la preuve photo" class="px-2 py-1 text-xs font-bold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200/70 transition">📷</button>`
+                : `<label title="Ajouter une preuve photo" class="cursor-pointer px-2 py-1 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 transition">+📷<input type="file" accept="image/*" class="sr-only" onchange="attachProofToExistingSale('${escJs(v.id)}', this.files[0])" /></label>`
               }
-              <button type="button" onclick="openSaleAuditModal('${v.id}')" title="Historique du dossier" class="px-2 py-1 text-xs rounded-lg bg-slate-100 text-slate-600 hover:text-indigo-700 hover:bg-indigo-50 transition">🕒</button>
+              <button type="button" onclick="openSaleAuditModal('${escJs(v.id)}')" title="Historique du dossier" class="px-2 py-1 text-xs rounded-lg bg-slate-100 text-slate-600 hover:text-indigo-700 hover:bg-indigo-50 transition">🕒</button>
               ${locked
                 ? `<button type="button" onclick="toast('🔒 Vente verrouillée : le relevé mensuel a été envoyé et le mois est clôturé.')" title="Vente verrouillée (mois clôturé)" class="px-2 py-1 text-xs font-extrabold rounded-lg bg-slate-800 text-amber-300 hover:bg-slate-700 transition">🔒</button>`
                 : (canDelete
-                  ? `<button type="button" onclick="deleteVente('${v.id}')" title="Supprimer" class="px-2 py-1 text-xs rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 transition">🗑️</button>`
+                  ? `<button type="button" onclick="deleteVente('${escJs(v.id)}')" title="Supprimer" class="px-2 py-1 text-xs rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 transition">🗑️</button>`
                   : '')
               }
             </div>
@@ -10426,8 +10432,8 @@
           return `
           <tr class="${locked ? 'bg-slate-50/60' : 'hover:bg-slate-50/90'} transition">
             <td class="py-3.5 px-4 whitespace-nowrap align-middle">
-              <div class="font-semibold text-slate-800 tabular-nums">${v.date_vente}</div>
-              <div class="text-[11px] text-slate-400">Paie ${v.mois_commission}</div>
+              <div class="font-semibold text-slate-800 tabular-nums">${esc(v.date_vente)}</div>
+              <div class="text-[11px] text-slate-400">Paie ${esc(v.mois_commission)}</div>
             </td>
             <td class="py-3.5 px-4 align-middle">
               <div class="flex items-center flex-wrap gap-2">
@@ -10454,7 +10460,7 @@
               </div>
             </td>
             <td class="py-3.5 px-4 text-right whitespace-nowrap align-middle">
-              <button type="button" onclick="openSaleAuditModal('${v.id}')" title="Historique du dossier" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:text-indigo-700 hover:bg-indigo-50 transition">🕒 Historique</button>
+              <button type="button" onclick="openSaleAuditModal('${escJs(v.id)}')" title="Historique du dossier" class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:text-indigo-700 hover:bg-indigo-50 transition">🕒 Historique</button>
             </td>
           </tr>
         `;
@@ -10945,7 +10951,7 @@
               <div class="rank-stat-tile bg-slate-50/90 rounded-xl p-2.5 border border-slate-100 text-center text-[11px] tabular-nums">
                 <span class="text-slate-400 block text-[10px]">Dossiers</span>
                 <strong class="text-slate-800">${r.dealsCount > 0 ? r.dealsCount : '—'}</strong>
-                ${(r.otsCount > 0 || r.suiviCount > 0) ? `<span class="text-[9px] text-slate-400 block">${r.otsCount} OTS • ${r.suiviCount} Suivi</span>` : ''}
+                ${(r.otsCount > 0 || r.suiviCount > 0) ? `<span class="text-[9px] text-slate-400 block">${esc(r.otsCount)} OTS • ${esc(r.suiviCount)} Suivi</span>` : ''}
               </div>
               <div class="rank-stat-tile bg-slate-50/90 rounded-xl p-2.5 border border-slate-100 text-center text-[11px] tabular-nums">
                 <span class="text-slate-400 block text-[10px]">Panier moyen</span>
@@ -11183,7 +11189,7 @@
         } else if (rateMode === 'custom') {
           tagHtml = ' <span class="inline-block ml-1 px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-indigo-100 text-indigo-800">Taux manuel</span>';
         } else if (bonusActive) {
-          tagHtml = ` <span class="inline-block ml-1 px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-emerald-100 text-emerald-800">🔥 +${bStr} Rep / -${bStr} Oli</span>`;
+          tagHtml = ` <span class="inline-block ml-1 px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-emerald-100 text-emerald-800">🔥 +${esc(bStr)} Rep / -${esc(bStr)} Oli</span>`;
         }
         document.getElementById('preview-taux-label').innerHTML = hasRule
           ? `Règle : <strong>${fmtPct(tRep)}</strong> Rep / <strong>${fmtPct(tOli)}</strong> Olivier${tagHtml}${hitBadge}`
@@ -11193,7 +11199,7 @@
         oliEl.classList.remove('hidden');
       } else {
         document.getElementById('preview-taux-label').innerHTML = hasRule
-          ? `Votre taux applicable : <strong>${fmtPct(tRep)}</strong>${bonusActive ? ` <span class="inline-block ml-1 px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-emerald-100 text-emerald-800">🔥 Bonus +${bStr} actif</span>` : ''}${hitBadge}`
+          ? `Votre taux applicable : <strong>${fmtPct(tRep)}</strong>${bonusActive ? ` <span class="inline-block ml-1 px-1.5 py-0.5 text-[10px] font-extrabold rounded-md bg-emerald-100 text-emerald-800">🔥 Bonus +${esc(bStr)} actif</span>` : ''}${hitBadge}`
           : `<span class="inline-block px-2 py-1 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 font-semibold text-[11px]">⏳ Taux en attente de configuration par l'administration — votre vente sera bien enregistrée et votre commission recalculée dès validation.</span>${hitBadge}`;
         repEl.textContent = hasRule ? `Ma commission : ${fmtMoney(cRep)}` : 'En attente du taux';
         oliEl.classList.add('hidden');
@@ -11419,7 +11425,7 @@
       }
       box.classList.remove('hidden');
       box.innerHTML = `<span class="text-[10px] font-bold text-slate-400">Clients existants :</span>` + matches.map(c => `
-        <button type="button" onclick="pickDrawerClientSuggestion('${esc(c.nom)}')" class="px-2 py-0.5 text-[11px] font-bold rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition">
+        <button type="button" onclick="pickDrawerClientSuggestion('${escJs(c.nom)}')" class="px-2 py-0.5 text-[11px] font-bold rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition">
           ${esc(c.nom)}
         </button>
       `).join('');
@@ -11639,15 +11645,15 @@
                     ${entBadge(ent)}
                     ${hitBadgeHtml(v)}
                     <span class="text-xs font-bold text-indigo-700">${esc(rep)}</span>
-                    <span class="text-[11px] text-slate-400">• ${v.date_vente}</span>
-                    ${v._carriedOverFrom ? `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-50 text-amber-800 border border-amber-200">↪ Transférée de ${v._carriedOverFrom}</span>` : ''}
+                    <span class="text-[11px] text-slate-400">• ${esc(v.date_vente)}</span>
+                    ${v._carriedOverFrom ? `<span class="px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-50 text-amber-800 border border-amber-200">↪ Transférée de ${esc(v._carriedOverFrom)}</span>` : ''}
                   </div>
                   <div class="font-extrabold text-sm text-slate-900 mt-1 truncate">${esc(cli)}</div>
                   ${cleanNote ? `<div class="text-[11px] text-slate-400 truncate">${esc(cleanNote)}</div>` : ''}
                 </div>
                 <div class="text-right shrink-0 tabular-nums">
                   <div class="text-sm font-extrabold text-slate-900">${fmtMoney(v.valeur)}</div>
-                  <button type="button" onclick="openRateAdjustModal('${v.id}')" class="mt-0.5 inline-flex flex-col items-end text-right hover:opacity-80">
+                  <button type="button" onclick="openRateAdjustModal('${escJs(v.id)}')" class="mt-0.5 inline-flex flex-col items-end text-right hover:opacity-80">
                     <span class="text-[11px] text-slate-500">Rep: ${fmtMoney(v.commission_rep)} (${fmtPct(v.taux_rep_applique)}) ✎</span>
                     <span class="text-[11px] font-bold text-emerald-600">Oli: ${fmtMoney(v.commission_olivier)} (${fmtPct(v.taux_olivier_applique)}) ✎</span>
                   </button>
@@ -11655,24 +11661,24 @@
               </div>
 
               <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100">
-                <button type="button" onclick="toggleVenteKpiType('${v.id}')" class="px-2.5 py-1 text-[11px] font-extrabold rounded-lg border ${isSuivi ? 'bg-purple-50 text-purple-700 border-purple-200' : 'bg-sky-50 text-sky-700 border-sky-200'}">${isSuivi ? 'SUIVI' : 'OTS'}</button>
-                <button type="button" onclick="toggleVenteStatut('${v.id}', 'statut_depot', '${v.statut_depot === 'depot_recu' ? 'a_confirmer' : 'depot_recu'}')" class="px-2.5 py-1 text-[11px] font-bold rounded-full ${v.statut_depot === 'depot_recu' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">
+                <button type="button" onclick="toggleVenteKpiType('${escJs(v.id)}')" class="px-2.5 py-1 text-[11px] font-extrabold rounded-lg border ${isSuivi ? 'bg-purple-50 text-purple-700 border-purple-200' : 'bg-sky-50 text-sky-700 border-sky-200'}">${isSuivi ? 'SUIVI' : 'OTS'}</button>
+                <button type="button" onclick="toggleVenteStatut('${escJs(v.id)}', 'statut_depot', '${v.statut_depot === 'depot_recu' ? 'a_confirmer' : 'depot_recu'}')" class="px-2.5 py-1 text-[11px] font-bold rounded-full ${v.statut_depot === 'depot_recu' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">
                   ${v.statut_depot === 'depot_recu' ? (isNoDepositSale(v) ? '✓ Sans dépôt requis' : '✓ Dépôt reçu') : '⏳ À confirmer'}
                 </button>
                 ${agingBadgeForDeposit(v)}
-                <button type="button" onclick="toggleVenteStatut('${v.id}', 'statut_paiement', '${v.statut_paiement === 'paye' ? 'non_paye' : 'paye'}')" class="px-2.5 py-1 text-[11px] font-bold rounded-full ${v.statut_paiement === 'paye' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-600'}">
+                <button type="button" onclick="toggleVenteStatut('${escJs(v.id)}', 'statut_paiement', '${v.statut_paiement === 'paye' ? 'non_paye' : 'paye'}')" class="px-2.5 py-1 text-[11px] font-bold rounded-full ${v.statut_paiement === 'paye' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-600'}">
                   ${v.statut_paiement === 'paye' ? 'Payé' : 'Non payé'}
                 </button>
               </div>
 
               <div class="grid grid-cols-4 gap-1.5 pt-1">
                 ${proofSrc
-                  ? `<button type="button" onclick="openProofModal('${v.id}')" class="py-2 px-1.5 text-[11px] font-bold rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-center">📷 Preuve</button>`
-                  : `<label class="cursor-pointer py-2 px-1.5 text-[11px] font-bold rounded-xl bg-slate-100 text-slate-700 text-center">+ 📷<input type="file" accept="image/*" class="sr-only" onchange="attachProofToExistingSale('${v.id}', this.files[0])" /></label>`
+                  ? `<button type="button" onclick="openProofModal('${escJs(v.id)}')" class="py-2 px-1.5 text-[11px] font-bold rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200 text-center">📷 Preuve</button>`
+                  : `<label class="cursor-pointer py-2 px-1.5 text-[11px] font-bold rounded-xl bg-slate-100 text-slate-700 text-center">+ 📷<input type="file" accept="image/*" class="sr-only" onchange="attachProofToExistingSale('${escJs(v.id)}', this.files[0])" /></label>`
                 }
-                <button type="button" onclick="openSaleAuditModal('${v.id}')" class="py-2 px-1.5 text-[11px] font-bold rounded-xl bg-slate-100 text-slate-700 text-center">🕒 Audit</button>
-                <button type="button" onclick="openEditVenteDrawer('${v.id}', false)" class="py-2 px-1.5 text-[11px] font-bold rounded-xl bg-slate-100 text-slate-800 text-center">Modifier</button>
-                <button type="button" onclick="deleteVente('${v.id}')" class="py-2 px-1.5 text-[11px] font-bold rounded-xl bg-rose-50 text-rose-600 text-center">Supprimer</button>
+                <button type="button" onclick="openSaleAuditModal('${escJs(v.id)}')" class="py-2 px-1.5 text-[11px] font-bold rounded-xl bg-slate-100 text-slate-700 text-center">🕒 Audit</button>
+                <button type="button" onclick="openEditVenteDrawer('${escJs(v.id)}', false)" class="py-2 px-1.5 text-[11px] font-bold rounded-xl bg-slate-100 text-slate-800 text-center">Modifier</button>
+                <button type="button" onclick="deleteVente('${escJs(v.id)}')" class="py-2 px-1.5 text-[11px] font-bold rounded-xl bg-rose-50 text-rose-600 text-center">Supprimer</button>
               </div>
             </div>
           `;
@@ -11691,12 +11697,12 @@
         return `
           <tr data-sale-id="${v.id}" class="hover:bg-slate-50/90 transition ${isChecked ? 'bg-indigo-50/40' : ''}">
             <td class="py-3 px-3 text-center align-middle">
-              <input type="checkbox" class="sale-row-cb rounded border-slate-300 text-indigo-600" ${isChecked ? 'checked' : ''} onchange="toggleSelectSale('${v.id}', this.checked)" />
+              <input type="checkbox" class="sale-row-cb rounded border-slate-300 text-indigo-600" ${isChecked ? 'checked' : ''} onchange="toggleSelectSale('${escJs(v.id)}', this.checked)" />
             </td>
             <td class="py-3 px-3 text-xs whitespace-nowrap align-middle">
-              <div class="font-semibold text-slate-900 tabular-nums">${v.date_vente}</div>
-              ${showMoisDiff ? `<div class="text-[11px] text-slate-400">Paie ${v.mois_commission}</div>` : ''}
-              ${v._carriedOverFrom ? `<span class="mt-0.5 inline-block px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-50 text-amber-800 border border-amber-200" title="Reportée de ${v._carriedOverFrom}">↪ ${v._carriedOverFrom}</span>` : ''}
+              <div class="font-semibold text-slate-900 tabular-nums">${esc(v.date_vente)}</div>
+              ${showMoisDiff ? `<div class="text-[11px] text-slate-400">Paie ${esc(v.mois_commission)}</div>` : ''}
+              ${v._carriedOverFrom ? `<span class="mt-0.5 inline-block px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-amber-50 text-amber-800 border border-amber-200" title="Reportée de ${esc(v._carriedOverFrom)}">↪ ${esc(v._carriedOverFrom)}</span>` : ''}
             </td>
             <td class="py-3 px-3 align-middle">
               <div class="flex items-center gap-2">
@@ -11706,7 +11712,7 @@
               <div class="flex items-center flex-wrap gap-1.5 mt-1">
                 <span class="text-xs font-semibold text-indigo-600">${esc(rep)}</span>
                 <span class="text-slate-300">•</span>
-                <button type="button" onclick="toggleVenteKpiType('${v.id}')" title="Basculer entre OTS et SUIVI"
+                <button type="button" onclick="toggleVenteKpiType('${escJs(v.id)}')" title="Basculer entre OTS et SUIVI"
                   class="px-1.5 py-0.2 text-[10px] font-extrabold rounded border transition ${isSuivi ? 'bg-purple-50 text-purple-700 border-purple-200 hover:bg-purple-100' : 'bg-sky-50 text-sky-700 border-sky-200 hover:bg-sky-100'}">
                   ${isSuivi ? 'SUIVI' : 'OTS'}
                 </button>
@@ -11718,7 +11724,7 @@
             <td class="py-3 px-3 text-right tabular-nums whitespace-nowrap align-middle">
               <div class="font-semibold ${Number(v.commission_rep) < 0 ? 'text-rose-600' : 'text-slate-900'}">${fmtMoney(v.commission_rep)}</div>
               <div class="text-[11px] text-slate-400 inline-flex items-center justify-end gap-1">
-                <button type="button" onclick="openRateAdjustModal('${v.id}')" title="Ajuster le taux de commission" class="inline-flex items-center gap-0.5 hover:text-indigo-700 font-medium transition">
+                <button type="button" onclick="openRateAdjustModal('${escJs(v.id)}')" title="Ajuster le taux de commission" class="inline-flex items-center gap-0.5 hover:text-indigo-700 font-medium transition">
                   <span>${fmtPct(v.taux_rep_applique)}</span>
                   <span class="text-[10px]">✎</span>
                 </button>
@@ -11734,18 +11740,18 @@
             </td>
             <td class="py-3 px-3 text-right tabular-nums whitespace-nowrap align-middle">
               <div class="font-bold ${Number(v.commission_olivier) < 0 ? 'text-rose-600' : 'text-emerald-600'}">${fmtMoney(v.commission_olivier)}</div>
-              <button type="button" onclick="openRateAdjustModal('${v.id}')" title="Ajuster le taux de commission" class="text-[11px] text-slate-400 inline-flex items-center gap-0.5 hover:text-emerald-700 font-medium transition">
+              <button type="button" onclick="openRateAdjustModal('${escJs(v.id)}')" title="Ajuster le taux de commission" class="text-[11px] text-slate-400 inline-flex items-center gap-0.5 hover:text-emerald-700 font-medium transition">
                 <span>${fmtPct(v.taux_olivier_applique)}</span>
                 <span class="text-[10px]">✎</span>
               </button>
             </td>
             <td class="py-3 px-3 whitespace-nowrap align-middle">
               <div class="flex items-center gap-1.5">
-                <button onclick="toggleVenteStatut('${v.id}', 'statut_depot', '${v.statut_depot === 'depot_recu' ? 'a_confirmer' : 'depot_recu'}')"
+                <button onclick="toggleVenteStatut('${escJs(v.id)}', 'statut_depot', '${v.statut_depot === 'depot_recu' ? 'a_confirmer' : 'depot_recu'}')"
                   class="px-2.5 py-1 text-xs font-semibold rounded-full transition ${v.statut_depot === 'depot_recu' ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-amber-50 text-amber-700 hover:bg-amber-100'}">
                   ${v.statut_depot === 'depot_recu' ? (isNoDepositSale(v) ? 'Sans dépôt requis' : 'Dépôt reçu') : 'À confirmer'}
                 </button>
-                <button onclick="toggleVenteStatut('${v.id}', 'statut_paiement', '${v.statut_paiement === 'paye' ? 'non_paye' : 'paye'}')"
+                <button onclick="toggleVenteStatut('${escJs(v.id)}', 'statut_paiement', '${v.statut_paiement === 'paye' ? 'non_paye' : 'paye'}')"
                   class="px-2.5 py-1 text-xs font-semibold rounded-full transition ${v.statut_paiement === 'paye' ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
                   ${v.statut_paiement === 'paye' ? 'Payé' : 'Non payé'}
                 </button>
@@ -11755,13 +11761,13 @@
             <td class="py-3 px-3 text-right whitespace-nowrap align-middle">
               <div class="inline-flex items-center gap-1">
                 ${proofSrc
-                  ? `<button type="button" onclick="openProofModal('${v.id}')" title="Voir la preuve photo" class="p-1.5 text-xs font-bold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">📷</button>`
-                  : `<label title="Ajouter une preuve photo" class="cursor-pointer p-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:bg-slate-100 hover:text-indigo-700 transition">+📷<input type="file" accept="image/*" class="sr-only" onchange="attachProofToExistingSale('${v.id}', this.files[0])" /></label>`
+                  ? `<button type="button" onclick="openProofModal('${escJs(v.id)}')" title="Voir la preuve photo" class="p-1.5 text-xs font-bold rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">📷</button>`
+                  : `<label title="Ajouter une preuve photo" class="cursor-pointer p-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:bg-slate-100 hover:text-indigo-700 transition">+📷<input type="file" accept="image/*" class="sr-only" onchange="attachProofToExistingSale('${escJs(v.id)}', this.files[0])" /></label>`
                 }
-                <button onclick="openSaleAuditModal('${v.id}')" title="Journal d'audit" class="p-1.5 text-xs rounded-lg text-slate-400 hover:text-indigo-700 hover:bg-slate-100 transition">🕒</button>
-                <button onclick="openEditVenteDrawer('${v.id}', false)" title="Modifier" class="px-2 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 rounded-lg transition">Modifier</button>
-                <button onclick="openEditVenteDrawer('${v.id}', true)" title="Dupliquer" class="p-1.5 text-xs rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">📋</button>
-                <button onclick="deleteVente('${v.id}')" title="Supprimer" class="p-1.5 text-xs rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">🗑️</button>
+                <button onclick="openSaleAuditModal('${escJs(v.id)}')" title="Journal d'audit" class="p-1.5 text-xs rounded-lg text-slate-400 hover:text-indigo-700 hover:bg-slate-100 transition">🕒</button>
+                <button onclick="openEditVenteDrawer('${escJs(v.id)}', false)" title="Modifier" class="px-2 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 rounded-lg transition">Modifier</button>
+                <button onclick="openEditVenteDrawer('${escJs(v.id)}', true)" title="Dupliquer" class="p-1.5 text-xs rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">📋</button>
+                <button onclick="deleteVente('${escJs(v.id)}')" title="Supprimer" class="p-1.5 text-xs rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">🗑️</button>
               </div>
             </td>
           </tr>
@@ -11859,7 +11865,7 @@
             const hPct = Math.max(10, Math.round((total / maxVal) * 100));
             const isSelected = dashPeriod.mode === 'future' ? (ym > currentMonthStr) : (m === ym);
             return `
-              <button onclick="selectDashMonth('${ym}')" class="group flex flex-col items-center gap-2 text-center focus:outline-none">
+              <button onclick="selectDashMonth('${escJs(ym)}')" class="group flex flex-col items-center gap-2 text-center focus:outline-none">
                 <span class="text-[10px] font-bold text-slate-500 group-hover:text-indigo-600 tabular-nums">${Math.round(total / 1000)}k$</span>
                 <div class="w-full h-28 bg-slate-100 rounded-xl flex items-end p-1">
                   <div class="w-full rounded-lg transition-all ${isSelected ? 'bg-emerald-500' : 'bg-indigo-600 group-hover:bg-indigo-500'}" style="height: ${hPct}%"></div>
@@ -11919,7 +11925,7 @@
               </span>
             </td>
             <td class="py-2.5 pl-2 text-right whitespace-nowrap align-middle">
-              ${item.r._isArchived ? '<span class="text-[11px] text-slate-400">—</span>' : `<button onclick="openPayslipModal('${item.r.id}')" class="px-2.5 py-1 text-[11px] font-semibold bg-slate-100 hover:bg-indigo-600 hover:text-white text-slate-700 rounded-lg transition">Relevé</button>`}
+              ${item.r._isArchived ? '<span class="text-[11px] text-slate-400">—</span>' : `<button onclick="openPayslipModal('${escJs(item.r.id)}')" class="px-2.5 py-1 text-[11px] font-semibold bg-slate-100 hover:bg-indigo-600 hover:text-white text-slate-700 rounded-lg transition">Relevé</button>`}
             </td>
           </tr>
         `;
@@ -12107,7 +12113,7 @@
       tbody.innerHTML = repSummaries.map(item => {
         const pillsHtml = item.monthsBreakdown.length
           ? item.monthsBreakdown.map(([ym, info]) => `
-              <button type="button" onclick="selectDashMonth('${ym}')" title="Filtrer le tableau de bord sur ${esc(formatYearMonthLabelFr(ym))}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200/80 text-[11px] font-bold transition tabular-nums">
+              <button type="button" onclick="selectDashMonth('${escJs(ym)}')" title="Filtrer le tableau de bord sur ${esc(formatYearMonthLabelFr(ym))}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200/80 text-[11px] font-bold transition tabular-nums">
                 <span>${esc(formatYearMonthLabelFr(ym, true))} :</span>
                 <span class="px-1.5 py-0.2 rounded bg-indigo-600 text-white text-[10px]">${info.count}</span>
                 <span class="text-slate-600 font-semibold">(${fmtMoney0(info.val)})</span>
@@ -12137,7 +12143,7 @@
           </div>
           <div class="flex flex-wrap gap-1.5">
             ${item.monthsBreakdown.map(([ym, info]) => `
-              <button type="button" onclick="selectDashMonth('${ym}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-indigo-200 text-[11px] font-bold text-indigo-900 tabular-nums">
+              <button type="button" onclick="selectDashMonth('${escJs(ym)}')" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-indigo-200 text-[11px] font-bold text-indigo-900 tabular-nums">
                 <span>${esc(formatYearMonthLabelFr(ym, true))} :</span>
                 <span class="text-indigo-600">${info.count}</span>
                 <span class="text-slate-500 font-normal">(${fmtMoney0(info.val)})</span>
@@ -12295,7 +12301,7 @@
               const comm = isOlivier ? v.commission_olivier : v.commission_rep;
               return `
                 <tr>
-                  <td class="py-2">${v.date_vente}</td>
+                  <td class="py-2">${esc(v.date_vente)}</td>
                   <td class="py-2 font-semibold">${esc(ent)}</td>
                   <td class="py-2">${esc(cli)}</td>
                   <td class="py-2 text-right tabular-nums">${fmtMoney(v.valeur)}</td>
@@ -12379,7 +12385,7 @@
     // =========================================================================
     // ENVOI AUTOMATIQUE DES RELEVÉS DE COMMISSIONS PAR COURRIEL
     // =========================================================================
-    const SUPABASE_EDGE_FUNCTION_CODE = ["// Supabase Edge Function : send-monthly-statements (Version compl\u00e8te)", "// D\u00e9clench\u00e9e automatiquement chaque fin de mois (pg_cron) ou depuis le portail Korpo", "import { serve } from \"https://deno.land/std@0.177.0/http/server.ts\";", "import { createClient } from \"https://esm.sh/@supabase/supabase-js@2.45.4\";", "", "const RESEND_API_KEY = Deno.env.get(\"RESEND_API_KEY\")!;", "const SUPABASE_URL = Deno.env.get(\"SUPABASE_URL\")!;", "const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get(\"SUPABASE_SERVICE_ROLE_KEY\")!;", "const FROM_EMAIL = Deno.env.get(\"KORPO_FROM_EMAIL\") || \"Korpo Solutions <commissions@korposolutions.com>\";", "", "const fmtMoney = (n: number) =>", "  new Intl.NumberFormat(\"fr-CA\", { style: \"currency\", currency: \"CAD\" }).format(Number(n || 0));", "", "const fmtMoney0 = (n: number) =>", "  new Intl.NumberFormat(\"fr-CA\", { style: \"currency\", currency: \"CAD\", maximumFractionDigits: 0 }).format(Number(n || 0));", "", "const fmtPct = (n: number) => `${(Number(n || 0) * 100).toFixed(2).replace(/\\.00$/, \"\")} %`;", "", "const escHtml = (s: any) =>", "  String(s ?? \"\").replace(/[&<>\"']/g, (c) => ({ \"&\": \"&amp;\", \"<\": \"&lt;\", \">\": \"&gt;\", '\"': \"&quot;\", \"'\": \"&#39;\" }[c] || c));", "", "serve(async (req) => {", "  if (req.method === \"OPTIONS\") {", "    return new Response(\"ok\", { headers: { \"Access-Control-Allow-Origin\": \"*\", \"Access-Control-Allow-Headers\": \"authorization, x-client-info, apikey, content-type\" } });", "  }", "", "  try {", "    const body = await req.json().catch(() => ({}));", "    const now = new Date();", "    const defaultYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, \"0\")}`;", "    const targetYm = body.month || defaultYm;", "    const confirmedOnly = Boolean(body.confirmedOnly);", "    const customStatements = Array.isArray(body.statements) ? body.statements : null;", "", "    let statementsToSend = customStatements;", "", "    // Si appel\u00e9 par le d\u00e9clencheur automatique (cron), lire directement toutes les donn\u00e9es dans Supabase", "    if (!statementsToSend) {", "      const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);", "      const [{ data: reps }, { data: ventes }, { data: entreprises }, { data: clients }, { data: kpiRows }] = await Promise.all([", "        sb.from(\"representants\").select(\"*\"),", "        sb.from(\"ventes\").select(\"*\").eq(\"mois_commission\", targetYm),", "        sb.from(\"entreprises\").select(\"id,nom\"),", "        sb.from(\"clients\").select(\"id,nom\"),", "        sb.from(\"kpi_hebdo\").select(\"*\").in(\"semaine_index\", [-1, -7]),", "      ]);", "", "      const entMap = new Map((entreprises || []).map((e: any) => [String(e.id), e.nom]));", "      const cliMap = new Map((clients || []).map((c: any) => [String(c.id), c.nom]));", "", "      statementsToSend = (reps || []).map((rep: any) => {", "        const isAdmin = rep.role === \"admin\";", "        const repSales = (ventes || []).filter((v: any) => {", "          if (!isAdmin && String(v.representant_id) !== String(rep.id)) return false;", "          if (confirmedOnly && v.statut_depot !== \"depot_recu\") return false;", "          return true;", "        });", "", "        const totalVentes = repSales.reduce((s: number, v: any) => s + Number(v.valeur || 0), 0);", "        const confirmedSales = repSales.filter((v: any) => v.statut_depot === \"depot_recu\");", "        const totalVentesConfirme = confirmedSales.reduce((s: number, v: any) => s + Number(v.valeur || 0), 0);", "", "        const totalComm = repSales.reduce((s: number, v: any) => s + Number(isAdmin ? v.commission_olivier : v.commission_rep), 0);", "        const totalCommConfirme = confirmedSales.reduce((s: number, v: any) => s + Number(isAdmin ? v.commission_olivier : v.commission_rep), 0);", "        const totalPaye = repSales.filter((v: any) => v.statut_paiement === \"paye\").reduce((s: number, v: any) => s + Number(isAdmin ? v.commission_olivier : v.commission_rep), 0);", "", "        // R\u00e9cup\u00e9rer l'objectif mensuel du repr\u00e9sentant", "        const tRow = (kpiRows || []).find((r: any) => Number(r.semaine_index) === -1 && r.representant_nom === rep.nom && r.mois_commission === targetYm)", "          || (kpiRows || []).find((r: any) => Number(r.semaine_index) === -1 && r.representant_nom === rep.nom && r.mois_commission === \"ALL\");", "        const salesTarget = tRow && Number(tRow.booke) > 0 ? Number(tRow.booke) : 150000;", "        const targetPct = salesTarget > 0 ? Math.round((totalVentes / salesTarget) * 100) : 0;", "", "        const dossiers = repSales.map((v: any) => {", "          const rawNote = String(v.note || \"\");", "          const typeKpi = rawNote.toUpperCase().includes(\"[SUIVI]\") ? \"SUIVI\" : \"OTS\";", "          const cleanNote = rawNote.replace(/^\\[(OTS|SUIVI)\\]\\s*/i, \"\").trim();", "          return {", "            date: v.date_vente,", "            entreprise: entMap.get(String(v.entreprise_id)) || \"\u2014\",", "            client: cliMap.get(String(v.client_id)) || \"\u2014\",", "            typeKpi,", "            valeur: Number(v.valeur || 0),", "            taux: Number(isAdmin ? v.taux_olivier_applique : v.taux_rep_applique),", "            commission: Number(isAdmin ? v.commission_olivier : v.commission_rep),", "            depot: v.statut_depot === \"depot_recu\" ? \"Confirm\u00e9\" : \"\u00c0 confirmer\",", "            paiement: v.statut_paiement === \"paye\" ? \"Pay\u00e9\" : \"\u00c0 payer\",", "            note: cleanNote,", "          };", "        });", "", "        // R\u00e9partition par entreprise partenaire", "        const byEntMap = new Map<string, { entreprise: string; count: number; ventes: number; comm: number }>();", "        for (const d of dossiers) {", "          const cur = byEntMap.get(d.entreprise) || { entreprise: d.entreprise, count: 0, ventes: 0, comm: 0 };", "          cur.count += 1;", "          cur.ventes += d.valeur;", "          cur.comm += d.commission;", "          byEntMap.set(d.entreprise, cur);", "        }", "", "        return {", "          nom: rep.nom,", "          courriel: rep.courriel,", "          mois: targetYm,", "          confirmedOnly,", "          nbDossiers: dossiers.length,", "          nbConfirmes: confirmedSales.length,", "          nbOts: dossiers.filter((d: any) => d.typeKpi === \"OTS\").length,", "          nbSuivi: dossiers.filter((d: any) => d.typeKpi === \"SUIVI\").length,", "          totalVentes,", "          totalVentesConfirme,", "          totalComm,", "          totalCommConfirme,", "          totalPaye,", "          soldeAVerser: Math.max(0, totalComm - totalPaye),", "          soldeConfirmeAVerser: Math.max(0, totalCommConfirme - totalPaye),", "          salesTarget,", "          targetPct,", "          parEntreprise: Array.from(byEntMap.values()).sort((a, b) => b.ventes - a.ventes),", "          dossiers,", "        };", "      }).filter((st: any) => st.courriel && st.dossiers.length > 0);", "    }", "", "    const csvEsc = (v: any) => {", "      let s = String(v ?? \"\");", "      if (/^[=+\\-@\\t\\r]/.test(s)) s = \"'\" + s;", "      return /[\",;\\n\\r]/.test(s) ? `\"${s.replace(/\"/g, '\"\"')}\"` : s;", "    };", "    const toBase64Utf8 = (str: string) => {", "      const bytes = new TextEncoder().encode(\"\\uFEFF\" + str);", "      let bin = \"\";", "      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);", "      return btoa(bin);", "    };", "", "    let sentCount = 0;", "    for (const st of statementsToSend || []) {", "      if (!st.courriel) continue;", "", "      const dossiers = Array.isArray(st.dossiers) ? st.dossiers : [];", "      const slugNom = String(st.nom || \"rep\").toLowerCase().normalize(\"NFD\").replace(/[\\u0300-\\u036f]/g, \"\").replace(/[^a-z0-9]+/g, \"-\");", "      const invDate = new Date().toISOString().slice(0, 10);", "      const edgeSeqObj: Record<string, number> = { MaClim: 107, MonSpray: 113, Toitex: 115, ...(body.companySeqMap || {}) };", "      const edgeCompMap = new Map<string, string>();", "      const fmtCompPrefix = (c: string) => { const s = String(c || \"Korpo\").replace(/[^A-Za-z0-9]/g, \"\") || \"Korpo\"; return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); };", "      const waveCsv = st.waveCsvContent || [", "        \"Customer Name,Invoice Number,Invoice Date,Due Date,Item Name,Description,Quantity,Unit Price,Memo\",", "        ...[...dossiers].sort((a: any, b: any) => String(a.entreprise || \"\").localeCompare(String(b.entreprise || \"\"), \"fr\") || String(a.date || \"\").localeCompare(String(b.date || \"\"))).map((d: any) => {", "          const customerCompany = d.entreprise || \"Korpo Solutions\";", "          if (!edgeCompMap.has(customerCompany)) { const nxt = Number(edgeSeqObj[customerCompany] ?? 100) + 1; edgeSeqObj[customerCompany] = nxt; edgeCompMap.set(customerCompany, `${fmtCompPrefix(customerCompany)}${nxt}`); }", "          const invNum = edgeCompMap.get(customerCompany)!;", "          const desc = `${d.client}${d.note ? \" (\" + d.note + \")\" : \"\"}`.replace(/[\\t\\r\\n]+/g, \" \");", "          return [csvEsc(customerCompany), csvEsc(invNum), csvEsc(invDate), csvEsc(invDate), csvEsc(\"Commission sur vente\"), csvEsc(desc), \"1\", Number(d.commission || 0).toFixed(2), csvEsc(`Facture mois de ${st.mois || targetYm}`)].join(\",\");", "        })", "      ].join(\"\\n\");", "      const waveFilename = st.waveCsvFilename || `facture-wave-${slugNom}-${st.mois || targetYm}.csv`;", "      const attachments = dossiers.length > 0 ? [{ filename: waveFilename, content: toBase64Utf8(waveCsv) }] : [];", "      const parEnt = Array.isArray(st.parEntreprise) ? st.parEntreprise : [];", "      const nbDossiers = st.nbDossiers ?? dossiers.length;", "      const nbConfirmes = st.nbConfirmes ?? dossiers.filter((d: any) => String(d.depot).toLowerCase().includes(\"confirm\") || String(d.depot).toLowerCase().includes(\"re\u00e7u\")).length;", "      const nbOts = st.nbOts ?? dossiers.filter((d: any) => d.typeKpi === \"OTS\").length;", "      const nbSuivi = st.nbSuivi ?? dossiers.filter((d: any) => d.typeKpi === \"SUIVI\").length;", "      const totVentesConf = st.totalVentesConfirme ?? st.totalVentes;", "      const totCommConf = st.totalCommConfirme ?? st.totalComm;", "      const soldeConf = st.soldeConfirmeAVerser ?? st.soldeAVerser;", "      const salesTarget = Number(st.salesTarget || 0);", "      const targetPct = Number(st.targetPct || 0);", "      const resteTarget = Math.max(0, salesTarget - Number(st.totalVentes || 0));", "", "      const entRowsHtml = parEnt.map((e: any) => `", "        <tr>", "          <td style=\"padding:8px 10px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#0f172a;\">${escHtml(e.entreprise)}</td>", "          <td style=\"padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:center;color:#475569;\">${e.count}</td>", "          <td style=\"padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:600;\">${fmtMoney(e.ventes)}</td>", "          <td style=\"padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:700;color:#059669;\">${fmtMoney(e.comm)}</td>", "        </tr>", "      `).join(\"\");", "", "      const rowsHtml = dossiers.map((d: any) => {", "        const isDepotOk = String(d.depot).toLowerCase().includes(\"confirm\") || String(d.depot).toLowerCase().includes(\"re\u00e7u\");", "        const isPaye = String(d.paiement).toLowerCase() === \"pay\u00e9\";", "        const depotBadge = isDepotOk", "          ? `<span style=\"display:inline-block;padding:2px 8px;border-radius:999px;background:#ecfdf5;color:#065f46;font-size:11px;font-weight:700;\">\u2713 Confirm\u00e9</span>`", "          : `<span style=\"display:inline-block;padding:2px 8px;border-radius:999px;background:#fffbeb;color:#92400e;font-size:11px;font-weight:700;\">\u23f3 \u00c0 confirmer</span>`;", "        const payeBadge = isPaye", "          ? `<span style=\"display:inline-block;padding:2px 8px;border-radius:999px;background:#eef2ff;color:#3730a3;font-size:11px;font-weight:700;\">Pay\u00e9</span>`", "          : `<span style=\"display:inline-block;padding:2px 8px;border-radius:999px;background:#f1f5f9;color:#475569;font-size:11px;font-weight:600;\">\u00c0 payer</span>`;", "        const typeTag = d.typeKpi", "          ? `<span style=\"display:inline-block;padding:1px 6px;border-radius:4px;background:${d.typeKpi === \"SUIVI\" ? \"#f3e8ff\" : \"#e0f2fe\"};color:${d.typeKpi === \"SUIVI\" ? \"#6b21a8\" : \"#0369a1\"};font-size:10px;font-weight:700;margin-left:4px;\">${escHtml(d.typeKpi)}</span>`", "          : \"\";", "        const noteLine = d.note ? `<div style=\"font-size:11px;color:#64748b;margin-top:2px;\">Note : ${escHtml(d.note)}</div>` : \"\";", "        const tauxCol = d.taux ? fmtPct(d.taux) : \"\u2014\";", "", "        return `", "          <tr>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;white-space:nowrap;color:#334155;\">${escHtml(d.date)}</td>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#0f172a;\">${escHtml(d.entreprise)}${typeTag}</td>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;color:#0f172a;\"><strong>${escHtml(d.client)}</strong>${noteLine}</td>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:right;white-space:nowrap;\">${fmtMoney(d.valeur)}</td>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:right;white-space:nowrap;color:#64748b;\">${tauxCol}</td>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:right;white-space:nowrap;font-weight:800;color:#059669;\">${fmtMoney(d.commission)}</td>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:center;white-space:nowrap;\">${depotBadge}</td>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:center;white-space:nowrap;\">${payeBadge}</td>", "          </tr>", "        `;", "      }).join(\"\");", "", "      const targetSectionHtml = salesTarget > 0 ? `", "        <div style=\"margin:18px 0;padding:14px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;\">", "          <table style=\"width:100%;border-collapse:collapse;\">", "            <tr>", "              <td style=\"font-size:12px;font-weight:700;color:#1e293b;\">\ud83c\udfaf Objectif mensuel (${fmtMoney0(st.totalVentes)} / ${fmtMoney0(salesTarget)})</td>", "              <td style=\"text-align:right;font-size:13px;font-weight:800;color:${targetPct >= 100 ? \"#059669\" : \"#4f46e5\"};\">${targetPct} %</td>", "            </tr>", "          </table>", "          <div style=\"margin-top:8px;width:100%;height:10px;background:#e2e8f0;border-radius:999px;overflow:hidden;\">", "            <div style=\"height:10px;width:${Math.min(100, targetPct)}%;background:${targetPct >= 100 ? \"#10b981\" : \"#4f46e5\"};border-radius:999px;\"></div>", "          </div>", "          <div style=\"margin-top:6px;font-size:11px;color:#475569;\">", "            ${targetPct >= 100", "              ? `\ud83d\udd25 Objectif mensuel d\u00e9pass\u00e9 de + ${fmtMoney(Number(st.totalVentes || 0) - salesTarget)} !`", "              : `\u00c9cart restant avant l'objectif : ${fmtMoney(resteTarget)}`}", "          </div>", "        </div>", "      ` : \"\";", "", "      const htmlEmail = `", "        <div style=\"font-family:'Segoe UI',Arial,sans-serif;max-width:760px;margin:0 auto;color:#0f172a;background:#ffffff;\">", "          <div style=\"background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 100%);color:#fff;padding:24px 28px;border-radius:14px 14px 0 0;\">", "            <div style=\"font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:#a5b4fc;font-weight:700;\">Korpo Solutions \u2014 Portail Ventes & Commissions</div>", "            <h2 style=\"margin:6px 0 0;font-size:21px;font-weight:800;\">Relev\u00e9 mensuel d\u00e9taill\u00e9 \u2014 ${escHtml(st.mois)}</h2>", "            <p style=\"margin:6px 0 0;font-size:13px;color:#cbd5e1;\">Bonjour <strong>${escHtml(st.nom)}</strong>, voici le bilan complet de vos ventes, d\u00e9p\u00f4ts et commissions pour la p\u00e9riode.</p>", "          </div>", "", "          <div style=\"padding:24px 28px;border:1px solid #e2e8f0;border-top:none;border-radius:0 0 14px 14px;\">", "            <!-- 4 CARTES R\u00c9CAPITULATIVES -->", "            <table style=\"width:100%;border-collapse:separate;border-spacing:8px;margin:0 -8px 14px;\">", "              <tr>", "                <td style=\"width:25%;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;vertical-align:top;\">", "                  <div style=\"font-size:11px;color:#64748b;font-weight:600;\">Volume vendu</div>", "                  <div style=\"font-size:16px;font-weight:800;color:#0f172a;margin-top:4px;\">${fmtMoney(st.totalVentes)}</div>", "                  <div style=\"font-size:11px;color:#059669;margin-top:4px;\">Confirm\u00e9 : ${fmtMoney(totVentesConf)}</div>", "                </td>", "                <td style=\"width:25%;padding:12px 14px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;vertical-align:top;\">", "                  <div style=\"font-size:11px;color:#065f46;font-weight:600;\">Total commissions</div>", "                  <div style=\"font-size:16px;font-weight:800;color:#059669;margin-top:4px;\">${fmtMoney(st.totalComm)}</div>", "                  <div style=\"font-size:11px;color:#065f46;margin-top:4px;\">Confirm\u00e9 : ${fmtMoney(totCommConf)}</div>", "                </td>", "                <td style=\"width:25%;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;vertical-align:top;\">", "                  <div style=\"font-size:11px;color:#64748b;font-weight:600;\">D\u00e9j\u00e0 vers\u00e9</div>", "                  <div style=\"font-size:16px;font-weight:800;color:#334155;margin-top:4px;\">${fmtMoney(st.totalPaye)}</div>", "                  <div style=\"font-size:11px;color:#64748b;margin-top:4px;\">${nbConfirmes}/${nbDossiers} d\u00e9p\u00f4ts re\u00e7us</div>", "                </td>", "                <td style=\"width:25%;padding:12px 14px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:10px;vertical-align:top;\">", "                  <div style=\"font-size:11px;color:#3730a3;font-weight:600;\">Solde \u00e0 verser</div>", "                  <div style=\"font-size:16px;font-weight:800;color:#4338ca;margin-top:4px;\">${fmtMoney(st.soldeAVerser)}</div>", "                  <div style=\"font-size:11px;color:#4338ca;margin-top:4px;\">Dont confirm\u00e9 : ${fmtMoney(soldeConf)}</div>", "                </td>", "              </tr>", "            </table>", "", "            <!-- INDICATEURS ACTIVIT\u00c9 -->", "            <div style=\"padding:10px 14px;background:#f1f5f9;border-radius:8px;font-size:12px;color:#334155;margin-bottom:16px;\">", "              <strong>Activit\u00e9 du mois :</strong> ${nbDossiers} dossier(s) sign\u00e9(s) \u2022 <strong>${nbOts} OTS</strong> / <strong>${nbSuivi} Suivi</strong> \u2022 <strong>${nbConfirmes} d\u00e9p\u00f4t(s) confirm\u00e9(s)</strong>", "            </div>", "", "            ${targetSectionHtml}", "", "            ${parEnt.length > 0 ? `", "              <h3 style=\"margin:20px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:0.6px;color:#334155;\">R\u00e9partition par entreprise partenaire</h3>", "              <table style=\"width:100%;border-collapse:collapse;font-size:12px;margin-bottom:20px;border:1px solid #e2e8f0;\">", "                <thead>", "                  <tr style=\"background:#f8fafc;color:#475569;text-align:left;border-bottom:1px solid #e2e8f0;\">", "                    <th style=\"padding:8px 10px;\">Entreprise</th>", "                    <th style=\"padding:8px 10px;text-align:center;\">Dossiers</th>", "                    <th style=\"padding:8px 10px;text-align:right;\">Volume ventes</th>", "                    <th style=\"padding:8px 10px;text-align:right;\">Commissions</th>", "                  </tr>", "                </thead>", "                <tbody>${entRowsHtml}</tbody>", "              </table>", "            ` : \"\"}", "", "            <h3 style=\"margin:20px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:0.6px;color:#334155;\">D\u00e9tail ligne par ligne de vos dossiers</h3>", "            <table style=\"width:100%;border-collapse:collapse;font-size:12px;border:1px solid #e2e8f0;\">", "              <thead>", "                <tr style=\"background:#0f172a;color:#f8fafc;text-align:left;\">", "                  <th style=\"padding:9px 8px;\">Date</th>", "                  <th style=\"padding:9px 8px;\">Entreprise</th>", "                  <th style=\"padding:9px 8px;\">Client</th>", "                  <th style=\"padding:9px 8px;text-align:right;\">Vente</th>", "                  <th style=\"padding:9px 8px;text-align:right;\">Taux</th>", "                  <th style=\"padding:9px 8px;text-align:right;\">Commission</th>", "                  <th style=\"padding:9px 8px;text-align:center;\">D\u00e9p\u00f4t</th>", "                  <th style=\"padding:9px 8px;text-align:center;\">Paiement</th>", "                </tr>", "              </thead>", "              <tbody>${rowsHtml}</tbody>", "              <tfoot>", "                <tr style=\"background:#f8fafc;font-weight:800;border-top:2px solid #cbd5e1;\">", "                  <td colspan=\"3\" style=\"padding:10px 8px;color:#0f172a;\">TOTAL (${nbDossiers} dossier(s))</td>", "                  <td style=\"padding:10px 8px;text-align:right;color:#0f172a;\">${fmtMoney(st.totalVentes)}</td>", "                  <td style=\"padding:10px 8px;\"></td>", "                  <td style=\"padding:10px 8px;text-align:right;color:#059669;\">${fmtMoney(st.totalComm)}</td>", "                  <td colspan=\"2\" style=\"padding:10px 8px;text-align:right;color:#4338ca;\">Solde : ${fmtMoney(st.soldeAVerser)}</td>", "                </tr>", "              </tfoot>", "            </table>", "", "            ${Array.isArray(st.trajets) && st.trajets.length > 0 ? `", "              <h3 style=\"margin:22px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:0.6px;color:#334155;\">\ud83e\udded Registre kilom\u00e9trage & adresses visit\u00e9es (${Number(st.totalKm || 0).toLocaleString(\"fr-CA\", { maximumFractionDigits: 1 })} km)</h3>", "              <table style=\"width:100%;border-collapse:collapse;font-size:12px;margin-bottom:18px;border:1px solid #e2e8f0;\">", "                <thead>", "                  <tr style=\"background:#f0f9ff;color:#0369a1;text-align:left;border-bottom:1px solid #bae6fd;\">", "                    <th style=\"padding:8px 10px;\">Date</th>", "                    <th style=\"padding:8px 10px;\">Itin\u00e9raire complet (D\u00e9part \u2192 Arr\u00eats)</th>", "                    <th style=\"padding:8px 10px;text-align:right;\">Distance</th>", "                  </tr>", "                </thead>", "                <tbody>", "                  ${st.trajets.map((tr: any) => `", "                    <tr>", "                      <td style=\"padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;vertical-align:top;\">${escHtml(tr.date)}</td>", "                      <td style=\"padding:8px 10px;border-bottom:1px solid #e2e8f0;color:#334155;\"><strong>D\u00e9part :</strong> ${escHtml(tr.depart)} \u2192 ${(tr.arrets || []).map((a: any) => escHtml(a)).join(\" \u2192 \")}${tr.retour ? ` \u2192 <em>Retour (${escHtml(tr.depart)})</em>` : \"\"}</td>", "                      <td style=\"padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:700;color:#0369a1;white-space:nowrap;vertical-align:top;\">${Number(tr.totalKm || 0).toLocaleString(\"fr-CA\", { maximumFractionDigits: 1 })} km</td>", "                    </tr>", "                  `).join(\"\")}", "                </tbody>", "              </table>", "            ` : \"\"}", "", "            ${dossiers.length > 0 ? `<div style=\"margin:18px 0 0;padding:12px 14px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;font-size:12px;color:#065f46;\"><strong>\ud83d\udcce Pi\u00e8ce jointe Wave Accounting :</strong> Le fichier <code>${escHtml(waveFilename)}</code> est joint \u00e0 ce courriel. Importez-le directement dans <strong>Wave &gt; Ventes &gt; Factures &gt; Importer</strong> pour cr\u00e9er automatiquement votre facture avec une ligne par vente.</div>` : \"\"}", "            <p style=\"margin:16px 0 0;font-size:11px;color:#64748b;text-align:center;\">", "              Relev\u00e9 g\u00e9n\u00e9r\u00e9 automatiquement par le portail <strong>Korpo Solutions</strong> \u2022 <a href=\"https://ventes.korposolutions.com\" style=\"color:#4f46e5;text-decoration:none;\">ventes.korposolutions.com</a>", "            </p>", "          </div>", "        </div>", "      `;", "", "      const res = await fetch(\"https://api.resend.com/emails\", {", "        method: \"POST\",", "        headers: {", "          \"Authorization\": `Bearer ${RESEND_API_KEY}`,", "          \"Content-Type\": \"application/json\",", "        },", "        body: JSON.stringify({", "          from: FROM_EMAIL,", "          to: [st.courriel],", "          subject: `Relev\u00e9 complet ventes & commissions \u2014 ${st.mois} | Korpo Solutions`,", "          html: htmlEmail,", "          attachments,", "        }),", "      });", "      if (res.ok) sentCount++;", "    }", "", "    return new Response(JSON.stringify({ ok: true, sentCount }), {", "      headers: { \"Content-Type\": \"application/json\", \"Access-Control-Allow-Origin\": \"*\" },", "    });", "  } catch (err: any) {", "    return new Response(JSON.stringify({ ok: false, error: err.message }), {", "      status: 500,", "      headers: { \"Content-Type\": \"application/json\", \"Access-Control-Allow-Origin\": \"*\" },", "    });", "  }", "});"].join('\n');
+    const SUPABASE_EDGE_FUNCTION_CODE = ["// Supabase Edge Function : send-monthly-statements (Version complète)", "// Déclenchée automatiquement chaque fin de mois (pg_cron) ou depuis le portail Korpo", "// Secrets requis : RESEND_API_KEY, et KORPO_CRON_SECRET (32 caractères ou plus) pour l'envoi automatique", "import { serve } from \"https://deno.land/std@0.177.0/http/server.ts\";", "import { createClient } from \"https://esm.sh/@supabase/supabase-js@2.45.4\";", "", "const RESEND_API_KEY = Deno.env.get(\"RESEND_API_KEY\")!;", "const SUPABASE_URL = Deno.env.get(\"SUPABASE_URL\")!;", "const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get(\"SUPABASE_SERVICE_ROLE_KEY\")!;", "const FROM_EMAIL = Deno.env.get(\"KORPO_FROM_EMAIL\") || \"Korpo Solutions <commissions@korposolutions.com>\";", "", "const fmtMoney = (n: number) =>", "  new Intl.NumberFormat(\"fr-CA\", { style: \"currency\", currency: \"CAD\" }).format(Number(n || 0));", "", "const fmtMoney0 = (n: number) =>", "  new Intl.NumberFormat(\"fr-CA\", { style: \"currency\", currency: \"CAD\", maximumFractionDigits: 0 }).format(Number(n || 0));", "", "const fmtPct = (n: number) => `${(Number(n || 0) * 100).toFixed(2).replace(/\\.00$/, \"\")} %`;", "", "const escHtml = (s: any) =>", "  String(s ?? \"\").replace(/[&<>\"']/g, (c) => ({ \"&\": \"&amp;\", \"<\": \"&lt;\", \">\": \"&gt;\", '\"': \"&quot;\", \"'\": \"&#39;\" }[c] || c));", "", "// Vérifie côté serveur que l'appel vient d'un administrateur connecté (table representants).", "// La clé publique « anon » du site ne suffit pas : il faut une vraie session.", "async function isAdminRequest(req: Request): Promise<boolean> {", "  const jwt = (req.headers.get(\"Authorization\") || \"\").replace(/^Bearer\\s+/i, \"\").trim();", "  if (!jwt) return false;", "  const sb = createClient(Deno.env.get(\"SUPABASE_URL\")!, Deno.env.get(\"SUPABASE_SERVICE_ROLE_KEY\")!, { auth: { persistSession: false } });", "  const { data, error } = await sb.auth.getUser(jwt);", "  const email = String(data?.user?.email || \"\").trim().toLowerCase();", "  if (error || !email) return false;", "  const { data: admins, error: repErr } = await sb.from(\"representants\").select(\"courriel\").eq(\"role\", \"admin\");", "  if (repErr) return false;", "  return (admins || []).some((r: any) => String(r.courriel || \"\").trim().toLowerCase() === email);", "}", "// Envoi automatique (pg_cron) : l'en-tête x-cron-secret doit être égal au secret KORPO_CRON_SECRET.", "function isCronRequest(req: Request): boolean {", "  const expected = Deno.env.get(\"KORPO_CRON_SECRET\") || \"\";", "  const given = req.headers.get(\"x-cron-secret\") || \"\";", "  if (expected.length < 32 || given.length !== expected.length) return false;", "  let diff = 0;", "  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ given.charCodeAt(i);", "  return diff === 0;", "}", "serve(async (req) => {", "  if (req.method === \"OPTIONS\") {", "    return new Response(\"ok\", { headers: { \"Access-Control-Allow-Origin\": \"*\", \"Access-Control-Allow-Headers\": \"authorization, x-client-info, apikey, content-type\" } });", "  }", "", "  try {", "    const fromCron = isCronRequest(req);", "    if (!fromCron && !(await isAdminRequest(req))) {", "      return new Response(JSON.stringify({ ok: false, error: \"Accès réservé à l'administrateur.\" }), {", "        status: 403, headers: { \"Content-Type\": \"application/json\", \"Access-Control-Allow-Origin\": \"*\" },", "      });", "    }", "    const body = await req.json().catch(() => ({}));", "    const now = new Date();", "    const defaultYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, \"0\")}`;", "    const targetYm = body.month || defaultYm;", "    const confirmedOnly = Boolean(body.confirmedOnly);", "    const customStatements = !fromCron && Array.isArray(body.statements) ? body.statements : null;", "", "    let statementsToSend = customStatements;", "", "    // Si appelé par le déclencheur automatique (cron), lire directement toutes les données dans Supabase", "    if (!statementsToSend) {", "      const sb = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);", "      const [{ data: reps }, { data: ventes }, { data: entreprises }, { data: clients }, { data: kpiRows }] = await Promise.all([", "        sb.from(\"representants\").select(\"*\"),", "        sb.from(\"ventes\").select(\"*\").eq(\"mois_commission\", targetYm),", "        sb.from(\"entreprises\").select(\"id,nom\"),", "        sb.from(\"clients\").select(\"id,nom\"),", "        sb.from(\"kpi_hebdo\").select(\"*\").in(\"semaine_index\", [-1, -7]),", "      ]);", "", "      const entMap = new Map((entreprises || []).map((e: any) => [String(e.id), e.nom]));", "      const cliMap = new Map((clients || []).map((c: any) => [String(c.id), c.nom]));", "", "      statementsToSend = (reps || []).map((rep: any) => {", "        const isAdmin = rep.role === \"admin\";", "        const repSales = (ventes || []).filter((v: any) => {", "          if (!isAdmin && String(v.representant_id) !== String(rep.id)) return false;", "          if (confirmedOnly && v.statut_depot !== \"depot_recu\") return false;", "          return true;", "        });", "", "        const totalVentes = repSales.reduce((s: number, v: any) => s + Number(v.valeur || 0), 0);", "        const confirmedSales = repSales.filter((v: any) => v.statut_depot === \"depot_recu\");", "        const totalVentesConfirme = confirmedSales.reduce((s: number, v: any) => s + Number(v.valeur || 0), 0);", "", "        const totalComm = repSales.reduce((s: number, v: any) => s + Number(isAdmin ? v.commission_olivier : v.commission_rep), 0);", "        const totalCommConfirme = confirmedSales.reduce((s: number, v: any) => s + Number(isAdmin ? v.commission_olivier : v.commission_rep), 0);", "        const totalPaye = repSales.filter((v: any) => v.statut_paiement === \"paye\").reduce((s: number, v: any) => s + Number(isAdmin ? v.commission_olivier : v.commission_rep), 0);", "", "        // Récupérer l'objectif mensuel du représentant", "        const tRow = (kpiRows || []).find((r: any) => Number(r.semaine_index) === -1 && r.representant_nom === rep.nom && r.mois_commission === targetYm)", "          || (kpiRows || []).find((r: any) => Number(r.semaine_index) === -1 && r.representant_nom === rep.nom && r.mois_commission === \"ALL\");", "        const salesTarget = tRow && Number(tRow.booke) > 0 ? Number(tRow.booke) : 150000;", "        const targetPct = salesTarget > 0 ? Math.round((totalVentes / salesTarget) * 100) : 0;", "", "        const dossiers = repSales.map((v: any) => {", "          const rawNote = String(v.note || \"\");", "          const typeKpi = rawNote.toUpperCase().includes(\"[SUIVI]\") ? \"SUIVI\" : \"OTS\";", "          const cleanNote = rawNote.replace(/^\\[(OTS|SUIVI)\\]\\s*/i, \"\").trim();", "          return {", "            date: v.date_vente,", "            entreprise: entMap.get(String(v.entreprise_id)) || \"—\",", "            client: cliMap.get(String(v.client_id)) || \"—\",", "            typeKpi,", "            valeur: Number(v.valeur || 0),", "            taux: Number(isAdmin ? v.taux_olivier_applique : v.taux_rep_applique),", "            commission: Number(isAdmin ? v.commission_olivier : v.commission_rep),", "            depot: v.statut_depot === \"depot_recu\" ? \"Confirmé\" : \"À confirmer\",", "            paiement: v.statut_paiement === \"paye\" ? \"Payé\" : \"À payer\",", "            note: cleanNote,", "          };", "        });", "", "        // Répartition par entreprise partenaire", "        const byEntMap = new Map<string, { entreprise: string; count: number; ventes: number; comm: number }>();", "        for (const d of dossiers) {", "          const cur = byEntMap.get(d.entreprise) || { entreprise: d.entreprise, count: 0, ventes: 0, comm: 0 };", "          cur.count += 1;", "          cur.ventes += d.valeur;", "          cur.comm += d.commission;", "          byEntMap.set(d.entreprise, cur);", "        }", "", "        return {", "          nom: rep.nom,", "          courriel: rep.courriel,", "          mois: targetYm,", "          confirmedOnly,", "          nbDossiers: dossiers.length,", "          nbConfirmes: confirmedSales.length,", "          nbOts: dossiers.filter((d: any) => d.typeKpi === \"OTS\").length,", "          nbSuivi: dossiers.filter((d: any) => d.typeKpi === \"SUIVI\").length,", "          totalVentes,", "          totalVentesConfirme,", "          totalComm,", "          totalCommConfirme,", "          totalPaye,", "          soldeAVerser: Math.max(0, totalComm - totalPaye),", "          soldeConfirmeAVerser: Math.max(0, totalCommConfirme - totalPaye),", "          salesTarget,", "          targetPct,", "          parEntreprise: Array.from(byEntMap.values()).sort((a, b) => b.ventes - a.ventes),", "          dossiers,", "        };", "      }).filter((st: any) => st.courriel && st.dossiers.length > 0);", "    }", "", "    const csvEsc = (v: any) => {", "      let s = String(v ?? \"\");", "      if (/^[=+\\-@\\t\\r]/.test(s)) s = \"'\" + s;", "      return /[\",;\\n\\r]/.test(s) ? `\"${s.replace(/\"/g, '\"\"')}\"` : s;", "    };", "    const toBase64Utf8 = (str: string) => {", "      const bytes = new TextEncoder().encode(\"\\uFEFF\" + str);", "      let bin = \"\";", "      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);", "      return btoa(bin);", "    };", "", "    let sentCount = 0;", "    for (const st of statementsToSend || []) {", "      if (!st.courriel) continue;", "", "      const dossiers = Array.isArray(st.dossiers) ? st.dossiers : [];", "      const slugNom = String(st.nom || \"rep\").toLowerCase().normalize(\"NFD\").replace(/[\\u0300-\\u036f]/g, \"\").replace(/[^a-z0-9]+/g, \"-\");", "      const invDate = new Date().toISOString().slice(0, 10);", "      const edgeSeqObj: Record<string, number> = { MaClim: 107, MonSpray: 113, Toitex: 115, ...(body.companySeqMap || {}) };", "      const edgeCompMap = new Map<string, string>();", "      const fmtCompPrefix = (c: string) => { const s = String(c || \"Korpo\").replace(/[^A-Za-z0-9]/g, \"\") || \"Korpo\"; return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase(); };", "      const waveCsv = st.waveCsvContent || [", "        \"Customer Name,Invoice Number,Invoice Date,Due Date,Item Name,Description,Quantity,Unit Price,Memo\",", "        ...[...dossiers].sort((a: any, b: any) => String(a.entreprise || \"\").localeCompare(String(b.entreprise || \"\"), \"fr\") || String(a.date || \"\").localeCompare(String(b.date || \"\"))).map((d: any) => {", "          const customerCompany = d.entreprise || \"Korpo Solutions\";", "          if (!edgeCompMap.has(customerCompany)) { const nxt = Number(edgeSeqObj[customerCompany] ?? 100) + 1; edgeSeqObj[customerCompany] = nxt; edgeCompMap.set(customerCompany, `${fmtCompPrefix(customerCompany)}${nxt}`); }", "          const invNum = edgeCompMap.get(customerCompany)!;", "          const desc = `${d.client}${d.note ? \" (\" + d.note + \")\" : \"\"}`.replace(/[\\t\\r\\n]+/g, \" \");", "          return [csvEsc(customerCompany), csvEsc(invNum), csvEsc(invDate), csvEsc(invDate), csvEsc(\"Commission sur vente\"), csvEsc(desc), \"1\", Number(d.commission || 0).toFixed(2), csvEsc(`Facture mois de ${st.mois || targetYm}`)].join(\",\");", "        })", "      ].join(\"\\n\");", "      const waveFilename = st.waveCsvFilename || `facture-wave-${slugNom}-${st.mois || targetYm}.csv`;", "      const attachments = dossiers.length > 0 ? [{ filename: waveFilename, content: toBase64Utf8(waveCsv) }] : [];", "      const parEnt = Array.isArray(st.parEntreprise) ? st.parEntreprise : [];", "      const nbDossiers = st.nbDossiers ?? dossiers.length;", "      const nbConfirmes = st.nbConfirmes ?? dossiers.filter((d: any) => String(d.depot).toLowerCase().includes(\"confirm\") || String(d.depot).toLowerCase().includes(\"reçu\")).length;", "      const nbOts = st.nbOts ?? dossiers.filter((d: any) => d.typeKpi === \"OTS\").length;", "      const nbSuivi = st.nbSuivi ?? dossiers.filter((d: any) => d.typeKpi === \"SUIVI\").length;", "      const totVentesConf = st.totalVentesConfirme ?? st.totalVentes;", "      const totCommConf = st.totalCommConfirme ?? st.totalComm;", "      const soldeConf = st.soldeConfirmeAVerser ?? st.soldeAVerser;", "      const salesTarget = Number(st.salesTarget || 0);", "      const targetPct = Number(st.targetPct || 0);", "      const resteTarget = Math.max(0, salesTarget - Number(st.totalVentes || 0));", "", "      const entRowsHtml = parEnt.map((e: any) => `", "        <tr>", "          <td style=\"padding:8px 10px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#0f172a;\">${escHtml(e.entreprise)}</td>", "          <td style=\"padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:center;color:#475569;\">${e.count}</td>", "          <td style=\"padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:600;\">${fmtMoney(e.ventes)}</td>", "          <td style=\"padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:700;color:#059669;\">${fmtMoney(e.comm)}</td>", "        </tr>", "      `).join(\"\");", "", "      const rowsHtml = dossiers.map((d: any) => {", "        const isDepotOk = String(d.depot).toLowerCase().includes(\"confirm\") || String(d.depot).toLowerCase().includes(\"reçu\");", "        const isPaye = String(d.paiement).toLowerCase() === \"payé\";", "        const depotBadge = isDepotOk", "          ? `<span style=\"display:inline-block;padding:2px 8px;border-radius:999px;background:#ecfdf5;color:#065f46;font-size:11px;font-weight:700;\">✓ Confirmé</span>`", "          : `<span style=\"display:inline-block;padding:2px 8px;border-radius:999px;background:#fffbeb;color:#92400e;font-size:11px;font-weight:700;\">⏳ À confirmer</span>`;", "        const payeBadge = isPaye", "          ? `<span style=\"display:inline-block;padding:2px 8px;border-radius:999px;background:#eef2ff;color:#3730a3;font-size:11px;font-weight:700;\">Payé</span>`", "          : `<span style=\"display:inline-block;padding:2px 8px;border-radius:999px;background:#f1f5f9;color:#475569;font-size:11px;font-weight:600;\">À payer</span>`;", "        const typeTag = d.typeKpi", "          ? `<span style=\"display:inline-block;padding:1px 6px;border-radius:4px;background:${d.typeKpi === \"SUIVI\" ? \"#f3e8ff\" : \"#e0f2fe\"};color:${d.typeKpi === \"SUIVI\" ? \"#6b21a8\" : \"#0369a1\"};font-size:10px;font-weight:700;margin-left:4px;\">${escHtml(d.typeKpi)}</span>`", "          : \"\";", "        const noteLine = d.note ? `<div style=\"font-size:11px;color:#64748b;margin-top:2px;\">Note : ${escHtml(d.note)}</div>` : \"\";", "        const tauxCol = d.taux ? fmtPct(d.taux) : \"—\";", "", "        return `", "          <tr>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;white-space:nowrap;color:#334155;\">${escHtml(d.date)}</td>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;font-weight:700;color:#0f172a;\">${escHtml(d.entreprise)}${typeTag}</td>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;color:#0f172a;\"><strong>${escHtml(d.client)}</strong>${noteLine}</td>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:right;white-space:nowrap;\">${fmtMoney(d.valeur)}</td>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:right;white-space:nowrap;color:#64748b;\">${tauxCol}</td>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:right;white-space:nowrap;font-weight:800;color:#059669;\">${fmtMoney(d.commission)}</td>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:center;white-space:nowrap;\">${depotBadge}</td>", "            <td style=\"padding:9px 8px;border-bottom:1px solid #e2e8f0;text-align:center;white-space:nowrap;\">${payeBadge}</td>", "          </tr>", "        `;", "      }).join(\"\");", "", "      const targetSectionHtml = salesTarget > 0 ? `", "        <div style=\"margin:18px 0;padding:14px 16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;\">", "          <table style=\"width:100%;border-collapse:collapse;\">", "            <tr>", "              <td style=\"font-size:12px;font-weight:700;color:#1e293b;\">🎯 Objectif mensuel (${fmtMoney0(st.totalVentes)} / ${fmtMoney0(salesTarget)})</td>", "              <td style=\"text-align:right;font-size:13px;font-weight:800;color:${targetPct >= 100 ? \"#059669\" : \"#4f46e5\"};\">${targetPct} %</td>", "            </tr>", "          </table>", "          <div style=\"margin-top:8px;width:100%;height:10px;background:#e2e8f0;border-radius:999px;overflow:hidden;\">", "            <div style=\"height:10px;width:${Math.min(100, targetPct)}%;background:${targetPct >= 100 ? \"#10b981\" : \"#4f46e5\"};border-radius:999px;\"></div>", "          </div>", "          <div style=\"margin-top:6px;font-size:11px;color:#475569;\">", "            ${targetPct >= 100", "              ? `🔥 Objectif mensuel dépassé de + ${fmtMoney(Number(st.totalVentes || 0) - salesTarget)} !`", "              : `Écart restant avant l'objectif : ${fmtMoney(resteTarget)}`}", "          </div>", "        </div>", "      ` : \"\";", "", "      const htmlEmail = `", "        <div style=\"font-family:'Segoe UI',Arial,sans-serif;max-width:760px;margin:0 auto;color:#0f172a;background:#ffffff;\">", "          <div style=\"background:linear-gradient(135deg,#0f172a 0%,#1e1b4b 100%);color:#fff;padding:24px 28px;border-radius:14px 14px 0 0;\">", "            <div style=\"font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:#a5b4fc;font-weight:700;\">Korpo Solutions — Portail Ventes & Commissions</div>", "            <h2 style=\"margin:6px 0 0;font-size:21px;font-weight:800;\">Relevé mensuel détaillé — ${escHtml(st.mois)}</h2>", "            <p style=\"margin:6px 0 0;font-size:13px;color:#cbd5e1;\">Bonjour <strong>${escHtml(st.nom)}</strong>, voici le bilan complet de vos ventes, dépôts et commissions pour la période.</p>", "          </div>", "", "          <div style=\"padding:24px 28px;border:1px solid #e2e8f0;border-top:none;border-radius:0 0 14px 14px;\">", "            <!-- 4 CARTES RÉCAPITULATIVES -->", "            <table style=\"width:100%;border-collapse:separate;border-spacing:8px;margin:0 -8px 14px;\">", "              <tr>", "                <td style=\"width:25%;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;vertical-align:top;\">", "                  <div style=\"font-size:11px;color:#64748b;font-weight:600;\">Volume vendu</div>", "                  <div style=\"font-size:16px;font-weight:800;color:#0f172a;margin-top:4px;\">${fmtMoney(st.totalVentes)}</div>", "                  <div style=\"font-size:11px;color:#059669;margin-top:4px;\">Confirmé : ${fmtMoney(totVentesConf)}</div>", "                </td>", "                <td style=\"width:25%;padding:12px 14px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;vertical-align:top;\">", "                  <div style=\"font-size:11px;color:#065f46;font-weight:600;\">Total commissions</div>", "                  <div style=\"font-size:16px;font-weight:800;color:#059669;margin-top:4px;\">${fmtMoney(st.totalComm)}</div>", "                  <div style=\"font-size:11px;color:#065f46;margin-top:4px;\">Confirmé : ${fmtMoney(totCommConf)}</div>", "                </td>", "                <td style=\"width:25%;padding:12px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;vertical-align:top;\">", "                  <div style=\"font-size:11px;color:#64748b;font-weight:600;\">Déjà versé</div>", "                  <div style=\"font-size:16px;font-weight:800;color:#334155;margin-top:4px;\">${fmtMoney(st.totalPaye)}</div>", "                  <div style=\"font-size:11px;color:#64748b;margin-top:4px;\">${nbConfirmes}/${nbDossiers} dépôts reçus</div>", "                </td>", "                <td style=\"width:25%;padding:12px 14px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:10px;vertical-align:top;\">", "                  <div style=\"font-size:11px;color:#3730a3;font-weight:600;\">Solde à verser</div>", "                  <div style=\"font-size:16px;font-weight:800;color:#4338ca;margin-top:4px;\">${fmtMoney(st.soldeAVerser)}</div>", "                  <div style=\"font-size:11px;color:#4338ca;margin-top:4px;\">Dont confirmé : ${fmtMoney(soldeConf)}</div>", "                </td>", "              </tr>", "            </table>", "", "            <!-- INDICATEURS ACTIVITÉ -->", "            <div style=\"padding:10px 14px;background:#f1f5f9;border-radius:8px;font-size:12px;color:#334155;margin-bottom:16px;\">", "              <strong>Activité du mois :</strong> ${nbDossiers} dossier(s) signé(s) • <strong>${nbOts} OTS</strong> / <strong>${nbSuivi} Suivi</strong> • <strong>${nbConfirmes} dépôt(s) confirmé(s)</strong>", "            </div>", "", "            ${targetSectionHtml}", "", "            ${parEnt.length > 0 ? `", "              <h3 style=\"margin:20px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:0.6px;color:#334155;\">Répartition par entreprise partenaire</h3>", "              <table style=\"width:100%;border-collapse:collapse;font-size:12px;margin-bottom:20px;border:1px solid #e2e8f0;\">", "                <thead>", "                  <tr style=\"background:#f8fafc;color:#475569;text-align:left;border-bottom:1px solid #e2e8f0;\">", "                    <th style=\"padding:8px 10px;\">Entreprise</th>", "                    <th style=\"padding:8px 10px;text-align:center;\">Dossiers</th>", "                    <th style=\"padding:8px 10px;text-align:right;\">Volume ventes</th>", "                    <th style=\"padding:8px 10px;text-align:right;\">Commissions</th>", "                  </tr>", "                </thead>", "                <tbody>${entRowsHtml}</tbody>", "              </table>", "            ` : \"\"}", "", "            <h3 style=\"margin:20px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:0.6px;color:#334155;\">Détail ligne par ligne de vos dossiers</h3>", "            <table style=\"width:100%;border-collapse:collapse;font-size:12px;border:1px solid #e2e8f0;\">", "              <thead>", "                <tr style=\"background:#0f172a;color:#f8fafc;text-align:left;\">", "                  <th style=\"padding:9px 8px;\">Date</th>", "                  <th style=\"padding:9px 8px;\">Entreprise</th>", "                  <th style=\"padding:9px 8px;\">Client</th>", "                  <th style=\"padding:9px 8px;text-align:right;\">Vente</th>", "                  <th style=\"padding:9px 8px;text-align:right;\">Taux</th>", "                  <th style=\"padding:9px 8px;text-align:right;\">Commission</th>", "                  <th style=\"padding:9px 8px;text-align:center;\">Dépôt</th>", "                  <th style=\"padding:9px 8px;text-align:center;\">Paiement</th>", "                </tr>", "              </thead>", "              <tbody>${rowsHtml}</tbody>", "              <tfoot>", "                <tr style=\"background:#f8fafc;font-weight:800;border-top:2px solid #cbd5e1;\">", "                  <td colspan=\"3\" style=\"padding:10px 8px;color:#0f172a;\">TOTAL (${nbDossiers} dossier(s))</td>", "                  <td style=\"padding:10px 8px;text-align:right;color:#0f172a;\">${fmtMoney(st.totalVentes)}</td>", "                  <td style=\"padding:10px 8px;\"></td>", "                  <td style=\"padding:10px 8px;text-align:right;color:#059669;\">${fmtMoney(st.totalComm)}</td>", "                  <td colspan=\"2\" style=\"padding:10px 8px;text-align:right;color:#4338ca;\">Solde : ${fmtMoney(st.soldeAVerser)}</td>", "                </tr>", "              </tfoot>", "            </table>", "", "            ${Array.isArray(st.trajets) && st.trajets.length > 0 ? `", "              <h3 style=\"margin:22px 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:0.6px;color:#334155;\">🧭 Registre kilométrage & adresses visitées (${Number(st.totalKm || 0).toLocaleString(\"fr-CA\", { maximumFractionDigits: 1 })} km)</h3>", "              <table style=\"width:100%;border-collapse:collapse;font-size:12px;margin-bottom:18px;border:1px solid #e2e8f0;\">", "                <thead>", "                  <tr style=\"background:#f0f9ff;color:#0369a1;text-align:left;border-bottom:1px solid #bae6fd;\">", "                    <th style=\"padding:8px 10px;\">Date</th>", "                    <th style=\"padding:8px 10px;\">Itinéraire complet (Départ → Arrêts)</th>", "                    <th style=\"padding:8px 10px;text-align:right;\">Distance</th>", "                  </tr>", "                </thead>", "                <tbody>", "                  ${st.trajets.map((tr: any) => `", "                    <tr>", "                      <td style=\"padding:8px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap;vertical-align:top;\">${escHtml(tr.date)}</td>", "                      <td style=\"padding:8px 10px;border-bottom:1px solid #e2e8f0;color:#334155;\"><strong>Départ :</strong> ${escHtml(tr.depart)} → ${(tr.arrets || []).map((a: any) => escHtml(a)).join(\" → \")}${tr.retour ? ` → <em>Retour (${escHtml(tr.depart)})</em>` : \"\"}</td>", "                      <td style=\"padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:right;font-weight:700;color:#0369a1;white-space:nowrap;vertical-align:top;\">${Number(tr.totalKm || 0).toLocaleString(\"fr-CA\", { maximumFractionDigits: 1 })} km</td>", "                    </tr>", "                  `).join(\"\")}", "                </tbody>", "              </table>", "            ` : \"\"}", "", "            ${dossiers.length > 0 ? `<div style=\"margin:18px 0 0;padding:12px 14px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;font-size:12px;color:#065f46;\"><strong>📎 Pièce jointe Wave Accounting :</strong> Le fichier <code>${escHtml(waveFilename)}</code> est joint à ce courriel. Importez-le directement dans <strong>Wave &gt; Ventes &gt; Factures &gt; Importer</strong> pour créer automatiquement votre facture avec une ligne par vente.</div>` : \"\"}", "            <p style=\"margin:16px 0 0;font-size:11px;color:#64748b;text-align:center;\">", "              Relevé généré automatiquement par le portail <strong>Korpo Solutions</strong> • <a href=\"https://ventes.korposolutions.com\" style=\"color:#4f46e5;text-decoration:none;\">ventes.korposolutions.com</a>", "            </p>", "          </div>", "        </div>", "      `;", "", "      const res = await fetch(\"https://api.resend.com/emails\", {", "        method: \"POST\",", "        headers: {", "          \"Authorization\": `Bearer ${RESEND_API_KEY}`,", "          \"Content-Type\": \"application/json\",", "        },", "        body: JSON.stringify({", "          from: FROM_EMAIL,", "          to: [st.courriel],", "          subject: `Relevé complet ventes & commissions — ${st.mois} | Korpo Solutions`,", "          html: htmlEmail,", "          attachments,", "        }),", "      });", "      if (res.ok) sentCount++;", "    }", "", "    return new Response(JSON.stringify({ ok: true, sentCount }), {", "      headers: { \"Content-Type\": \"application/json\", \"Access-Control-Allow-Origin\": \"*\" },", "    });", "  } catch (err: any) {", "    return new Response(JSON.stringify({ ok: false, error: err.message }), {", "      status: 500,", "      headers: { \"Content-Type\": \"application/json\", \"Access-Control-Allow-Origin\": \"*\" },", "    });", "  }", "});"].join('\n');
 
     const DEFAULT_WAVE_COMPANY_SEQ = {
       'MaClim': 107,
@@ -12722,10 +12728,10 @@
               </div>
             </div>
             <div class="self-end sm:self-center flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="event.preventDefault(); downloadWaveCsvForRep('${esc(st.repId)}')" title="Télécharger le fichier CSV prêt à importer dans Wave Accounting (1 ligne par vente)" class="px-2.5 py-1.5 text-[11px] font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition">
+              <button type="button" onclick="event.preventDefault(); downloadWaveCsvForRep('${escJs(st.repId)}')" title="Télécharger le fichier CSV prêt à importer dans Wave Accounting (1 ligne par vente)" class="px-2.5 py-1.5 text-[11px] font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition">
                 📄 CSV Wave
               </button>
-              <button type="button" onclick="event.preventDefault(); sendSingleRepStatementById('${esc(st.repId)}')" class="px-3 py-1.5 text-[11px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition">
+              <button type="button" onclick="event.preventDefault(); sendSingleRepStatementById('${escJs(st.repId)}')" class="px-3 py-1.5 text-[11px] font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition">
                 ✉️ Envoyer seul
               </button>
             </div>
@@ -13426,7 +13432,7 @@ Olivier — Korpo Solutions`;
                   <td class="py-2 px-2.5 text-right font-bold text-slate-800 tabular-nums">${fmtPct(tr.taux)}</td>
                   <td class="py-2 px-2.5 text-right font-bold text-emerald-700 tabular-nums">${fmtPct(tr.taux_olivier)}</td>
                   <td class="py-2 px-2.5 text-right font-extrabold text-indigo-700 tabular-nums">${totPct.toFixed(2)} %</td>
-                  <td class="py-2 px-2.5 text-right"><button type="button" onclick="deleteTaux('${esc(tr.id)}')" title="Supprimer ce taux" class="text-xs font-bold text-slate-400 hover:text-rose-600 cursor-pointer">✕</button></td>
+                  <td class="py-2 px-2.5 text-right"><button type="button" onclick="deleteTaux('${escJs(tr.id)}')" title="Supprimer ce taux" class="text-xs font-bold text-slate-400 hover:text-rose-600 cursor-pointer">✕</button></td>
                 </tr>
               `;
             }).join('')
@@ -13468,14 +13474,14 @@ Olivier — Korpo Solutions`;
               <div class="flex items-center justify-between gap-2 pb-3.5 border-b border-slate-100 min-h-[3.25rem]">
                 <div class="flex flex-wrap items-center gap-1.5 min-w-0">
                   ${entBadge(e.nom)}
-                  <button type="button" onclick="toggleEntrepriseDepot('${esc(e.id)}')" title="Basculer l'exigence de dépôt" class="text-[11px] font-bold px-2.5 py-1 rounded-xl border transition cursor-pointer whitespace-nowrap ${e.depot_requis === false ? 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'}">${e.depot_requis === false ? '🚫 Sans dépôt' : '💵 Dépôt exigé'}</button>
+                  <button type="button" onclick="toggleEntrepriseDepot('${escJs(e.id)}')" title="Basculer l'exigence de dépôt" class="text-[11px] font-bold px-2.5 py-1 rounded-xl border transition cursor-pointer whitespace-nowrap ${e.depot_requis === false ? 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'}">${e.depot_requis === false ? '🚫 Sans dépôt' : '💵 Dépôt exigé'}</button>
                   ${isToitexSpecial ? '<span class="px-2 py-1 text-[10px] font-bold rounded-xl bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap" title="Seules les ventes d’Olivier (10 %) sont facturées à Toitex">★ 10 % Oli</span>' : ''}
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  <button type="button" onclick="openPartnerStatementModal('${esc(e.id)}')" title="Générer le relevé détaillé PDF / CSV / Courriel" class="h-8 px-3 text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-2xs transition cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <button type="button" onclick="openPartnerStatementModal('${escJs(e.id)}')" title="Générer le relevé détaillé PDF / CSV / Courriel" class="h-8 px-3 text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-2xs transition cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap">
                     <span>🧾</span><span>Relevé</span>
                   </button>
-                  <button type="button" onclick="deleteEntreprise('${esc(e.id)}')" title="Supprimer cette entreprise" class="h-8 w-8 text-xs font-bold text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer flex items-center justify-center">✕</button>
+                  <button type="button" onclick="deleteEntreprise('${escJs(e.id)}')" title="Supprimer cette entreprise" class="h-8 w-8 text-xs font-bold text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer flex items-center justify-center">✕</button>
                 </div>
               </div>
 
@@ -13543,16 +13549,16 @@ Olivier — Korpo Solutions`;
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
                   <div class="sm:col-span-5">
                     <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Mois à facturer</label>
-                    <select data-wave-field="targetYm" onchange="updatePartnerCardWavePreview('${esc(e.id)}')" class="w-full px-3 text-xs font-bold bg-white border border-slate-200">
+                    <select data-wave-field="targetYm" onchange="updatePartnerCardWavePreview('${escJs(e.id)}')" class="w-full px-3 text-xs font-bold bg-white border border-slate-200">
                       ${availWaveMonths.map(m => `<option value="${esc(m)}" ${m === defaultWaveYm ? 'selected' : ''}>${esc(formatYearMonthLabelFr(m))}</option>`).join('')}
                     </select>
                   </div>
                   <div class="sm:col-span-3">
                     <label class="block text-[10.5px] font-bold text-slate-600 mb-1">Dernier n°</label>
-                    <input type="number" min="0" data-field="waveSeq" value="${waveSeq}" oninput="updatePartnerCardNextBtnLabel('${esc(e.id)}', '${esc(wavePrefix)}')" class="w-full px-3 text-xs font-extrabold bg-white border border-slate-200 tabular-nums" />
+                    <input type="number" min="0" data-field="waveSeq" value="${waveSeq}" oninput="updatePartnerCardNextBtnLabel('${escJs(e.id)}', '${escJs(wavePrefix)}')" class="w-full px-3 text-xs font-extrabold bg-white border border-slate-200 tabular-nums" />
                   </div>
                   <div class="sm:col-span-4">
-                    <button type="button" data-wave-role="createBtn" onclick="createWaveInvoiceFromPartnerCard('${esc(e.id)}')" class="korpo-card-btn w-full px-3 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-extrabold rounded-xl shadow-2xs transition cursor-pointer">
+                    <button type="button" data-wave-role="createBtn" onclick="createWaveInvoiceFromPartnerCard('${escJs(e.id)}')" class="korpo-card-btn w-full px-3 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-extrabold rounded-xl shadow-2xs transition cursor-pointer">
                       📤 Créer ${esc(wavePrefix)}${waveSeq + 1}
                     </button>
                   </div>
@@ -13573,7 +13579,7 @@ Olivier — Korpo Solutions`;
                     </select>
                   </div>
                   <div class="sm:col-span-3">
-                    <button type="button" onclick="applyWaveInvoiceChoiceOnPartnerCard('${esc(e.id)}')" class="korpo-card-btn w-full px-3 bg-slate-900 hover:bg-emerald-600 text-white text-xs font-extrabold rounded-xl transition cursor-pointer">
+                    <button type="button" onclick="applyWaveInvoiceChoiceOnPartnerCard('${escJs(e.id)}')" class="korpo-card-btn w-full px-3 bg-slate-900 hover:bg-emerald-600 text-white text-xs font-extrabold rounded-xl transition cursor-pointer">
                       ✓ Associer
                     </button>
                   </div>
@@ -13606,7 +13612,7 @@ Olivier — Korpo Solutions`;
                   <select data-rate-field="clientId" class="col-span-1 sm:col-span-3 px-2.5 text-xs bg-white border border-slate-200">${clientSelectOpts}</select>
                   <input type="number" step="0.01" min="0" max="100" data-rate-field="tauxRep" placeholder="Rep %" class="col-span-1 sm:col-span-2 px-2.5 text-xs font-bold bg-white border border-slate-200 tabular-nums" />
                   <input type="number" step="0.01" min="0" max="100" data-rate-field="tauxOli" placeholder="Oli %" class="col-span-1 sm:col-span-2 px-2.5 text-xs font-bold bg-white border border-slate-200 tabular-nums" />
-                  <button type="button" onclick="addRateForEntrepriseCard('${esc(e.id)}')" class="korpo-card-btn col-span-2 sm:col-span-2 px-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold rounded-xl transition cursor-pointer">+ Taux</button>
+                  <button type="button" onclick="addRateForEntrepriseCard('${escJs(e.id)}')" class="korpo-card-btn col-span-2 sm:col-span-2 px-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold rounded-xl transition cursor-pointer">+ Taux</button>
                 </div>
               </div>
 
@@ -13642,7 +13648,7 @@ Olivier — Korpo Solutions`;
               <span class="text-xs font-bold ${partnerPendingToCollect > 0 ? 'text-amber-700' : 'text-emerald-700'} tabular-nums">
                 ${partnerPendingToCollect > 0 ? `⏳ ${fmtMoney(partnerPendingToCollect)} HT à encaisser` : '✓ Aucun solde en attente'}
               </span>
-              <button type="button" onclick="savePartnerProfileDetails('${esc(e.id)}')" class="h-9 px-4 text-xs font-extrabold text-white bg-slate-900 hover:bg-indigo-600 rounded-xl shadow-2xs transition cursor-pointer">
+              <button type="button" onclick="savePartnerProfileDetails('${escJs(e.id)}')" class="h-9 px-4 text-xs font-extrabold text-white bg-slate-900 hover:bg-indigo-600 rounded-xl shadow-2xs transition cursor-pointer">
                 ✓ Enregistrer la fiche
               </button>
             </div>
@@ -13805,7 +13811,7 @@ Olivier — Korpo Solutions`;
                 const eNom = state.entreprises.find(e => String(e.id) === String(tr.entreprise_id))?.nom || '—';
                 return `<span class="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-slate-100 text-slate-700 tabular-nums">${esc(eNom)} · ${(Number(tr.taux || 0) * 100).toFixed(1)}%</span>`;
               }).join('')
-            : `<button type="button" onclick="openRatesForRep('${esc(r.id)}')" class="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition cursor-pointer">⚠️ Configurer taux →</button>`);
+            : `<button type="button" onclick="openRatesForRep('${escJs(r.id)}')" class="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition cursor-pointer">⚠️ Configurer taux →</button>`);
 
         return `
           <div id="rep-profile-card-${esc(r.id)}" class="korpo-entity-card bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-5 text-left">
@@ -13826,9 +13832,9 @@ Olivier — Korpo Solutions`;
                   </div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  <button type="button" onclick="openPayslipModal('${esc(r.id)}')" title="Relevé de paie" class="h-8 px-3 text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-2xs transition cursor-pointer">🧾 Relevé</button>
-                  <button type="button" onclick="openRatesForRep('${esc(r.id)}')" title="Grille des taux" class="h-8 px-3 text-xs font-bold bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 rounded-xl transition cursor-pointer">⚙️ Taux</button>
-                  ${r.id !== currentProfile.id ? `<button type="button" onclick="deleteRepresentant('${esc(r.id)}')" title="Retirer de l'équipe" class="h-8 w-8 text-xs font-bold text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer flex items-center justify-center">✕</button>` : ''}
+                  <button type="button" onclick="openPayslipModal('${escJs(r.id)}')" title="Relevé de paie" class="h-8 px-3 text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-2xs transition cursor-pointer">🧾 Relevé</button>
+                  <button type="button" onclick="openRatesForRep('${escJs(r.id)}')" title="Grille des taux" class="h-8 px-3 text-xs font-bold bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-200 rounded-xl transition cursor-pointer">⚙️ Taux</button>
+                  ${r.id !== currentProfile.id ? `<button type="button" onclick="deleteRepresentant('${escJs(r.id)}')" title="Retirer de l'équipe" class="h-8 w-8 text-xs font-bold text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer flex items-center justify-center">✕</button>` : ''}
                 </div>
               </div>
 
@@ -13845,7 +13851,7 @@ Olivier — Korpo Solutions`;
                   <span class="text-[10.5px] font-bold text-slate-400">Taux de close</span>
                   <div class="mt-1">
                     <strong class="text-sm font-extrabold text-slate-900 tabular-nums">${closeRate.toFixed(1)} %</strong>
-                    <span class="text-[10px] text-slate-500 block">${sumRdv}/${sumBooke} RDV</span>
+                    <span class="text-[10px] text-slate-500 block">${esc(sumRdv)}/${esc(sumBooke)} RDV</span>
                   </div>
                 </div>
                 <div class="korpo-subpanel bg-slate-50/90 rounded-2xl border border-slate-200/70 p-3 flex flex-col justify-between">
@@ -13922,7 +13928,7 @@ Olivier — Korpo Solutions`;
               <span class="text-xs text-slate-400">
                 ${r.id === currentProfile.id ? '✓ Session active' : 'Profil synchronisé'}
               </span>
-              <button type="button" onclick="saveRepProfileDetails('${esc(r.id)}')" class="h-9 px-4 text-xs font-extrabold text-white bg-slate-900 hover:bg-indigo-600 rounded-xl shadow-2xs transition cursor-pointer">
+              <button type="button" onclick="saveRepProfileDetails('${escJs(r.id)}')" class="h-9 px-4 text-xs font-extrabold text-white bg-slate-900 hover:bg-indigo-600 rounded-xl shadow-2xs transition cursor-pointer">
                 ✓ Enregistrer le profil
               </button>
             </div>
@@ -14137,12 +14143,12 @@ Olivier — Korpo Solutions`;
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
                     <div class="rounded-xl bg-rose-50/70 border border-rose-200 p-2.5">
                       <div class="text-[10px] font-extrabold uppercase text-rose-700">🗑️ Entrée à retirer (mise en corbeille)</div>
-                      <div class="font-bold text-slate-900 mt-0.5 tabular-nums">${dup.date_vente} (Mois : ${dup.mois_commission}) — ${fmtMoney(dup.valeur)}</div>
+                      <div class="font-bold text-slate-900 mt-0.5 tabular-nums">${esc(dup.date_vente)} (Mois : ${esc(dup.mois_commission)}) — ${fmtMoney(dup.valeur)}</div>
                       <div class="text-[11px] text-slate-600">Statut : ${dup.statut_depot === 'depot_recu' ? 'Dépôt reçu' : 'À confirmer'} • ${dup.statut_paiement === 'paye' ? 'Payé' : 'Non payé'}</div>
                     </div>
                     <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-2.5">
                       <div class="text-[10px] font-extrabold uppercase text-emerald-700">✅ Dossier conservé dans les stats</div>
-                      <div class="font-bold text-slate-900 mt-0.5 tabular-nums">${kept.date_vente} (Mois : ${kept.mois_commission}) — ${fmtMoney(kept.valeur)}</div>
+                      <div class="font-bold text-slate-900 mt-0.5 tabular-nums">${esc(kept.date_vente)} (Mois : ${esc(kept.mois_commission)}) — ${fmtMoney(kept.valeur)}</div>
                       <div class="text-[11px] text-slate-600">Statut : ${kept.statut_depot === 'depot_recu' ? 'Dépôt reçu' : 'À confirmer'} • ${kept.statut_paiement === 'paye' ? 'Payé' : 'Non payé'}</div>
                     </div>
                   </div>
@@ -14640,7 +14646,7 @@ Olivier — Korpo Solutions`;
       }
       box.classList.remove('hidden');
       box.innerHTML = chips.map(c => `
-        <button type="button" onclick="pickVoiceQuickChoice('${esc(c.say)}')" class="px-2.5 py-1 text-[11px] font-extrabold rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 transition active:scale-95">
+        <button type="button" onclick="pickVoiceQuickChoice('${escJs(c.say)}')" class="px-2.5 py-1 text-[11px] font-extrabold rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 transition active:scale-95">
           ${esc(c.label)}
         </button>
       `).join('');
@@ -16087,6 +16093,7 @@ Olivier — Korpo Solutions`;
     const WAVE_EDGE_FUNCTION_CODE = `// Supabase Edge Function : wave-sync
 // Secret requis dans Supabase : WAVE_ACCESS_TOKEN (Full Access Token Wave)
 import { serve } from "https://deno.land/std@0.177.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
 const WAVE_GQL_URL = "https://gql.waveapps.com/graphql/public";
 const corsHeaders = {
@@ -16110,9 +16117,27 @@ async function waveGraphQL(token: string, query: string, variables: Record<strin
   return json.data;
 }
 
+// Vérifie côté serveur que l'appel vient d'un administrateur connecté (table representants).
+// La clé publique « anon » du site ne suffit pas : il faut une vraie session.
+async function isAdminRequest(req: Request): Promise<boolean> {
+  const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "").trim();
+  if (!jwt) return false;
+  const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  const { data, error } = await sb.auth.getUser(jwt);
+  const email = String(data?.user?.email || "").trim().toLowerCase();
+  if (error || !email) return false;
+  const { data: admins, error: repErr } = await sb.from("representants").select("courriel").eq("role", "admin");
+  if (repErr) return false;
+  return (admins || []).some((r: any) => String(r.courriel || "").trim().toLowerCase() === email);
+}
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
+    if (!(await isAdminRequest(req))) {
+      return new Response(JSON.stringify({ error: "Accès réservé à l'administrateur." }), {
+        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" }
+      });
+    }
     const token = Deno.env.get("WAVE_ACCESS_TOKEN");
     if (!token) {
       return new Response(JSON.stringify({ error: "Secret WAVE_ACCESS_TOKEN manquant dans Supabase." }), {
@@ -16681,7 +16706,7 @@ serve(async (req) => {
         } else {
           tbodyPartners.innerHTML = batches.map(b => {
             const isPaid = Boolean(b.paidInfo?.paid);
-            const safeKey = b.batchKey.replace(/'/g, "\\'");
+            const safeKey = b.batchKey;
             return `
               <tr class="hover:bg-slate-50">
                 <td class="py-3 px-3.5">
@@ -16694,7 +16719,7 @@ serve(async (req) => {
                 <td class="py-3 px-3.5 text-right">
                   <div class="inline-flex items-center justify-end gap-1.5">
                     
-                    <button type="button" onclick="togglePartnerBatchPaid('${safeKey}')" class="px-3 py-1.5 text-[11px] font-extrabold rounded-xl transition cursor-pointer ${isPaid ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100'}">
+                    <button type="button" onclick="togglePartnerBatchPaid('${escJs(safeKey)}')" class="px-3 py-1.5 text-[11px] font-extrabold rounded-xl transition cursor-pointer ${isPaid ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100'}">
                       ${isPaid ? `✓ Encaissé (${esc(b.paidInfo.paidAt || '')})` : '⏳ Marquer encaissé'}
                     </button>
                   </div>
@@ -16751,7 +16776,7 @@ serve(async (req) => {
             <td class="py-3 px-2.5 text-right font-semibold text-amber-700 tabular-nums">${fmtMoney(waitingPartnerAmt)}</td>
             <td class="py-3 px-3.5 text-right">
               ${readyAmt > 0
-                ? `<button type="button" onclick="payAllReadyForRepInFinances('${esc(rep.id)}', '${monthsEncoded}')" class="px-2.5 py-1 text-[11px] font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition cursor-pointer">Verser</button>`
+                ? `<button type="button" onclick="payAllReadyForRepInFinances('${escJs(rep.id)}', '${escJs(monthsEncoded)}')" class="px-2.5 py-1 text-[11px] font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition cursor-pointer">Verser</button>`
                 : `<span class="text-[11px] text-slate-400">—</span>`}
             </td>
           </tr>
@@ -16782,7 +16807,7 @@ serve(async (req) => {
                 <td class="py-2.5 px-3 text-right text-slate-500 tabular-nums">${fmtMoney(tax)}</td>
                 <td class="py-2.5 px-4 text-right font-extrabold text-slate-900 tabular-nums">${fmtMoney(ttc)}</td>
                 <td class="py-2.5 px-3 text-right">
-                  <button type="button" onclick="deleteFinExpense('${esc(exp.id)}')" class="px-2 py-1 text-[11px] font-bold text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer">✕</button>
+                  <button type="button" onclick="deleteFinExpense('${escJs(exp.id)}')" class="px-2 py-1 text-[11px] font-bold text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer">✕</button>
                 </td>
               </tr>
             `;
@@ -17316,14 +17341,14 @@ serve(async (req) => {
         const isSuivi = (v.note || '').toUpperCase().includes('[SUIVI]');
         const cleanNote = cleanDisplaySaleNote(v.note);
         return `
-          <button type="button" data-nav-sale-id="${v.id}" onclick="navigateToSaleRecord('${v.id}')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="w-full text-left p-3.5 sm:px-5 hover:bg-indigo-50/70 active:bg-indigo-100/70 transition flex items-center justify-between gap-3 cursor-pointer">
+          <button type="button" data-nav-sale-id="${v.id}" onclick="navigateToSaleRecord('${escJs(v.id)}')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="w-full text-left p-3.5 sm:px-5 hover:bg-indigo-50/70 active:bg-indigo-100/70 transition flex items-center justify-between gap-3 cursor-pointer">
             <div class="min-w-0 space-y-1">
               <div class="flex items-center flex-wrap gap-1.5">
                 ${entBadge(v._ent)}
                 <span class="font-extrabold text-sm text-slate-900 truncate">${esc(v._cli)}</span>
               </div>
               <div class="flex items-center flex-wrap gap-1.5 text-[11px] text-slate-500">
-                <span class="font-semibold text-slate-700">${v.date_vente || '—'}</span>
+                <span class="font-semibold text-slate-700">${esc(v.date_vente || '—')}</span>
                 ${isAdmin ? `<span>•</span><span class="font-semibold text-indigo-600">${esc(v._rep)}</span>` : ''}
                 <span>•</span>
                 <span class="px-1.5 py-0.2 text-[10px] font-extrabold rounded border ${isSuivi ? 'bg-purple-50 text-purple-700 border-purple-200' : 'bg-sky-50 text-sky-700 border-sky-200'}">${isSuivi ? 'SUIVI' : 'OTS'}</span>
@@ -18612,31 +18637,31 @@ window.openMobileNavPopup = (group) => {
 
         const dotsHtml = hasActivity
           ? `<div class="flex items-center gap-1 mt-1">
-              ${stats.rdvRealises > 0 ? `<span class="w-1.5 h-1.5 rounded-full bg-indigo-500" title="${stats.rdvRealises} RDV"></span>` : ''}
-              ${stats.nbVentes > 0 ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500" title="${stats.nbVentes} vente(s)"></span>` : ''}
+              ${stats.rdvRealises > 0 ? `<span class="w-1.5 h-1.5 rounded-full bg-indigo-500" title="${esc(stats.rdvRealises)} RDV"></span>` : ''}
+              ${stats.nbVentes > 0 ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500" title="${esc(stats.nbVentes)} vente(s)"></span>` : ''}
             </div>`
           : '';
 
         const commLabel = stats.isAdmin ? 'Commission' : 'Ma commission';
 
-        const clickAttr = stats.isAdmin ? `onclick="openOverviewCalendarDayModal('${dateStr}')"` : '';
+        const clickAttr = stats.isAdmin ? `onclick="openOverviewCalendarDayModal('${escJs(dateStr)}')"` : '';
         const clickableCls = stats.isAdmin ? 'is-admin-clickable' : '';
         cells.push(`
           <div ${clickAttr} class="ov-cal-day ${clickableCls} ${hasActivity ? 'has-activity' : ''} ${isToday ? 'is-today' : ''} ${tipAlignCls}">
             <div class="flex items-center justify-between gap-0.5">
               <span class="text-[11px] sm:text-xs font-extrabold ${isToday ? 'text-indigo-600' : 'text-slate-800 dark:text-slate-100'} tabular-nums">${day}</span>
-              ${stats.nbVentes > 0 ? `<span class="text-[9px] sm:text-[10px] font-extrabold text-emerald-600 tabular-nums leading-none">${stats.nbVentes}v</span>` : ''}
+              ${stats.nbVentes > 0 ? `<span class="text-[9px] sm:text-[10px] font-extrabold text-emerald-600 tabular-nums leading-none">${esc(stats.nbVentes)}v</span>` : ''}
             </div>
             ${stats.montantComm > 0 ? `<div class="text-[8.5px] sm:text-[10px] font-extrabold text-indigo-600 dark:text-indigo-300 tabular-nums leading-tight truncate mt-0.5">${fmtMoney0(stats.montantComm)}</div>` : dotsHtml}
             <div class="ov-cal-tooltip">
               <div class="font-extrabold text-indigo-300 border-b border-white/10 pb-1 mb-1.5">${esc(formatDateLabelFr(dateStr))}</div>
               <div class="flex justify-between gap-2 tabular-nums">
                 <span class="text-slate-300">Rendez-vous :</span>
-                <strong class="text-white">${stats.rdvRealises}${stats.rdvBookes > 0 ? ` <span class="text-slate-400 font-normal">(${stats.rdvBookes} b.)</span>` : ''}</strong>
+                <strong class="text-white">${esc(stats.rdvRealises)}${stats.rdvBookes > 0 ? ` <span class="text-slate-400 font-normal">(${esc(stats.rdvBookes)} b.)</span>` : ''}</strong>
               </div>
               <div class="flex justify-between gap-2 tabular-nums">
                 <span class="text-slate-300">Nb ventes :</span>
-                <strong class="text-white">${stats.nbVentes}</strong>
+                <strong class="text-white">${esc(stats.nbVentes)}</strong>
               </div>
               <div class="flex justify-between gap-2 tabular-nums">
                 <span class="text-slate-300">Montant ventes :</span>
