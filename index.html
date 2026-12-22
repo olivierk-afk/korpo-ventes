@@ -7,18 +7,20 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <meta name="apple-mobile-web-app-title" content="Korpo Ventes" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#f1f0ea" />
   <link rel="manifest" href="manifest.json" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="theme.js?v=20261222ui5"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261221calmob2" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=20261222ui5" />
+  <link rel="stylesheet" href="theme.css?v=20261222ui5" />
   <script>
     (function() {
       try {
-        var UI_VER = '20261221cmd8lightclean';
+        var UI_VER = '20261222ui5';
         if (localStorage.getItem('korpo_ui_ver') !== UI_VER) {
           localStorage.setItem('korpo_ui_ver', UI_VER);
           if ('caches' in window) {
@@ -33,7 +35,7 @@
           }
         }
         var savedTheme = localStorage.getItem('korpo_theme_v1');
-        if (savedTheme === 'dark' || (!savedTheme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        if (savedTheme === 'dark') {
           document.documentElement.classList.add('dark');
         }
       } catch (e) {}
@@ -108,7 +110,7 @@
   </script>
 
   <!-- TOASTS -->
-  <div id="toast-container" class="fixed bottom-20 sm:bottom-5 inset-x-3 sm:inset-x-auto sm:right-5 z-50 flex flex-col gap-2 max-w-md no-print pointer-events-none"></div>
+  <div id="toast-container" class="no-print" aria-live="polite"></div>
 
   <!-- ALERTE COMPACTE DIRECTEUR (ADMIN) : TÉLÉPHONE ROUGE ENTRANT -->
   <div id="red-phone-incoming-modal" class="hidden fixed top-16 inset-x-3 sm:inset-x-auto sm:right-5 sm:w-96 z-[60] no-print">
@@ -218,13 +220,13 @@
   </div>
 
   <!-- BOUTON FLOTTANT DROITE : DÉCLARER UNE VENTE (UNIFORME AVEC LE CANAL) -->
-  <button id="btn-mobile-fab-sale" type="button" title="Déclarer une vente" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="hidden lg:hidden fixed right-3.5 z-30 h-11 px-4 rounded-full bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white border border-emerald-400/40 shadow-[0_8px_22px_rgba(5,150,105,0.38)] flex items-center justify-center gap-2 text-xs font-extrabold tracking-tight transition no-print">
+  <button id="btn-mobile-fab-sale" type="button" title="Déclarer une vente" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="hidden fixed right-3.5 z-30 h-11 px-4 rounded-full bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white border border-emerald-400/40 shadow-[0_8px_22px_rgba(5,150,105,0.38)] flex items-center justify-center gap-2 text-xs font-extrabold tracking-tight transition no-print">
     <span class="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center text-xs leading-none">💵</span>
     <span>+ Vente</span>
   </button>
 
   <!-- BOUTON FLOTTANT GAUCHE : CANAL DE CONVERSATION ÉQUIPE (UNIFORME AVEC + VENTE) -->
-  <button id="btn-floating-chat-bubble" type="button" onclick="openTeamChatModal()" title="Ouvrir Korpo Top Earner 🏆" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="hidden lg:hidden fixed left-3.5 z-30 h-11 px-4 rounded-full bg-slate-900/95 hover:bg-slate-800 active:scale-95 text-white border border-indigo-400/40 shadow-[0_8px_22px_rgba(15,23,42,0.42)] backdrop-blur-md flex items-center justify-center gap-2 text-xs font-extrabold tracking-tight transition no-print group">
+  <button id="btn-floating-chat-bubble" type="button" onclick="openTeamChatModal()" title="Ouvrir Korpo Top Earner 🏆" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="hidden fixed left-3.5 z-30 h-11 px-4 rounded-full bg-slate-900/95 hover:bg-slate-800 active:scale-95 text-white border border-indigo-400/40 shadow-[0_8px_22px_rgba(15,23,42,0.42)] backdrop-blur-md flex items-center justify-center gap-2 text-xs font-extrabold tracking-tight transition no-print group">
     <span class="w-6 h-6 rounded-full bg-indigo-500/25 text-indigo-300 flex items-center justify-center shrink-0">
       <svg class="w-3.5 h-3.5 transition-transform group-hover:scale-105" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d="M12 3C6.477 3 2 6.805 2 11.5c0 2.31 1.084 4.404 2.845 5.936-.234 1.32-.833 2.573-1.456 3.553a.5.5 0 0 0 .485.764c2.01-.245 3.927-.968 5.29-1.716.905.298 1.855.463 2.836.463 5.523 0 10-3.805 10-8.5S17.523 3 12 3Zm-4 9.75a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Zm4 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Zm4 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Z"/>
@@ -352,20 +354,15 @@
   </div>
 
   <!-- MODALE DE RECHERCHE GLOBALE CLIENT (LOUPE D'EN-TÊTE) -->
-  <div id="global-client-search-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-start justify-center p-3 sm:p-6 pt-16 sm:pt-20 overflow-y-auto no-print">
-    <div class="bg-white w-full max-w-2xl rounded-3xl shadow-2xl border border-slate-200/90 overflow-hidden animate-drawer">
-      <div class="p-3.5 sm:p-4 bg-slate-900 text-white flex items-center gap-2.5 border-b border-slate-800">
-        <span class="w-9 h-9 rounded-full bg-indigo-500/25 border border-indigo-400/35 text-emerald-300 flex items-center justify-center shrink-0">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-        </span>
-        <input id="global-client-search-input" type="search" enterkeyhint="search" autocomplete="off" placeholder="Tapez le nom d'un client (ex. Tremblay, Roy...)..." class="flex-1 min-w-0 px-3.5 py-2 text-sm bg-slate-800 text-white placeholder-slate-400 border border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-400" />
-        <button type="button" onclick="closeGlobalClientSearch()" title="Fermer" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white flex items-center justify-center shrink-0 transition">✕</button>
+  <div id="global-client-search-modal" class="hidden fixed inset-0 z-50 flex items-start justify-center p-3 sm:p-6 pt-16 sm:pt-24 overflow-y-auto no-print">
+    <div class="ck-box animate-drawer" role="dialog" aria-label="Recherche et commandes">
+      <div class="ck-head">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        <input id="global-client-search-input" type="text" enterkeyhint="search" autocomplete="off" placeholder="Chercher un client, une page, une action…" />
+        <button type="button" onclick="closeGlobalClientSearch()" title="Fermer" class="ck-kbd">Échap</button>
       </div>
-      <div id="global-client-search-meta" class="px-4 py-2 bg-slate-50 border-b border-slate-100 text-[11px] font-semibold text-slate-500 flex items-center justify-between">
-        <span>Recherche instantanée dans tout l'historique</span>
-        <span id="global-client-search-count"></span>
-      </div>
-      <div id="global-client-search-results" class="max-h-[65vh] overflow-y-auto divide-y divide-slate-100"></div>
+      <div id="global-client-search-results" class="ck-list"></div>
+      <div id="global-client-search-meta" class="ck-foot"><span>↑ ↓ naviguer · Entrée ouvrir</span><span id="global-client-search-count"></span></div>
     </div>
   </div>
 
@@ -1233,7 +1230,7 @@
   <div id="screen-app" class="hidden min-h-screen flex flex-col">
     <!-- HEADER -->
     <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md no-print">
-      <div class="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <div id="korpo-topbar" class="max-w-[1480px] mx-auto px-3 sm:px-6 h-16 lg:h-20 flex items-center justify-between gap-2 sm:gap-4">
         <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           <div class="w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-xl bg-slate-800/80 border border-slate-700/80 flex items-center justify-center p-1 shadow-sm"><img src="data:image/png;base64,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" alt="Korpo" class="w-full h-full object-contain" /></div>
           <div class="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
@@ -1246,12 +1243,15 @@
           </div>
         </div>
 
+        <!-- NAVIGATION EN PASTILLES (ORDINATEUR >= 1024px) -->
+        <div id="desktop-sidebar-nav" class="hidden lg:flex"></div>
+
         <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <!-- RECHERCHE GLOBALE RAPIDE PAR CLIENT (BULLE LOUPE DANS L'EN-TÊTE) -->
           <div id="global-search-wrapper" class="relative">
             <button id="btn-global-search-open" type="button" onclick="openGlobalClientSearch()" title="Rechercher un client dans toute l'application" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="h-9 px-3 sm:px-3.5 inline-flex items-center gap-1.5 text-slate-200 hover:text-white bg-slate-800/95 hover:bg-slate-700 border border-slate-700/90 rounded-full shadow-xs transition active:scale-95 cursor-pointer">
               <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-              <span class="text-xs font-semibold text-slate-200">Client...</span>
+              <span class="text-xs font-semibold text-slate-200">Rechercher…</span><kbd class="ck-kbd">Ctrl K</kbd>
             </button>
           </div>
 
@@ -1354,23 +1354,9 @@
     </header>
 
     <div class="flex-1 flex min-w-0">
-      <!-- MENU LATÉRAL GAUCHE (ORDINATEUR >= 1024px) -->
-      <aside id="desktop-sidebar" class="hidden lg:flex lg:flex-col lg:w-60 xl:w-64 shrink-0 bg-slate-900 text-slate-200 border-r border-slate-800 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto p-3.5 justify-between no-print">
-        <div id="desktop-sidebar-nav" class="space-y-5"></div>
-        <div class="pt-3 border-t border-slate-800/90 space-y-2">
-          <button type="button" onclick="openNewSaleDrawer()" class="w-full py-2.5 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white text-xs font-extrabold shadow-sm flex items-center justify-center gap-2 transition">
-            <span class="text-base leading-none">💵</span>
-            <span>Déclarer une vente</span>
-          </button>
-          <button type="button" onclick="openTeamChatModal()" class="w-full py-2 px-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center justify-between transition">
-            <span class="flex items-center gap-2"><span>🏆</span><span>Korpo Top Earner</span></span>
-            <span class="chat-unread-badge hidden px-1.5 py-0.2 rounded-full bg-emerald-500 text-slate-950 text-[11px] font-extrabold">0</span>
-          </button>
-        </div>
-      </aside>
 
       <!-- CONTENU PRINCIPAL -->
-      <main class="flex-1 min-w-0 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-7 pb-28 lg:pb-8 space-y-5 sm:space-y-6 no-print">
+      <main class="flex-1 min-w-0 max-w-[1480px] w-full mx-auto px-3 sm:px-6 py-4 sm:py-7 pb-28 lg:pb-8 space-y-5 sm:space-y-6 no-print">
       <!-- BANDEAU NOTIFICATION EN HAUT : MENTION @ DANS LE CANAL -->
       <div id="chat-mention-top-banner" class="hidden bg-indigo-50 border border-indigo-300 rounded-2xl px-4 sm:px-5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-xs cursor-pointer transition hover:bg-indigo-100/70" onclick="jumpToLatestUnreadMention()">
         <div class="flex items-center gap-3 min-w-0">
@@ -1404,199 +1390,107 @@
       <!-- ============================================================ -->
       <!-- ONGLET 0 : VUE D'ENSEMBLE (BENTO GRID — 100% MÉTRIQUES KORPO) -->
       <!-- ============================================================ -->
-      <section id="tab-overview" class="space-y-6">
-        <!-- En-tête salutation + période -->
-        <div class="korpo-page-header bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="min-w-0">
-            <h2 id="ov-greeting-title" class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Bonjour 👋</h2>
-            <p id="ov-greeting-subtitle" class="text-xs text-slate-500 mt-1">Suivez vos ventes, commissions, objectifs et rendez-vous en un coup d'œil.</p>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <div class="ov-sub-switcher" role="group" aria-label="Période vue d'ensemble">
-              <button type="button" data-ov-period="this_month" onclick="setOverviewPeriod('this_month')" class="is-active cursor-pointer">Ce mois</button>
-              <button type="button" data-ov-period="this_quarter" onclick="setOverviewPeriod('this_quarter')" class="cursor-pointer">Trimestre</button>
-              <button type="button" data-ov-period="this_year" onclick="setOverviewPeriod('this_year')" class="cursor-pointer">Année</button>
-            </div>
+      <section id="tab-overview" class="kx">
+        <div class="kx-title">
+          <h2 id="ov-greeting-title">Bonjour</h2>
+          <div class="ov-sub-switcher" role="group" aria-label="Période vue d'ensemble">
+            <button type="button" data-ov-period="this_month" onclick="setOverviewPeriod('this_month')" class="is-active cursor-pointer">Ce mois</button>
+            <button type="button" data-ov-period="this_quarter" onclick="setOverviewPeriod('this_quarter')" class="cursor-pointer">Trimestre</button>
+            <button type="button" data-ov-period="this_year" onclick="setOverviewPeriod('this_year')" class="cursor-pointer">Année</button>
           </div>
         </div>
 
-        <!-- LIGNE 1 : BENTO GRID 3 COLONNES (VOLUME + 2x2 KPI + GRAPHIQUE) -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-          <!-- COLONNE GAUCHE : VOLUME PRINCIPAL + ACTIONS + TOP 3 PARTENAIRES -->
-          <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col justify-between gap-4 ov-bento-card">
-            <div class="space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-bold text-slate-500">Volume de ventes</span>
-                <span id="ov-volume-period-pill" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/80">Ce mois</span>
-              </div>
-              <div id="ov-total-volume" class="text-3xl font-extrabold text-slate-900 tabular-nums">0,00 $</div>
-              <div id="ov-volume-sub" class="text-[11px] font-semibold text-emerald-700 tabular-nums">Confirmé : 0,00 $</div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2.5">
-              <button type="button" onclick="openNewSaleDrawer()" class="h-10 px-3 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-extrabold transition cursor-pointer flex items-center justify-center gap-1.5 shadow-xs">
-                <span>＋</span><span>Vente</span>
-              </button>
-              <button type="button" onclick="switchTab('tab-mes-commissions')" class="h-10 px-3 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1.5">
-                <span>💰</span><span>Mes comm.</span>
-              </button>
-            </div>
-
-            <div class="bg-slate-50/80 rounded-xl border border-slate-200/80 p-3 space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-extrabold text-slate-600 uppercase tracking-wider">Top partenaires</span>
-                <span id="ov-partners-count" class="text-[11px] text-slate-400"></span>
-              </div>
-              <div id="ov-top-partners" class="grid grid-cols-3 gap-2"></div>
-            </div>
+        <div class="kx-summary">
+          <div class="kx-goals">
+            <div class="kx-goal" style="flex:1.1"><span>Ventes</span><b id="kx-g-sales" class="g-ink">0 %</b></div>
+            <div class="kx-goal" style="flex:1"><span>Commission</span><b id="kx-g-comm" class="g-sun">0 %</b></div>
+            <div class="kx-goal" style="flex:2.6"><span>Mois écoulé</span><b class="g-hatch"><i id="kx-g-time">0 %</i></b></div>
+            <div class="kx-goal" style="flex:.9"><span>Closing</span><b id="ov-kpi-closing" class="g-line">0 %</b></div>
           </div>
-
-          <!-- COLONNE CENTRE : GRILLE 2×2 KPI -->
-          <div class="lg:col-span-4 grid grid-cols-2 gap-4">
-            <div class="ov-hero-accent rounded-2xl p-4 flex flex-col justify-between gap-2 ov-bento-card cursor-pointer" onclick="switchTab('tab-mes-commissions')">
-              <div class="flex items-center justify-between gap-1">
-                <span class="text-[11px] font-bold text-indigo-200">Commission</span>
-                <span class="text-sm">💰</span>
-              </div>
-              <div id="ov-kpi-comm" class="text-xl sm:text-2xl font-extrabold text-white tabular-nums">0,00 $</div>
-              <div id="ov-kpi-comm-sub" class="text-[11px] text-emerald-300 font-semibold">Payé : 0 $</div>
-            </div>
-
-            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 flex flex-col justify-between gap-2 ov-bento-card cursor-pointer" onclick="switchTab('tab-mes-ventes')">
-              <div class="flex items-center justify-between gap-1">
-                <span class="text-[11px] font-bold text-slate-500">Confirmées</span>
-                <span class="text-sm">✅</span>
-              </div>
-              <div id="ov-kpi-confirmed" class="text-xl sm:text-2xl font-extrabold text-slate-900 tabular-nums">0,00 $</div>
-              <div id="ov-kpi-confirmed-sub" class="text-[11px] text-emerald-700 font-semibold">0 dossier</div>
-            </div>
-
-            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 flex flex-col justify-between gap-2 ov-bento-card cursor-pointer" onclick="switchTab('tab-mes-ventes')">
-              <div class="flex items-center justify-between gap-1">
-                <span class="text-[11px] font-bold text-slate-500">À confirmer</span>
-                <span class="text-sm">⏳</span>
-              </div>
-              <div id="ov-kpi-pending" class="text-xl sm:text-2xl font-extrabold text-amber-600 tabular-nums">0</div>
-              <div id="ov-kpi-pending-sub" class="text-[11px] text-slate-500 font-semibold">0,00 $</div>
-            </div>
-
-            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 flex flex-col justify-between gap-2 ov-bento-card cursor-pointer" onclick="switchTab('tab-kpi')">
-              <div class="flex items-center justify-between gap-1">
-                <span class="text-[11px] font-bold text-slate-500">Closing</span>
-                <span class="text-sm">🎯</span>
-              </div>
-              <div id="ov-kpi-closing" class="text-xl sm:text-2xl font-extrabold text-indigo-700 tabular-nums">0,0 %</div>
-              <div id="ov-kpi-closing-sub" class="text-[11px] text-slate-500 font-semibold">0 / 0 RDV</div>
-            </div>
-          </div>
-
-          <!-- COLONNE DROITE : GRAPHIQUE ÉVOLUTION MENSUELLE -->
-          <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 flex flex-col justify-between gap-3 ov-bento-card">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <h3 class="text-sm font-extrabold text-slate-900">Évolution des commissions</h3>
-                <p class="text-[11px] text-slate-500">Confirmées vs à confirmer</p>
-              </div>
-              <div class="flex items-center gap-2 text-[10px] font-bold text-slate-500 shrink-0">
-                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-indigo-600"></span>Confirmé</span>
-                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Attente</span>
-              </div>
-            </div>
-            <div id="ov-monthly-chart" class="grid grid-cols-6 gap-2 items-end pt-2 min-h-[168px]"></div>
+          <div class="kx-figs">
+            <button type="button" onclick="switchTab('tab-mes-ventes')"><strong id="kx-n-sales">0</strong><small>Ventes</small></button>
+            <button type="button" onclick="switchTab('tab-kpi')"><strong id="kx-n-rdv">0</strong><small id="ov-kpi-closing-sub">RDV</small></button>
+            <button type="button" onclick="switchTab('tab-mes-ventes')"><strong id="ov-kpi-pending">0</strong><small>À confirmer</small></button>
           </div>
         </div>
 
-        <!-- LIGNE 2 : OBJECTIFS + RDV DU JOUR (GAUCHE) & DERNIÈRES VENTES (DROITE) -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          <!-- COLONNE GAUCHE (4 cols) : OBJECTIFS DU MOIS + RDV DU JOUR -->
-          <div class="lg:col-span-4 space-y-4">
-            <!-- Objectifs du mois -->
-            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-3.5 ov-bento-card">
-              <div class="flex items-center justify-between">
-                <h3 class="text-sm font-extrabold text-slate-900">🎯 Objectifs du mois</h3>
-                <button type="button" onclick="switchTab('tab-kpi')" class="text-xs font-bold text-indigo-600 hover:underline cursor-pointer">KPI →</button>
-              </div>
-              <div class="space-y-2">
-                <div class="flex items-center justify-between text-xs">
-                  <span class="font-bold text-slate-600">Ventes</span>
-                  <span id="ov-goal-sales-pct" class="font-extrabold text-emerald-700 tabular-nums">0 %</span>
-                </div>
-                <div class="h-2.5 w-full rounded-full bg-slate-200/80 overflow-hidden">
-                  <div id="ov-goal-sales-bar" class="h-full rounded-full bg-emerald-500 transition-all duration-500" style="width: 0%"></div>
-                </div>
-                <div id="ov-goal-sales-label" class="text-[11px] text-slate-500 tabular-nums">0 $ / 0 $</div>
-              </div>
-              <div class="space-y-2 pt-1 border-t border-slate-100">
-                <div class="flex items-center justify-between text-xs">
-                  <span class="font-bold text-slate-600">Commission</span>
-                  <span id="ov-goal-comm-pct" class="font-extrabold text-indigo-700 tabular-nums">0 %</span>
-                </div>
-                <div class="h-2.5 w-full rounded-full bg-slate-200/80 overflow-hidden">
-                  <div id="ov-goal-comm-bar" class="h-full rounded-full bg-indigo-600 transition-all duration-500" style="width: 0%"></div>
-                </div>
-                <div id="ov-goal-comm-label" class="text-[11px] text-slate-500 tabular-nums">0 $ / 0 $</div>
-              </div>
-            </div>
+        <div id="kx-hype" class="hidden" aria-live="polite">
+          <div class="kx-streak"><span class="flame">🔥</span><div><span id="kx-streak-text"></span><div id="kx-streak-days" class="days"></div></div></div>
+          <div class="kx-quest"><div id="kx-quest-text"></div><div class="meter"><i id="kx-quest-meter"></i></div></div>
+          <button type="button" class="kx-sell" onclick="openNewSaleDrawer()">+ Déclarer une vente</button>
+        </div>
 
-            <!-- RDV du jour -->
-            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 space-y-3 ov-bento-card">
-              <div class="flex items-center justify-between">
-                <h3 class="text-sm font-extrabold text-slate-900">📅 RDV du jour</h3>
-                <span id="ov-rdv-month-pill" class="text-[11px] font-bold text-indigo-700 tabular-nums">0 bookés • 0 réa.</span>
-              </div>
-              <div class="grid grid-cols-2 gap-3">
-                <div class="bg-slate-50/80 border border-slate-200/80 rounded-xl p-3 space-y-2">
-                  <div class="text-[11px] font-extrabold text-slate-700">📞 Bookés</div>
-                  <div class="flex items-center justify-between gap-1.5">
-                    <button type="button" onclick="adjustDailyRdvCounter('booke', -1)" class="w-8 h-8 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-extrabold cursor-pointer">−</button>
-                    <span id="ov-rdv-booke-val" class="text-lg font-extrabold text-slate-900 tabular-nums">0</span>
-                    <button type="button" onclick="adjustDailyRdvCounter('booke', 1)" class="w-8 h-8 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold cursor-pointer">+</button>
-                  </div>
-                </div>
-                <div class="bg-emerald-50/60 border border-emerald-200/80 rounded-xl p-3 space-y-2">
-                  <div class="text-[11px] font-extrabold text-emerald-900">🤝 Réalisés</div>
-                  <div class="flex items-center justify-between gap-1.5">
-                    <button type="button" onclick="adjustDailyRdvCounter('rdv', -1)" class="w-8 h-8 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-800 font-extrabold cursor-pointer">−</button>
-                    <span id="ov-rdv-realise-val" class="text-lg font-extrabold text-emerald-950 tabular-nums">0</span>
-                    <button type="button" onclick="adjustDailyRdvCounter('rdv', 1)" class="w-8 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer">+</button>
-                  </div>
-                </div>
-              </div>
+        <div class="kx-grid">
+          <div class="kx-card kx-profile">
+            <div id="kx-initials" class="kx-avatar"></div>
+            <div class="kx-who">
+              <div class="min-w-0"><p id="kx-name"></p><small id="kx-role"></small></div>
+              <button type="button" class="kx-pill" onclick="switchTab('tab-mes-commissions')"><span id="ov-kpi-comm">0,00 $</span></button>
             </div>
           </div>
 
-          <!-- COLONNE DROITE (8 cols) : DERNIÈRES VENTES -->
-          <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden ov-bento-card">
-            <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h3 class="text-sm font-extrabold text-slate-900">Dernières ventes</h3>
-                <p class="text-[11px] text-slate-500">Accès rapide aux dossiers récents</p>
-              </div>
-              <div class="flex items-center gap-2">
-                <input id="ov-recent-search" type="search" placeholder="Rechercher un client..." oninput="renderOverviewRecentSales()" class="w-full sm:w-52 px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600" />
-                <button type="button" onclick="switchTab('tab-mes-ventes')" class="px-3 py-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl shrink-0 cursor-pointer">Tout voir →</button>
-              </div>
+          <div class="kx-card">
+            <div class="kx-head"><h3>Volume</h3><button type="button" class="kx-go" onclick="switchTab('tab-mes-ventes')" aria-label="Voir mes ventes">↗</button></div>
+            <div class="kx-big"><span id="ov-total-volume">0,00 $</span><small id="ov-volume-period-pill">Ce mois</small></div>
+            <div id="ov-volume-sub" class="kx-sub">Confirmé : 0,00 $</div>
+            <div id="ov-monthly-chart" class="kx-bars" aria-label="Commissions des six derniers mois"></div>
+          </div>
+
+          <div class="kx-card">
+            <div class="kx-head"><h3>Objectif du mois</h3><button type="button" class="kx-go" onclick="switchTab('tab-classement')" aria-label="Voir le classement">↗</button></div>
+            <div class="kx-ring">
+              <svg viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="ticks" cx="60" cy="60" r="55" pathLength="100"></circle>
+                <circle class="track" cx="60" cy="60" r="45" pathLength="100"></circle>
+                <circle id="kx-ring-val" class="val" cx="60" cy="60" r="45" pathLength="100"></circle>
+              </svg>
+              <div><strong id="kx-ring-pct">0 %</strong><small id="kx-ring-label"></small></div>
             </div>
-            <div id="ov-recent-mobile" class="md:hidden divide-y divide-slate-100"></div>
-            <div class="hidden md:block overflow-x-auto">
-              <table class="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
-                    <th class="py-3 px-4">Client</th>
-                    <th class="py-3 px-4">Partenaire</th>
-                    <th class="py-3 px-4 text-right">Vente</th>
-                    <th class="py-3 px-4">Statut</th>
-                    <th class="py-3 px-4">Date</th>
-                  </tr>
-                </thead>
-                <tbody id="ov-recent-tbody" class="divide-y divide-slate-100"></tbody>
-              </table>
+          </div>
+
+          <div class="kx-card">
+            <div class="kx-head"><h3>Commissions</h3><strong id="kx-comm-pct" class="kx-huge">0 %</strong></div>
+            <div id="kx-stack" class="kx-stack"></div>
+            <div class="kx-lines">
+              <div><span>Payé</span><b id="ov-kpi-comm-sub">0 $</b></div>
+              <div><span>Ventes confirmées</span><b id="ov-kpi-confirmed">0 $</b></div>
+              <div><span id="ov-kpi-confirmed-sub">0 dossier</span><b id="ov-kpi-pending-sub">0 $</b></div>
             </div>
+          </div>
+
+          <div class="kx-card">
+            <div class="kx-head"><h3>Classement 🏆</h3><button type="button" class="kx-go" onclick="switchTab('tab-classement')" aria-label="Voir le classement">↗</button></div>
+            <ol id="kx-board"></ol>
+          </div>
+
+          <div class="kx-card kx-cal">
+            <div class="kx-head"><h3>Cette semaine</h3></div>
+            <div id="kx-week" class="kx-week"></div>
+            <div id="kx-week-events"></div>
+          </div>
+
+
+
+          <div class="kx-card kx-todo">
+            <div class="kx-head"><h3>À faire</h3><strong id="kx-todo-count" class="kx-huge">0</strong></div>
+            <div id="kx-todo"></div>
           </div>
         </div>
-      
+
+        <div class="kx-grid">
+          <div class="kx-card kx-acc">
+            <details open>
+              <summary>Meilleurs partenaires <span id="ov-partners-count"></span></summary>
+              <div id="ov-top-partners"></div>
+            </details>
+            <details id="kx-rdv">
+              <summary>RDV du jour <span id="ov-rdv-month-pill"></span></summary>
+              <div class="kx-counter"><span>Bookés</span><button type="button" onclick="adjustDailyRdvCounter('booke', -1)" aria-label="Retirer un RDV booké">−</button><b id="ov-rdv-booke-val">0</b><button type="button" class="plus" onclick="adjustDailyRdvCounter('booke', 1)" aria-label="Ajouter un RDV booké">+</button></div>
+              <div class="kx-counter"><span>Réalisés</span><button type="button" onclick="adjustDailyRdvCounter('rdv', -1)" aria-label="Retirer un RDV réalisé">−</button><b id="ov-rdv-realise-val">0</b><button type="button" class="plus" onclick="adjustDailyRdvCounter('rdv', 1)" aria-label="Ajouter un RDV réalisé">+</button></div>
+            </details>
+          </div>
         <!-- CALENDRIER MENSUEL INTERACTIF AVEC STATS AU SURVOL (REPRÉSENTANTS & ADMIN) -->
-        <div id="ov-calendar-card" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-3 sm:p-5 space-y-2.5 sm:space-y-4 ov-bento-card">
+        <div id="ov-calendar-card" class="kx-card kx-month bg-white rounded-2xl border border-slate-200/80 shadow-xs p-3 sm:p-5 space-y-2.5 sm:space-y-4 ov-bento-card">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
@@ -1619,14 +1513,32 @@
 
           <div id="ov-calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-2"></div>
         </div>
+        </div>
+
+        <div class="kx-card kx-table">
+          <div class="kx-head kx-head-pad">
+            <h3>Dernières ventes</h3>
+            <div class="flex items-center gap-2">
+              <input id="ov-recent-search" type="search" placeholder="Rechercher un client..." oninput="renderOverviewRecentSales()" class="w-full sm:w-56 px-4 py-2 text-xs border rounded-full" />
+              <button type="button" onclick="switchTab('tab-mes-ventes')" class="kx-pill-ink shrink-0 cursor-pointer">Tout voir</button>
+            </div>
+          </div>
+          <div id="ov-recent-mobile" class="md:hidden divide-y divide-slate-100"></div>
+          <div class="hidden md:block overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead><tr class="text-[11px] font-bold uppercase text-slate-500"><th class="py-3 px-4">Client</th><th class="py-3 px-4">Partenaire</th><th class="py-3 px-4 text-right">Vente</th><th class="py-3 px-4">Statut</th><th class="py-3 px-4">Date</th></tr></thead>
+              <tbody id="ov-recent-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
       <!-- ============================================================ -->
       <!-- ONGLET 1 : MES VENTES & COMMISSIONS (REP + ADMIN)            -->
       <!-- ============================================================ -->
-      <section id="tab-mes-ventes" class="space-y-6">
+      <section id="tab-mes-ventes" class="ui space-y-5">
         <!-- Relance dépôts (représentant) -->
-        <div id="rep-deposit-reminder-banner" class="hidden rounded-2xl border border-amber-300 bg-amber-50/90 p-4 sm:p-5 shadow-xs space-y-3">
+        <div id="rep-deposit-reminder-banner" class="hidden ui-card ui-alert space-y-3">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-start gap-3 min-w-0">
               <span class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center font-extrabold text-sm shrink-0">⚠️</span>
@@ -1644,32 +1556,32 @@
         </div>
 
         <!-- En-tête + Filtres dans une carte blanche rounded-2xl (style onglet KPI) -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col lg:flex-row lg:flex-wrap lg:items-center justify-between gap-4">
+        <div class="ui-head flex flex-col lg:flex-row lg:flex-wrap lg:items-end justify-between gap-4">
           <div class="min-w-0">
-            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-              <span id="mes-ventes-main-icon" class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-200/80 flex items-center justify-center text-base shrink-0">💵</span>
+            <h2 class="ui-h1">
+              <span id="mes-ventes-main-icon" class="hidden">💵</span>
               <span id="mes-ventes-main-title">Mes ventes et commissions</span>
             </h2>
             <div class="mt-2.5"><div class="ov-sub-switcher" role="group" aria-label="Vue Ventes ou Commissions">
               <button type="button" id="sub-btn-ventes" onclick="switchTab('tab-mes-ventes')" class="is-active cursor-pointer">Ventes</button>
               <button type="button" id="sub-btn-comm" onclick="switchTab('tab-mes-commissions')" class="cursor-pointer">Comm.</button>
             </div></div>
-            <p id="mes-ventes-subtitle" class="text-xs text-slate-500 mt-1 leading-relaxed">Suivi confidentiel de vos dossiers fermés, paiements reçus et soldes à venir</p>
+            <p id="mes-ventes-subtitle" class="ui-desc mt-1">Suivi confidentiel de vos dossiers fermés, paiements reçus et soldes à venir</p>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
-            <select id="filter-admin-scope" data-mobile-group="commissions" class="hidden w-full sm:w-auto px-3.5 py-2 text-xs font-bold bg-indigo-50/70 text-indigo-950 border border-indigo-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer">
+          <div class="ui-toolbar flex flex-wrap items-center gap-2 w-full lg:w-auto">
+            <select id="filter-admin-scope" data-mobile-group="commissions" class="hidden ui-input w-full sm:w-auto">
               <option value="all">Toutes mes comm.</option>
               <option value="direct">Ventes directes</option>
             </select>
-            <select id="filter-rep-statut" class="w-full sm:w-auto px-3.5 py-2 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer">
+            <select id="filter-rep-statut" class="ui-input w-full sm:w-auto">
               <option value="">Tous les dossiers</option>
               <option value="en_attente">En attente</option>
               <option value="depot_attente">À confirmer</option>
               <option value="non_paye">Commission à recevoir</option>
               <option value="paye">Commission payée</option>
             </select>
-            <select id="filter-rep-period" class="w-full sm:w-auto px-3.5 py-2 text-xs font-bold bg-indigo-50/70 text-indigo-950 border border-indigo-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer">
+            <select id="filter-rep-period" class="ui-input w-full sm:w-auto">
               <option value="this_month" selected>📅 Ce mois</option>
               <option value="future">🔮 Futures</option>
               <option value="this_week">📆 Semaine</option>
@@ -1679,39 +1591,39 @@
               <option value="specific_month">🗓️ Mois précis…</option>
               <option value="custom_range">📌 Période précise…</option>
             </select>
-            <input id="filter-rep-month" type="month" title="Choisir un mois précis" class="hidden w-full sm:w-auto px-3 py-2 text-xs font-semibold bg-slate-50 border border-indigo-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer" />
+            <input id="filter-rep-month" type="month" title="Choisir un mois précis" class="hidden ui-input w-full sm:w-auto" />
             <div id="filter-rep-custom-box" class="hidden flex flex-wrap items-center gap-2 w-full sm:w-auto text-xs">
-              <label class="flex items-center gap-1.5 min-w-0"><span class="font-bold text-slate-600 shrink-0">Du</span><input id="filter-rep-start" type="date" class="w-36 sm:w-40 px-3 py-2 text-xs font-semibold bg-slate-50 border border-indigo-200 rounded-xl focus:bg-white cursor-pointer" /></label>
-              <label class="flex items-center gap-1.5 min-w-0"><span class="font-bold text-slate-600 shrink-0">au</span><input id="filter-rep-end" type="date" class="w-36 sm:w-40 px-3 py-2 text-xs font-semibold bg-slate-50 border border-indigo-200 rounded-xl focus:bg-white cursor-pointer" /></label>
+              <label class="ui-input w-full sm:w-auto"><span class="font-bold text-slate-600 shrink-0">Du</span><input id="filter-rep-start" type="date" class="ui-input w-36 sm:w-40" /></label>
+              <label class="ui-input w-full sm:w-auto"><span class="font-bold text-slate-600 shrink-0">au</span><input id="filter-rep-end" type="date" class="ui-input w-36 sm:w-40" /></label>
             </div>
-            <button id="btn-rep-future-comm" data-mobile-group="commissions" type="button" onclick="toggleRepFutureCommQuickView()" title="Afficher vos commissions prévues dans les prochains mois" class="w-full sm:w-auto px-3.5 py-2 text-xs font-bold text-indigo-800 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition flex items-center justify-center gap-2 cursor-pointer">
+            <button id="btn-rep-future-comm" data-mobile-group="commissions" type="button" onclick="toggleRepFutureCommQuickView()" title="Afficher vos commissions prévues dans les prochains mois" class="ui-btn ui-btn-outline w-full sm:w-auto flex items-center justify-center gap-2">
               <span>🔮 Futures</span>
-              <span id="rep-future-comm-badge" class="min-w-5 px-1.5 py-0.5 text-[11px] font-extrabold text-center rounded-full bg-indigo-600 text-white tabular-nums">0</span>
+              <span id="rep-future-comm-badge" class="ui-badge tabular-nums">0</span>
             </button>
-            <button id="btn-rep-open-drawer" data-mobile-group="ventes" class="hidden px-4 py-2 text-xs font-extrabold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm items-center justify-center transition cursor-pointer">
+            <button id="btn-rep-open-drawer" data-mobile-group="ventes" class="hidden ui-btn ui-btn-primary items-center justify-center">
               + Déclarer une vente
             </button>
           </div>
         </div>
 
         <!-- Mes objectifs du mois (carte blanche rounded-2xl avec barres épaisses) -->
-        <div id="monthly-goal-card" class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
-          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <div id="goal-card-header-title" class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-              <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 border border-emerald-200/80 flex items-center justify-center text-sm">🎯</span>
+        <div id="monthly-goal-card" class="ui-card space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div id="goal-card-header-title" class="ui-title flex items-center gap-2">
+              <span aria-hidden="true">🎯</span>
               <span>Mes objectifs du mois</span>
             </div>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div data-mobile-group="commissions" class="bg-slate-50/70 rounded-xl border border-slate-200/80 p-4 space-y-2">
+            <div data-mobile-group="commissions" class="ui-sub space-y-2">
               <div class="flex items-center justify-between gap-3">
                 <span id="comm-bar-title" class="text-xs font-bold text-slate-600">Objectif de commission</span>
-                <span id="comm-bar-pct-badge" class="px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 tabular-nums">0 %</span>
+                <span id="comm-bar-pct-badge" class="ui-badge tabular-nums">0 %</span>
               </div>
-              <div id="comm-bar-subtitle" class="text-lg font-extrabold text-slate-900 tabular-nums">0,00 $</div>
-              <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-200/80">
-                <div id="comm-bar-fill" class="h-full rounded-full bg-indigo-600 transition-all duration-700 ease-out" style="width: 0%"></div>
+              <div id="comm-bar-subtitle" class="ui-big tabular-nums">0,00 $</div>
+              <div class="ui-progress">
+                <div id="comm-bar-fill" class="h-full rounded-full ui-fill-sun transition-all duration-700 ease-out" style="width: 0%"></div>
               </div>
               <div class="flex items-center justify-between gap-3 text-[11px] text-slate-500 tabular-nums">
                 <span id="comm-bar-remaining">Reste à gagner : 0,00 $</span>
@@ -1719,14 +1631,14 @@
               </div>
             </div>
 
-            <div data-mobile-group="ventes" class="bg-slate-50/70 rounded-xl border border-slate-200/80 p-4 space-y-2">
+            <div data-mobile-group="ventes" class="ui-sub space-y-2">
               <div class="flex items-center justify-between gap-3">
                 <span id="goal-bar-title" class="text-xs font-bold text-slate-600">Objectif de ventes</span>
-                <span id="goal-bar-pct-badge" class="px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 tabular-nums">0 %</span>
+                <span id="goal-bar-pct-badge" class="ui-badge tabular-nums">0 %</span>
               </div>
-              <div id="goal-bar-subtitle" class="text-lg font-extrabold text-slate-900 tabular-nums">0,00 $</div>
-              <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-200/80">
-                <div id="goal-bar-fill" class="h-full rounded-full bg-emerald-500 transition-all duration-700 ease-out" style="width: 0%"></div>
+              <div id="goal-bar-subtitle" class="ui-big tabular-nums">0,00 $</div>
+              <div class="ui-progress">
+                <div id="goal-bar-fill" class="h-full rounded-full ui-fill-ink transition-all duration-700 ease-out" style="width: 0%"></div>
               </div>
               <div class="flex items-center justify-between gap-3 text-[11px] text-slate-500 tabular-nums">
                 <span id="goal-bar-remaining">Reste à vendre : 0,00 $</span>
@@ -1738,16 +1650,16 @@
 
         <!-- Cartes KPI Ventes (style onglet KPI : cartes blanches + carte dégradée foncée) -->
         <div data-mobile-group="ventes" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div class="bg-gradient-to-br from-slate-900 to-indigo-950 p-5 rounded-2xl text-white shadow-md space-y-2 flex flex-col justify-between">
+          <div class="ui-card ui-card-ink space-y-2 flex flex-col justify-between">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-bold text-indigo-200">Ventes de la période</span>
               <span id="kpi-rep-count-mois" class="px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-emerald-500/20 text-emerald-300">0 dossier</span>
             </div>
-            <div id="kpi-rep-ventes-mois" class="text-2xl sm:text-3xl font-extrabold text-emerald-400 tabular-nums">0,00 $</div>
+            <div id="kpi-rep-ventes-mois" class="ui-num tabular-nums">0,00 $</div>
             <div class="text-[11px] text-slate-300">Volume total signé sur la période</div>
           </div>
 
-          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-2.5 flex flex-col justify-between">
+          <div class="ui-card space-y-2.5 flex flex-col justify-between">
             <div class="text-xs font-bold text-slate-500">Détail de la période</div>
             <dl class="space-y-1.5 text-xs tabular-nums">
               <div class="flex justify-between gap-4"><dt class="text-slate-500">Total confirmé</dt><dd id="kpi-rep-ventes-mois-confirme" class="font-extrabold text-emerald-700">0,00 $</dd></div>
@@ -1756,16 +1668,16 @@
             </dl>
           </div>
 
-          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-2 flex flex-col justify-between">
+          <div class="ui-card space-y-2 flex flex-col justify-between">
             <div class="text-xs font-bold text-slate-500">Volume cumulé de l'année</div>
-            <div id="kpi-rep-ventes-annee" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">0,00 $</div>
+            <div id="kpi-rep-ventes-annee" class="ui-num tabular-nums">0,00 $</div>
             <div class="text-[11px] text-slate-500 tabular-nums">Dont confirmé : <strong id="kpi-rep-ventes-annee-confirme" class="text-emerald-700">0,00 $</strong></div>
           </div>
         </div>
 
         <!-- Cartes KPI Commissions (style onglet KPI : cartes blanches + carte dégradée foncée) -->
         <div data-mobile-group="commissions" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div class="bg-gradient-to-br from-slate-900 to-indigo-950 p-5 rounded-2xl text-white shadow-md space-y-2 flex flex-col justify-between">
+          <div class="ui-card ui-card-ink space-y-2 flex flex-col justify-between">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-bold text-indigo-200">Ma commission de la période</span>
               <div class="inline-flex rounded-lg bg-white/10 p-0.5 text-[11px] font-bold">
@@ -1773,11 +1685,11 @@
                 <button type="button" onclick="setCommDisplayMode('confirme')" id="btn-rep-comm-mode-confirme" class="px-2 py-0.5 rounded-md text-indigo-200 hover:text-white transition cursor-pointer">Confirmé</button>
               </div>
             </div>
-            <div id="kpi-rep-comm-mois" class="text-2xl sm:text-3xl font-extrabold text-emerald-400 tabular-nums">0,00 $</div>
+            <div id="kpi-rep-comm-mois" class="ui-num tabular-nums">0,00 $</div>
             <div id="kpi-rep-comm-mois-sublabel" class="text-[11px] text-slate-300">Sur total vendu</div>
           </div>
 
-          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-2.5 flex flex-col justify-between">
+          <div class="ui-card space-y-2.5 flex flex-col justify-between">
             <div class="text-xs font-bold text-slate-500">Répartition de la période</div>
             <dl class="space-y-1.5 text-xs tabular-nums">
               <div class="flex justify-between gap-4"><dt class="text-slate-500">Sur total vendu</dt><dd id="kpi-rep-comm-mois-vendu" class="font-bold text-slate-900">0,00 $</dd></div>
@@ -1786,12 +1698,12 @@
             </dl>
           </div>
 
-          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-2 flex flex-col justify-between">
+          <div class="ui-card space-y-2 flex flex-col justify-between">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-bold text-slate-500">Commissions cumulées</span>
               <span id="kpi-rep-comm-annee-sublabel" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-slate-100 text-slate-600">Sur total vendu</span>
             </div>
-            <div id="kpi-rep-comm-annee" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">0,00 $</div>
+            <div id="kpi-rep-comm-annee" class="ui-num tabular-nums">0,00 $</div>
             <dl class="space-y-1 text-[11px] tabular-nums border-t border-slate-100 pt-2">
               <div class="flex justify-between gap-4"><dt class="text-slate-500">Sur total vendu</dt><dd id="kpi-rep-comm-annee-vendu" class="font-bold text-slate-800">0,00 $</dd></div>
               <div class="flex justify-between gap-4"><dt class="text-slate-500">Sur total confirmé</dt><dd id="kpi-rep-comm-annee-confirme" class="font-bold text-emerald-700">0,00 $</dd></div>
@@ -1802,23 +1714,23 @@
 
         <!-- CARTES MOBILES DES VENTES (< 768px : ONGLET MES VENTES) -->
         <div data-mobile-group="ventes" class="block md:hidden space-y-3">
-          <div class="flex items-center justify-between px-1"><span class="text-sm font-extrabold text-slate-900">Dossiers</span><button type="button" onclick="switchTab('tab-mes-commissions')" class="text-xs font-bold text-indigo-700 hover:underline">Aller aux commissions →</button></div>
+          <div class="flex items-center justify-between px-1"><span class="ui-title">Dossiers</span><button type="button" onclick="switchTab('tab-mes-commissions')" class="ui-btn ui-btn-ghost">Aller aux commissions →</button></div>
           <div id="mobile-mes-ventes-cards" class="space-y-3 pb-10"></div>
         </div>
 
         <!-- CARTES MOBILES DES COMMISSIONS (< 768px : ONGLET MES COMMISSIONS) -->
         <div data-mobile-group="commissions" class="block md:hidden space-y-3">
-          <div class="flex items-center justify-between px-1"><span class="text-sm font-extrabold text-slate-900">Commissions</span><button type="button" onclick="switchTab('tab-mes-ventes')" class="text-xs font-bold text-indigo-700 hover:underline">← Retour aux ventes</button></div>
+          <div class="flex items-center justify-between px-1"><span class="ui-title">Commissions</span><button type="button" onclick="switchTab('tab-mes-ventes')" class="ui-btn ui-btn-ghost">← Retour aux ventes</button></div>
           <div id="mobile-mes-commissions-cards" class="space-y-3 pb-10"></div>
         </div>
 
         <!-- TABLEAU DES VENTES (DESKTOP >= 768px — SECTION VENTES) -->
-        <div data-mobile-group="ventes" class="hidden md:block bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-          <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between"><span class="text-sm font-extrabold text-slate-900">Dossiers et ventes enregistrées</span><button type="button" onclick="switchTab('tab-mes-commissions')" class="text-xs font-bold text-indigo-700 hover:underline">Voir mes commissions →</button></div>
+        <div data-mobile-group="ventes" class="hidden md:block ui-card ui-card-flush">
+          <div class="ui-card-head flex items-center justify-between gap-3"><span class="ui-title">Dossiers et ventes enregistrées</span><button type="button" onclick="switchTab('tab-mes-commissions')" class="ui-btn ui-btn-ghost">Voir mes commissions →</button></div>
           <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
+            <table class="ui-table w-full text-left border-collapse">
               <thead>
-                <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider select-none">
+                <tr class="select-none">
                   <th onclick="toggleSortMesVentes('date_vente')" class="py-3.5 px-4 cursor-pointer hover:text-indigo-600 transition group">Date <span id="sort-ind-mes-date_vente" class="ml-1 text-indigo-600">↓</span></th>
                   <th onclick="toggleSortMesVentes('client_nom')" class="py-3.5 px-4 cursor-pointer hover:text-indigo-600 transition group">Client <span id="sort-ind-mes-client_nom" class="ml-1 text-slate-300 group-hover:text-indigo-400">⇅</span></th>
                   <th id="th-rep-col" onclick="toggleSortMesVentes('rep_nom')" class="hidden py-3.5 px-4 cursor-pointer hover:text-indigo-600 transition group">Rep <span id="sort-ind-mes-rep_nom" class="ml-1 text-slate-300 group-hover:text-indigo-400">⇅</span></th>
@@ -1833,12 +1745,12 @@
         </div>
 
         <!-- TABLEAU DES COMMISSIONS (DESKTOP >= 768px — SECTION COMMISSIONS) -->
-        <div data-mobile-group="commissions" class="hidden md:block bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-          <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between"><span class="text-sm font-extrabold text-slate-900">Relevé détaillé de mes commissions</span><button type="button" onclick="switchTab('tab-mes-ventes')" class="text-xs font-bold text-indigo-700 hover:underline">← Retour à mes ventes</button></div>
+        <div data-mobile-group="commissions" class="hidden md:block ui-card ui-card-flush">
+          <div class="ui-card-head flex items-center justify-between gap-3"><span class="ui-title">Relevé détaillé de mes commissions</span><button type="button" onclick="switchTab('tab-mes-ventes')" class="ui-btn ui-btn-ghost">← Retour à mes ventes</button></div>
           <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
+            <table class="ui-table w-full text-left border-collapse">
               <thead>
-                <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider select-none">
+                <tr class="select-none">
                   <th onclick="toggleSortMesVentes('date_vente')" class="py-3.5 px-4 cursor-pointer hover:text-indigo-600 transition">Date & Paie</th>
                   <th onclick="toggleSortMesVentes('client_nom')" class="py-3.5 px-4 cursor-pointer hover:text-indigo-600 transition">Dossier & Client</th>
                   <th id="th-rep-comm-col" onclick="toggleSortMesVentes('rep_nom')" class="hidden py-3.5 px-4 cursor-pointer hover:text-indigo-600 transition">Représentant</th>
@@ -1857,12 +1769,12 @@
       <!-- ============================================================ -->
       <!-- ONGLET 2 : TABLEAU KPI (CLAIR, VISUEL & INTUITIF)            -->
       <!-- ============================================================ -->
-      <section id="tab-kpi" class="hidden space-y-6">
+      <section id="tab-kpi" class="ui hidden space-y-6">
         <!-- BARRE SUPÉRIEURE : TITRE + FILTRES CLAIRS -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col lg:flex-row lg:flex-wrap lg:items-center justify-between gap-4">
+        <div class="ui-head flex flex-col lg:flex-row lg:flex-wrap lg:items-end justify-between gap-4">
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2.5">
-              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2"><span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-200/80 flex items-center justify-center text-base shrink-0">📊</span><span>Performance & Objectifs (KPI)</span></h2>
+              <h2 class="ui-h1"><span>Performance & Objectifs (KPI)</span></h2>
               <span id="kpi-source-badge" class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 max-w-full truncate">⚡ Synchronisé avec le fichier de ventes</span>
             </div>
             <p class="text-xs text-slate-500 mt-1 leading-relaxed">Alimenté par votre base condensée et mis à jour automatiquement à chaque vente enregistrée.</p>
@@ -1874,10 +1786,10 @@
 
           <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
             <select id="kpi-select-month" class="hidden" aria-hidden="true"></select>
-            <select id="kpi-select-ent" class="w-full sm:w-auto px-3.5 py-2 text-xs font-bold text-center bg-indigo-50/70 text-indigo-950 border border-indigo-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer">
+            <select id="kpi-select-ent" class="ui-input w-full sm:w-auto">
               <option value="ALL">🏢 Toutes</option>
             </select>
-            <select id="kpi-select-rep" class="w-full sm:w-auto px-3.5 py-2 text-xs font-bold text-center bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer">
+            <select id="kpi-select-rep" class="ui-input w-full sm:w-auto">
               <option value="ALL">👥 Équipe</option>
               <option value="Olivier">Olivier</option>
               <option value="Jean-Sébastien">Jean-Sébastien (J-S)</option>
@@ -1885,16 +1797,16 @@
               <option value="Samuel">Samuel</option>
               <option value="Alexandre">Alexandre</option>
             </select>
-            <button id="btn-kpi-targets-toggle" class="hidden w-full sm:w-auto px-3.5 py-2 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-xl transition text-center">
+            <button id="btn-kpi-targets-toggle" class="hidden ui-btn ui-btn-outline w-full sm:w-auto">
               🎯 Objectifs
             </button>
-            <button id="btn-kpi-edit-toggle" class="hidden w-full sm:w-auto px-3.5 py-2 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition text-center">
+            <button id="btn-kpi-edit-toggle" class="hidden ui-btn ui-btn-outline w-full sm:w-auto">
               ✎ RDV du mois
             </button>
-            <button id="btn-kpi-import-open" class="hidden col-span-2 sm:col-span-1 w-full sm:w-auto px-3.5 py-2 text-xs font-bold text-amber-950 bg-amber-100 hover:bg-amber-200 border border-amber-300 rounded-xl transition text-center">
+            <button id="btn-kpi-import-open" class="hidden col-span-2 sm:col-span-1 ui-btn ui-btn-outline w-full sm:w-auto">
               📄 Fichier condensé
             </button>
-            <button id="btn-kpi-export-csv" class="hidden col-span-2 sm:col-span-1 w-full sm:w-auto px-3.5 py-2 text-xs font-bold text-slate-700 bg-white border border-slate-200 rounded-xl hover:bg-slate-50 transition text-center">
+            <button id="btn-kpi-export-csv" class="hidden col-span-2 sm:col-span-1 ui-btn ui-btn-outline w-full sm:w-auto">
               Exporter CSV
             </button>
           </div>
@@ -1914,24 +1826,24 @@
 
             <div id="kpi-specific-month-box" class="hidden flex items-center justify-center gap-2 text-xs">
               <span class="font-bold text-slate-600 shrink-0">Mois :</span>
-              <input id="kpi-custom-month" type="month" oninput="setKpiSpecificMonthVal(this.value)" onchange="setKpiSpecificMonthVal(this.value)" class="w-44 px-3 py-2 text-xs font-semibold text-center bg-slate-50 border border-indigo-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer" />
+              <input id="kpi-custom-month" type="month" oninput="setKpiSpecificMonthVal(this.value)" onchange="setKpiSpecificMonthVal(this.value)" class="ui-input min-w-0 sm:w-44" />
             </div>
 
             <div id="kpi-custom-range-box" class="hidden flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center gap-2.5 text-xs">
               <div class="flex items-center justify-center gap-2 min-w-0">
                 <span class="font-bold text-slate-600 w-7 shrink-0 text-right">Du :</span>
-                <input id="kpi-custom-start" type="date" oninput="renderKpiDashboard()" onchange="renderKpiDashboard()" onblur="renderKpiDashboard()" class="flex-1 sm:w-40 min-w-0 px-3 py-2 text-xs font-semibold text-center bg-slate-50 border border-indigo-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer" />
+                <input id="kpi-custom-start" type="date" oninput="renderKpiDashboard()" onchange="renderKpiDashboard()" onblur="renderKpiDashboard()" class="ui-input min-w-0 sm:w-44" />
               </div>
               <div class="flex items-center justify-center gap-2 min-w-0">
                 <span class="font-bold text-slate-600 w-7 shrink-0 text-right">Au :</span>
-                <input id="kpi-custom-end" type="date" oninput="renderKpiDashboard()" onchange="renderKpiDashboard()" onblur="renderKpiDashboard()" class="flex-1 sm:w-40 min-w-0 px-3 py-2 text-xs font-semibold text-center bg-slate-50 border border-indigo-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer" />
+                <input id="kpi-custom-end" type="date" oninput="renderKpiDashboard()" onchange="renderKpiDashboard()" onblur="renderKpiDashboard()" class="ui-input min-w-0 sm:w-44" />
               </div>
             </div>
           </div>
         </div>
 
         <!-- SAISIE JOURNALIÈRE DES RENDEZ-VOUS (BOOKÉS & RÉALISÉS — RETOUR À 0 À MINUIT) -->
-        <div id="daily-rdv-tracker-card" class="bg-white rounded-2xl border border-indigo-200/90 p-4 sm:p-5 shadow-xs space-y-3">
+        <div id="daily-rdv-tracker-card" class="ui-card space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
               <span class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-200/80 flex items-center justify-center text-base font-extrabold shrink-0">📅</span>
@@ -1951,7 +1863,7 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <!-- COMPTEUR 1 : RDV BOOKÉS AUJOURD'HUI -->
-            <div class="bg-slate-50/90 rounded-2xl border border-slate-200/80 p-3 flex items-center justify-between gap-3">
+            <div class="ui-sub flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <div class="text-xs font-extrabold text-slate-900">📞 RDV Bookés</div>
                 <div class="text-[11px] text-slate-500">Nouveaux RDV pris aujourd'hui</div>
@@ -1964,7 +1876,7 @@
             </div>
 
             <!-- COMPTEUR 2 : RDV RÉALISÉS AUJOURD'HUI -->
-            <div class="bg-emerald-50/50 rounded-2xl border border-emerald-200/80 p-3 flex items-center justify-between gap-3">
+            <div class="ui-sub flex items-center justify-between gap-3">
               <div class="min-w-0">
                 <div class="text-xs font-extrabold text-emerald-950">🤝 RDV Réalisés</div>
                 <div class="text-[11px] text-emerald-800/80">Rendez-vous complétés aujourd'hui</div>
@@ -2142,7 +2054,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="kpi-summary-cards"></div>
 
         <!-- 2. COMPARATIF DE L'ÉQUIPE (TABLEAU UNIQUE ET LISIBLE) -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+        <div class="ui-card ui-card-flush">
           <div class="px-6 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <h3 class="text-base font-extrabold text-slate-900">Comparatif des représentants</h3>
@@ -2159,7 +2071,7 @@
           </div>
           <div id="mobile-kpi-team-cards" class="md:hidden divide-y divide-slate-100"></div>
           <div class="hidden md:block overflow-x-auto">
-            <table class="w-full text-left border-collapse text-sm" id="table-kpi-team-compare"></table>
+            <table class="ui-table w-full text-left border-collapse text-sm" id="table-kpi-team-compare"></table>
           </div>
         </div>
 
@@ -2167,7 +2079,7 @@
         <div id="kpi-rep-weekly-detail"></div>
 
         <!-- 4. PERFORMANCE PAR ENTREPRISE PARTENAIRE (CARTES + DÉTAIL ÉPURÉ) -->
-        <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
+        <div class="ui-card space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <h3 class="text-base font-extrabold text-slate-900">Résultats par compagnie partenaire</h3>
@@ -2178,7 +2090,7 @@
         </div>
 
         <!-- 5. SUIVI DES OBJECTIFS PAR CLIENT (ACTIVABLES / CONFIGURABLES) -->
-        <div id="kpi-client-objectives-section" class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-5">
+        <div id="kpi-client-objectives-section" class="ui-card space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <div class="flex items-center gap-2">
@@ -3210,48 +3122,49 @@
 
   <script src="route-optimizer.js?v=20261221cmd8lightclean" defer></script>
   <script src="guide.js?v=20261221cmd8lightclean" defer></script>
-  <script src="js/01-socle-config-utilitaires.js?v=20261222mod2" defer></script>
-  <script src="js/02-socle-synchronisation.js?v=20261222mod2" defer></script>
-  <script src="js/03-socle-preuves-stockage.js?v=20261222mod2" defer></script>
-  <script src="js/04-kpi-base.js?v=20261222mod2" defer></script>
-  <script src="js/05-ventes-audit-corbeille.js?v=20261222mod2" defer></script>
-  <script src="js/06-ventes-report-mensuel.js?v=20261222mod2" defer></script>
-  <script src="js/07-app-vue-admin-vendeur.js?v=20261222mod2" defer></script>
-  <script src="js/08-notifications-push.js?v=20261222mod2" defer></script>
-  <script src="js/09-telephone-rouge.js?v=20261222mod2" defer></script>
-  <script src="js/10-app-connexion-navigation.js?v=20261222mod2" defer></script>
-  <script src="js/11-kpi-tableau-affichage.js?v=20261222mod2" defer></script>
-  <script src="js/12-objectifs-clients.js?v=20261222mod2" defer></script>
-  <script src="js/13-notifications-temps-reel.js?v=20261222mod2" defer></script>
-  <script src="js/14-ventes-preuves.js?v=20261222mod2" defer></script>
-  <script src="js/15-equipe-cadence-bonus.js?v=20261222mod2" defer></script>
-  <script src="js/16-kpi-moteur.js?v=20261222mod2" defer></script>
-  <script src="js/17-kpi-import.js?v=20261222mod2" defer></script>
-  <script src="js/18-chat.js?v=20261222mod2" defer></script>
-  <script src="js/19-chat-avatars-affichage.js?v=20261222mod2" defer></script>
-  <script src="js/20-app-chargement-donnees.js?v=20261222mod2" defer></script>
-  <script src="js/21-equipe-objectifs.js?v=20261222mod2" defer></script>
-  <script src="js/22-equipe-relances-resume.js?v=20261222mod2" defer></script>
-  <script src="js/23-classement.js?v=20261222mod2" defer></script>
-  <script src="js/24-ventes-commissions-formulaire.js?v=20261222mod2" defer></script>
-  <script src="js/25-ventes-tableau-admin.js?v=20261222mod2" defer></script>
-  <script src="js/26-admin-tableau-de-bord.js?v=20261222mod2" defer></script>
-  <script src="js/27-admin-releves-courriel.js?v=20261222mod2" defer></script>
-  <script src="js/28-outils-assistant-vocal.js?v=20261222mod2" defer></script>
-  <script src="js/29-outils-analyse-vocale.js?v=20261222mod2" defer></script>
-  <script src="js/30-finances.js?v=20261222mod2" defer></script>
-  <script src="js/31-finances-wave.js?v=20261222mod2" defer></script>
-  <script src="js/32-app-session.js?v=20261222mod2" defer></script>
-  <script src="js/33-app-filtres-periodes.js?v=20261222mod2" defer></script>
-  <script src="js/34-recherche-globale.js?v=20261222mod2" defer></script>
-  <script src="js/35-ventes-saisie.js?v=20261222mod2" defer></script>
-  <script src="js/36-ventes-import-csv.js?v=20261222mod2" defer></script>
-  <script src="js/37-admin-cloture-mois.js?v=20261222mod2" defer></script>
-  <script src="js/38-app-aide-mot-de-passe.js?v=20261222mod2" defer></script>
-  <script src="js/39-accueil-vue-ensemble.js?v=20261222mod2" defer></script>
-  <script src="js/40-app-navigation-mobile.js?v=20261222mod2" defer></script>
-  <script src="js/41-accueil-calendrier.js?v=20261222mod2" defer></script>
-  <script src="js/99-demarrage.js?v=20261222mod2" defer></script>
+  <script src="js/01-socle-config-utilitaires.js?v=20261222ui5" defer></script>
+  <script src="js/02-socle-synchronisation.js?v=20261222ui5" defer></script>
+  <script src="js/03-socle-preuves-stockage.js?v=20261222ui5" defer></script>
+  <script src="js/04-kpi-base.js?v=20261222ui5" defer></script>
+  <script src="js/05-ventes-audit-corbeille.js?v=20261222ui5" defer></script>
+  <script src="js/06-ventes-report-mensuel.js?v=20261222ui5" defer></script>
+  <script src="js/07-app-vue-admin-vendeur.js?v=20261222ui5" defer></script>
+  <script src="js/08-notifications-push.js?v=20261222ui5" defer></script>
+  <script src="js/09-telephone-rouge.js?v=20261222ui5" defer></script>
+  <script src="js/10-app-connexion-navigation.js?v=20261222ui5" defer></script>
+  <script src="js/11-kpi-tableau-affichage.js?v=20261222ui5" defer></script>
+  <script src="js/12-objectifs-clients.js?v=20261222ui5" defer></script>
+  <script src="js/13-notifications-temps-reel.js?v=20261222ui5" defer></script>
+  <script src="js/14-ventes-preuves.js?v=20261222ui5" defer></script>
+  <script src="js/15-equipe-cadence-bonus.js?v=20261222ui5" defer></script>
+  <script src="js/16-kpi-moteur.js?v=20261222ui5" defer></script>
+  <script src="js/17-kpi-import.js?v=20261222ui5" defer></script>
+  <script src="js/18-chat.js?v=20261222ui5" defer></script>
+  <script src="js/19-chat-avatars-affichage.js?v=20261222ui5" defer></script>
+  <script src="js/20-app-chargement-donnees.js?v=20261222ui5" defer></script>
+  <script src="js/21-equipe-objectifs.js?v=20261222ui5" defer></script>
+  <script src="js/22-equipe-relances-resume.js?v=20261222ui5" defer></script>
+  <script src="js/23-classement.js?v=20261222ui5" defer></script>
+  <script src="js/24-ventes-commissions-formulaire.js?v=20261222ui5" defer></script>
+  <script src="js/25-ventes-tableau-admin.js?v=20261222ui5" defer></script>
+  <script src="js/26-admin-tableau-de-bord.js?v=20261222ui5" defer></script>
+  <script src="js/27-admin-releves-courriel.js?v=20261222ui5" defer></script>
+  <script src="js/28-outils-assistant-vocal.js?v=20261222ui5" defer></script>
+  <script src="js/29-outils-analyse-vocale.js?v=20261222ui5" defer></script>
+  <script src="js/30-finances.js?v=20261222ui5" defer></script>
+  <script src="js/31-finances-wave.js?v=20261222ui5" defer></script>
+  <script src="js/32-app-session.js?v=20261222ui5" defer></script>
+  <script src="js/33-app-filtres-periodes.js?v=20261222ui5" defer></script>
+  <script src="js/34-recherche-globale.js?v=20261222ui5" defer></script>
+  <script src="js/35-ventes-saisie.js?v=20261222ui5" defer></script>
+  <script src="js/36-ventes-import-csv.js?v=20261222ui5" defer></script>
+  <script src="js/37-admin-cloture-mois.js?v=20261222ui5" defer></script>
+  <script src="js/38-app-aide-mot-de-passe.js?v=20261222ui5" defer></script>
+  <script src="js/39-accueil-vue-ensemble.js?v=20261222ui5" defer></script>
+  <script src="js/40-app-navigation-mobile.js?v=20261222ui5" defer></script>
+  <script src="js/41-accueil-calendrier.js?v=20261222ui5" defer></script>
+  <script src="js/42-chiffres-animes.js?v=20261222ui5" defer></script>
+  <script src="js/99-demarrage.js?v=20261222ui5" defer></script>
 
 
   <!-- MODALE DÉTAIL JOURNALIER CALENDRIER (ADMIN UNIQUEMENT) -->

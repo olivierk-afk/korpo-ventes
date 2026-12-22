@@ -271,29 +271,19 @@
             <span class="text-lg leading-none mb-0.5">💵</span>
             <span class="truncate max-w-full">Ventes</span>
           </button>
+          <button type="button" id="btn-nav-sale" onclick="closeMobileNavPopup(); openNewSaleDrawer()" aria-label="Déclarer une vente" class="kx-plus">+</button>
           <button type="button" onclick="openMobileNavPopup('perf')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="relative flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-[11px] font-bold transition text-slate-300 hover:text-white active:scale-95">
             <span class="text-lg leading-none mb-0.5">📊</span>
             <span class="truncate max-w-full">Perf.</span>
           </button>
-          <button type="button" onclick="openMobileNavPopup('outils')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="relative flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-[11px] font-bold transition text-slate-300 hover:text-white active:scale-95">
+          <button type="button" id="btn-nav-outils" onclick="openMobileNavPopup('outils')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="relative flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-[11px] font-bold transition text-slate-300 hover:text-white active:scale-95">
             <span class="text-lg leading-none mb-0.5">🧰</span>
+            <span class="chat-unread-badge kx-nav-badge hidden">0</span>
             <span class="truncate max-w-full">Outils</span>
           </button>
         `;
 
-        const lastBtnHtml = isAdmin ? `
-          <button type="button" id="btn-mobile-admin-trigger" onclick="openMobileAdminDrawer()" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="relative flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-[11px] font-bold transition text-amber-300 hover:text-white active:scale-95">
-            <span class="text-lg leading-none mb-0.5">🛡️</span>
-            <span class="truncate max-w-full">Admin</span>
-          </button>
-        ` : `
-          <button type="button" data-tab="tab-classement" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="nav-btn relative flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-[11px] font-bold transition text-slate-300 hover:text-white active:scale-95">
-            <span class="text-lg leading-none mb-0.5">🏆</span>
-            <span class="truncate max-w-full">Équipe</span>
-          </button>
-        `;
-
-        mobileGrid.innerHTML = primaryHtml + lastBtnHtml;
+        mobileGrid.innerHTML = primaryHtml;
       }
 
       // 2. Tiroir mobile Admin (grosses tuiles tactiles)
@@ -313,23 +303,17 @@
       // 3. Menu latéral gauche sur ordinateur (>= 1024px)
       const desktopNav = document.getElementById('desktop-sidebar-nav');
       if (desktopNav) {
-        const renderGroup = (title, items) => `
-          <div class="space-y-1">
-            <div class="px-3 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">${title}</div>
-            ${items.map(t => `
-              <button type="button" data-tab="${t.id}" class="nav-btn w-full px-3 py-2.5 text-xs font-bold rounded-xl transition flex items-center gap-2.5 text-slate-300 hover:text-white hover:bg-slate-800">
-                <span class="text-base leading-none">${t.icon}</span>
-                <span class="truncate">${t.label}</span>
-              </button>
-            `).join('')}
-          </div>
-        `;
-        desktopNav.innerHTML =
-          renderGroup('Accueil', [{ id: 'tab-overview', icon: '🏠', shortLabel: 'Accueil', label: "Vue d'ensemble" }]) +
-          renderGroup('Mon espace', primaryItems.slice(0, 2)) +
-          renderGroup('Performance', primaryItems.slice(2, 4)) +
-          renderGroup('Terrain', [{ id: 'tab-outils', icon: '🧰', shortLabel: 'Outils', label: 'Outils' }, primaryItems[4]]) +
-          (adminItems.length ? renderGroup('Administration', adminItems) : '');
+        const pill = (id, label) => `<button type="button" data-tab="${id}" class="nav-btn kx-tab text-slate-300">${label}</button>`;
+        const adminShort = { 'tab-admin-ventes': 'Toutes les ventes', 'tab-admin-dashboard': 'Tableau de bord' };
+        desktopNav.innerHTML = `<div class="kx-tabs">${
+          [['tab-overview', 'Accueil'], ['tab-mes-ventes', 'Ventes'], ['tab-mes-commissions', 'Commissions'], ['tab-kpi', 'KPI'],
+           ['tab-classement', 'Classement'], ['tab-outils', 'Outils'], ['tab-route', 'Trajet']].map(([id, l]) => pill(id, l)).join('')
+        }</div>${adminItems.length ? `<details class="kx-admin"><summary>Admin ▾</summary><div>${
+          adminItems.map(t => pill(t.id, adminShort[t.id] || t.shortLabel)).join('')
+        }</div></details>` : ''}`;
+        desktopNav.querySelector('.kx-admin')?.addEventListener('click', (e) => {
+          if (e.target.closest('.nav-btn')) e.currentTarget.open = false;
+        });
       }
 
       document.querySelectorAll('.nav-btn').forEach(btn => {

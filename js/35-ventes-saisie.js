@@ -2,12 +2,24 @@
       renderGlobalClientSearchResults(e.target.value);
     });
     document.getElementById('global-client-search-input')?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.keyCode === 13) {
+      const items = [...document.querySelectorAll('#global-client-search-results [data-cmdk]')];
+      if (!items.length) return;
+      let i = Math.max(0, items.findIndex(el => el.classList.contains('is-sel')));
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
-        const firstBtn = document.querySelector('#global-client-search-results [data-nav-sale-id]');
-        if (firstBtn) {
-          navigateToSaleRecord(firstBtn.getAttribute('data-nav-sale-id'));
-        }
+        items[i].classList.remove('is-sel');
+        i = (i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+        items[i].classList.add('is-sel');
+        items[i].scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        items[i].click();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !document.getElementById('screen-app')?.classList.contains('hidden')) {
+        e.preventDefault();
+        openGlobalClientSearch();
       }
     });
     document.getElementById('global-client-search-results')?.addEventListener('pointerdown', (e) => {

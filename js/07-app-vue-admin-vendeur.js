@@ -337,16 +337,18 @@
       window._celebrationTimer = setTimeout(closeOverlay, 5600);
     }
 
+    // Notifications au style Sonner : empilées, déployées au survol, refermables
     function toast(msg, type = 'success') {
       const container = document.getElementById('toast-container');
       const el = document.createElement('div');
-      const colors = type === 'error'
-        ? 'bg-rose-600 text-white shadow-rose-600/20'
-        : 'bg-slate-900 text-white shadow-slate-900/20';
-      el.className = `${colors} text-xs font-semibold px-4 py-3 rounded-xl shadow-xl transition-opacity flex items-center gap-2`;
-      el.innerHTML = `<span>${type === 'error' ? '⚠' : '✓'}</span><span>${esc(msg)}</span>`;
+      el.className = `sn-toast sn-${type === 'error' ? 'error' : 'success'}`;
+      el.setAttribute('role', type === 'error' ? 'alert' : 'status');
+      el.innerHTML = `<span class="sn-ico" aria-hidden="true">${type === 'error' ? '!' : '✓'}</span><span class="sn-msg">${esc(msg)}</span><button type="button" class="sn-x" aria-label="Fermer">✕</button>`;
+      const close = () => { el.classList.add('sn-out'); setTimeout(() => el.remove(), 250); };
+      el.querySelector('.sn-x').onclick = close;
       container.appendChild(el);
-      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3500);
+      while (container.children.length > 4) container.firstElementChild.remove();
+      setTimeout(close, type === 'error' ? 6000 : 3800);
     }
 
     function askConfirm(title, message) {
@@ -407,7 +409,7 @@
         el.textContent = isDark ? 'Passer en mode clair' : 'Passer en mode sombre';
       });
       const metaTheme = document.querySelector('meta[name="theme-color"]');
-      if (metaTheme) metaTheme.setAttribute('content', isDark ? '#090d16' : '#0f172a');
+      if (metaTheme) metaTheme.setAttribute('content', isDark ? '#19191a' : '#f1f0ea');
     }
 
     window.toggleColorTheme = () => {

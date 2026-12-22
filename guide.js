@@ -8,7 +8,7 @@
   const W = { // étapes communes
     welcome: { tab: 'tab-mes-ventes', icon: '👋', t: 'Bienvenue sur Korpo Ventes', d: 'Ce guide rapide te montre où déclarer tes ventes, suivre tes commissions et planifier ta journée. Tu pourras le revoir en tout temps depuis le menu de ton compte.' },
     route: { tab: 'tab-route', icon: '🧭', t: 'Optimiseur de trajet', sel: nav('tab-route'), d: 'Entre ton adresse de départ et jusqu\'à 8 arrêts : l\'app trouve l\'ordre le plus court et ouvre le trajet dans Waze ou Google Maps. Choisis chaque adresse dans les suggestions pour plus de précision.' },
-    chat: { icon: '🏆', t: 'Chat d\'équipe', sel: ['#btn-floating-chat-bubble', '#desktop-sidebar button[onclick="openTeamChatModal()"]'], d: 'Korpo Top Earner : le chat de l\'équipe, pour échanger et partager les bonnes nouvelles.' },
+    chat: { icon: '🏆', t: 'Chat d\'équipe', sel: ['#btn-nav-outils', '#btn-floating-chat-bubble', '#desktop-sidebar button[onclick="openTeamChatModal()"]'], d: 'Korpo Top Earner : le chat de l\'équipe, pour échanger et partager les bonnes nouvelles.' },
     phone: { icon: '☎️', t: 'Téléphone rouge', req: 1, sel: ['#btn-header-red-phone'], d: 'Un deal urgent à closer ? Ce bouton appelle directement le directeur pour t\'aider.' },
     bell: { icon: '🔔', t: 'Notifications', req: 1, sel: ['#btn-admin-notif'], d: 'Les mentions du chat et les ventes à confirmer apparaissent ici.' },
     refresh: { icon: '🔄', t: 'Actualiser', sel: ['#btn-refresh'], d: 'Si les données semblent en retard, appuie ici pour les recharger.' },
@@ -16,7 +16,7 @@
   };
   const REP = [
     W.welcome,
-    { tab: 'tab-mes-ventes', icon: '💵', t: 'Déclarer une vente', sel: ['#btn-mobile-fab-sale', '#desktop-sidebar button[onclick="openNewSaleDrawer()"]'], d: 'Appuie sur « Déclarer une vente ». Tous les champs sont obligatoires, car ils servent à la comptabilité. Ta commission estimée s\'affiche avant d\'enregistrer. Tu peux aussi dicter la vente à la voix.' },
+    { tab: 'tab-mes-ventes', icon: '💵', t: 'Déclarer une vente', sel: ['#btn-nav-sale', '#btn-mobile-fab-sale', '#desktop-sidebar button[onclick="openNewSaleDrawer()"]'], d: 'Appuie sur « Déclarer une vente ». Tous les champs sont obligatoires, car ils servent à la comptabilité. Ta commission estimée s\'affiche avant d\'enregistrer. Tu peux aussi dicter la vente à la voix.' },
     { tab: 'tab-mes-commissions', icon: '💰', t: 'Mes commissions', sel: nav('tab-mes-commissions'), d: 'Le détail de tes commissions, vente par vente, avec leur statut (payé ou non payé).' },
     { tab: 'tab-kpi', icon: '📊', t: 'Tableau KPI', sel: nav('tab-kpi'), d: 'Suis tes objectifs du mois. Chaque jour, note tes rendez-vous bookés et réalisés : les compteurs du jour se remettent à zéro à minuit.' },
     { tab: 'tab-classement', icon: '🏆', t: 'Classement de l\'équipe', sel: nav('tab-classement'), d: 'Les volumes signés et la progression vers les objectifs de l\'équipe. Les commissions de chacun restent privées.' },

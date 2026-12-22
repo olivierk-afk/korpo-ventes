@@ -43,7 +43,7 @@
       const all = getAllSearchableSalesForCurrentUser();
 
       const matches = !q
-        ? all.slice(0, 12)
+        ? all.slice(0, 6)
         : all.filter(v => {
             const hay = `${v._cli} ${v._ent} ${v._rep} ${v.note || ''} ${v.date_vente || ''}`
               .toLowerCase()
@@ -58,17 +58,29 @@
           : `${all.length} dossier(s) au total`;
       }
 
+      const plain = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+      const commandes = [
+        ...[...document.querySelectorAll('#desktop-sidebar-nav .nav-btn')].map(b => ({ label: b.textContent.trim(), action: `switchTab('${b.dataset.tab}')` })),
+        { label: 'Déclarer une vente', action: 'openNewSaleDrawer()' },
+        { label: 'Canal d’équipe', action: 'openTeamChatModal()' }
+      ].filter(c => !q || plain(c.label).includes(q));
+      const groupeCommandes = commandes.length
+        ? `<div class="ck-group">Aller à</div>` + commandes.map(c => `<button type="button" data-cmdk onclick="closeGlobalClientSearch(); ${c.action}" class="ck-item"><span>${esc(c.label)}</span><span class="ck-hint">↵</span></button>`).join('')
+        : '';
+      const marquer = () => box.querySelector('[data-cmdk]')?.classList.add('is-sel');
+
       if (!matches.length) {
-        box.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">Aucun client ou dossier ne correspond à « ${esc(rawQuery)} ».</div>`;
+        box.innerHTML = groupeCommandes || `<div class="ck-empty">Aucun résultat pour « ${esc(rawQuery)} ».</div>`;
+        marquer();
         return;
       }
 
       const isAdmin = currentProfile?.role === 'admin';
-      box.innerHTML = matches.map(v => {
+      const dossiers = `<div class="ck-group">Clients et dossiers</div>` + matches.map(v => {
         const isSuivi = (v.note || '').toUpperCase().includes('[SUIVI]');
         const cleanNote = cleanDisplaySaleNote(v.note);
         return `
-          <button type="button" data-nav-sale-id="${v.id}" onclick="navigateToSaleRecord('${escJs(v.id)}')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="w-full text-left p-3.5 sm:px-5 hover:bg-indigo-50/70 active:bg-indigo-100/70 transition flex items-center justify-between gap-3 cursor-pointer">
+          <button type="button" data-cmdk data-nav-sale-id="${v.id}" onclick="navigateToSaleRecord('${escJs(v.id)}')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="ck-item">
             <div class="min-w-0 space-y-1">
               <div class="flex items-center flex-wrap gap-1.5">
                 ${entBadge(v._ent)}
@@ -86,11 +98,14 @@
             <div class="text-right shrink-0 tabular-nums">
               <div class="text-sm font-extrabold text-slate-900">${fmtMoney(v.valeur)}</div>
               <div class="text-[11px] font-bold text-emerald-600">+ ${fmtMoney(v._comm)}</div>
-              <div class="text-[10px] font-bold text-indigo-600 mt-0.5">Ouvrir la fiche →</div>
+              
             </div>
           </button>
         `;
       }).join('');
+      // Avec une recherche, les clients passent avant les pages
+      box.innerHTML = q || window.innerWidth < 640 ? dossiers + groupeCommandes : groupeCommandes + dossiers;
+      marquer();
     }
 
     window._globalClientFilterQuery = '';

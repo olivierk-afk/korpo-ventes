@@ -49,19 +49,27 @@ window.openMobileNavPopup = (group) => {
     }
   };
 
+  if (currentProfile?.role === 'admin') menus.outils.items.unshift({ icon: '🛡️', label: 'Administration', action: 'openMobileAdminDrawer()' });
   const cfg = menus[group];
   if (!cfg) return;
   titleEl.textContent = cfg.title;
   itemsEl.innerHTML = cfg.items.map(it => `
     <button type="button" onclick="closeMobileNavPopup(); ${it.action}" class="mobile-nav-popup-item cursor-pointer">
-      <span class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-lg shrink-0">${it.icon}</span>
-      <span class="min-w-0 flex-1">
-        <span class="block text-sm font-extrabold text-slate-900 dark:text-white leading-tight">${it.label}</span>
-        <span class="block text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">${it.desc}</span>
-      </span>
+      <span aria-hidden="true">${it.icon}</span><span>${it.label}</span>
     </button>
   `).join('');
 
   backdrop.classList.remove('hidden');
-};
 
+  // Petite bulle placée juste au-dessus de l'option touchée
+  const card = document.getElementById('mobile-nav-popup-card');
+  const btn = document.querySelector(`#mobile-bottom-nav-grid [onclick="openMobileNavPopup('${group}')"]`);
+  if (card && btn) {
+    const r = btn.getBoundingClientRect();
+    const w = card.offsetWidth;
+    const left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8);
+    card.style.left = `${left}px`;
+    card.style.bottom = `${window.innerHeight - r.top + 10}px`;
+    card.style.setProperty('--pointe', `${r.left + r.width / 2 - left}px`);
+  }
+};

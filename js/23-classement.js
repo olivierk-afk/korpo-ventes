@@ -790,6 +790,8 @@
         };
       }).filter(r => !isRepArchived(r.nom) && !isRepArchived(r.id) || r.total > 0 || r.dealsCount > 0).sort((a, b) => b.total - a.total);
 
+      if (rankPeriod.mode === 'this_month') window._korpoRankMois = enriched.map(r => ({ nom: r.nom, total: r.total }));
+
       const teamTotalVol = enriched.reduce((s, r) => s + r.total, 0);
       const teamTotalTarget = enriched.reduce((s, r) => s + r.repTarget, 0);
       const teamTotalDeals = enriched.reduce((s, r) => s + r.dealsCount, 0);
