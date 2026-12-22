@@ -27,7 +27,7 @@
         .replace(/in|ain|ein|yn/g, 'i')
         .replace(/on|om/g, 'o')
         .replace(/h/g, '')
-        .replace(/(.)+/g, '$1');
+        .replace(/(.)\1+/g, '$1');
     }
 
     function levenshteinDistance(a, b) {
@@ -46,87 +46,82 @@
       return dp[s.length][t.length];
     }
 
+    // Lit les montants dictés, en chiffres ou en mots (« quatorze mille cinq cents », « 14 mille 5 »).
+    // Les autres mots sont rendus tels quels, avec leurs accents, pour retrouver le nom du client.
+    const VOICE_NUMBER_WORDS = {
+      zero: 0, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9,
+      dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16,
+      vingt: 20, vingts: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60,
+      septante: 70, octante: 80, huitante: 80, nonante: 90
+    };
+
     function parseFrenchSpokenNumbers(text) {
-      let s = String(text || '').toLowerCase()
-        .replace(/ | /g, ' ')
-        // Homophones québécois fréquents sur les chiffres dictés
-        .replace(/(?:huile|huite)/g, 'huit')
-        .replace(/(?:sang|sans|sent|sens)(?=\s*(?:dollars?|piastres?|mille|\d))/g, 'cent')
-        .replace(/(?:dis|dit|dix)/g, 'dix')
-        .replace(/(?:vin|vins|vain|vint)(?=\s*(?:mille|dollars?|piastres?|et|un|deux|trois|quatre|cinq|six|sept|huit|neuf|\d))/g, 'vingt')
-        .replace(/(?:francs?|euros?|dollars?|piastres?|pellets?|cad|\$)/gi, ' ')
-        // Décimales dictées explicitement (« virgule 50 », « point 75 », « et 50 sous », « et demi »)
-        .replace(/(?:et\s+)?(\d{1,2})\s*(?:sous|cents?)/gi, '.$1')
-        .replace(/\s*(?:virgule|point)\s*(\d{1,2})/gi, '.$1');
-
-      // Regrouper les milliers avec espaces/virgules/points entre chiffres :
-      // ex. "14 500" -> "14500", "12,500" -> "12500", "14.500" -> "14500"
-      s = s.replace(/(\d{1,3})(?:[\s,.](\d{3}))+/g, (m) => m.replace(/[\s,.]+/g, ''));
-
-      // Formes mixtes chiffres + mots en français québécois :
-      // ex. "14 mille 500" -> "14500", "14 mille 5" -> "14500", "14 mille et demi" -> "14500", "14k" -> "14000"
-      s = s
-        .replace(/(\d+(?:\.\d+)?)\s*mille\s*et\s*demi/gi, (_, m) => String(Math.round(parseFloat(m) * 1000 + 500)))
-        .replace(/(\d+)\s*mille\s*(\d{1,3})/gi, (_, m, rest) => {
-          const rNum = parseInt(rest, 10);
-          const add = rest.length === 1 ? rNum * 100 : rNum;
-          return String(parseInt(m, 10) * 1000 + add);
-        })
-        .replace(/(\d+(?:\.\d+)?)\s*mille/gi, (_, m) => String(Math.round(parseFloat(m) * 1000)))
-        .replace(/(\d+(?:\.\d+)?)\s*k/gi, (_, k) => String(Math.round(parseFloat(k) * 1000)))
-        .replace(/(\d+)\s*cents?/gi, (_, c) => String(parseInt(c, 10) * 100));
-
-      // Conversion complète des nombres écrits en toutes lettres (supporte septante/octante/nonante + formes composées)
-      const units = {
-        'zero': 0, 'zéro': 0, 'un': 1, 'une': 1, 'deux': 2, 'trois': 3, 'quatre': 4,
-        'cinq': 5, 'six': 6, 'sept': 7, 'huit': 8, 'neuf': 9, 'dix': 10,
-        'onze': 11, 'douze': 12, 'treize': 13, 'quatorze': 14, 'quinze': 15,
-        'seize': 16, 'dix-sept': 17, 'dix sept': 17, 'dix-huit': 18, 'dix huit': 18,
-        'dix-neuf': 19, 'dix neuf': 19, 'vingt': 20, 'vingts': 20, 'trente': 30, 'quarante': 40,
-        'cinquante': 50, 'soixante': 60, 'septante': 70, 'soixante-dix': 70, 'soixante dix': 70,
-        'octante': 80, 'huitante': 80, 'quatre-vingt': 80, 'quatre-vingts': 80, 'quatre vingt': 80,
-        'nonante': 90, 'quatre-vingt-dix': 90, 'quatre vingt dix': 90
-      };
-
-      const wordGroupRegex = /((?:(?:zero|zéro|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingts?|trente|quarante|cinquante|soixante|septante|octante|huitante|nonante|quatre-vingts?|quatre\s+vingts?|cents?|mille|et|demi|\d+)[\s-]*)+)/gi;
-      s = s.replace(wordGroupRegex, (match) => {
-        const clean = match.trim();
-        if (!/(mille|cent|vingt|trente|quarante|cinquante|soixante|septante|octante|nonante|quatorze|quinze|douze|treize|seize|onze|dix|deux|trois|quatre|cinq|six|sept|huit|neuf)/i.test(clean)) {
-          return match;
+      const raw = String(text || '')
+        .replace(/[\u00a0\u202f]/g, ' ')
+        .replace(/(\d{1,3}(?:[ ,.]\d{3})+)(?!\d)/g, m => m.replace(/[ ,.]/g, ''))
+        .replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2')
+        .replace(/(\d)\s*\$/g, '$1 ')
+        .replace(/(\d)\s*k(?![\p{L}])/giu, '$1 mille ')
+        .split(/(\s+|-|(?<![\d])[.,;:!?]|[.,;:!?](?![\d]))/)
+        .filter(t => t && !/^(\s+|-|[.,;:!?])$/.test(t));
+      const keys = raw.map(t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+      const isDigits = k => /^\d+(\.\d{1,2})?$/.test(k);
+      const isStrong = k => isDigits(k) || k === 'cent' || k === 'cents' || k === 'mille' || (k in VOICE_NUMBER_WORDS && k !== 'un' && k !== 'une');
+      const out = [];
+      let i = 0;
+      while (i < raw.length) {
+        const startsNumber = isStrong(keys[i]) || ((keys[i] === 'un' || keys[i] === 'une') && /^(mille|cents?)$/.test(keys[i + 1] || ''));
+        if (!startsNumber) {
+          if (!/^(dollars?|piastres?|cad|\$)$/.test(keys[i])) out.push(raw[i]);
+          i++;
+          continue;
         }
-        const tokens = clean.split(/[\s-]+/).filter(Boolean);
-        let total = 0;
-        let current = 0;
-        let matchedAny = false;
-        for (const tok of tokens) {
-          if (tok === 'et') continue;
-          if (tok === 'demi') {
-            total += 500;
-            matchedAny = true;
-          } else if (/^\d+$/.test(tok)) {
-            current += parseInt(tok, 10);
-            matchedAny = true;
-          } else if (tok === 'cent' || tok === 'cents') {
-            current = (current === 0 ? 1 : current) * 100;
-            matchedAny = true;
-          } else if (tok === 'mille') {
-            total += (current === 0 ? 1 : current) * 1000;
-            current = 0;
-            matchedAny = true;
-          } else if (units[tok] !== undefined) {
-            current += units[tok];
-            matchedAny = true;
+        let total = 0, current = 0, afterMille = false, cents = 0;
+        for (; i < raw.length; i++) {
+          const k = keys[i], next = keys[i + 1] || '';
+          if (/^(dollars?|piastres?)$/.test(k)) {
+            // « 500 dollars et 50 sous »
+            if (next === 'et' && isDigits(keys[i + 2] || '') && /^(sous|cents?)$/.test(keys[i + 3] || '')) {
+              cents = Number(keys[i + 2]) / 100;
+              i += 4;
+            } else i++;
+            break;
           }
+          if (k === 'et') {
+            if (next === 'demi') {
+              if (afterMille && !current) total += 500;                  // « mille et demi »
+              else if (current && current % 100 === 0) current += 50;    // « cinq cents et demi »
+              else if (!total && current < 100) current = current * 1000 + 500; // « 14 et demi »
+              i++;
+              continue;
+            }
+            if (isStrong(next) || next === 'un' || next === 'une') continue;
+            break;
+          }
+          if ((k === 'virgule' || k === 'point') && isDigits(next)) { cents = Number('0.' + next); i += 2; break; }
+          if (k === 'cent' || k === 'cents') { current = (current || 1) * 100; continue; }
+          if (k === 'mille') { total += (current || 1) * 1000; current = 0; afterMille = true; continue; }
+          let n;
+          if (isDigits(k)) n = Number(k);
+          else if (k in VOICE_NUMBER_WORDS) n = VOICE_NUMBER_WORDS[k];
+          else break;
+          const tail = current % 100;
+          if (n === 20 && tail === 4) current += 76;                       // quatre-vingt
+          else if (current === 0) current = n;
+          else if (tail === 0 && n < 100) current += n;                    // cinq cent vingt
+          else if (tail >= 20 && tail % 10 === 0 && n < 20) current += n;   // soixante douze
+          else if ((tail === 10 || tail === 70 || tail === 90) && n >= 7 && n <= 9) current += n; // dix-sept
+          else if (!total && current >= 10 && current < 100 && n >= 1 && n <= 9) { // « 14 5 » ou « quatorze cinq cents »
+            current = current * 1000 + n * 100;
+            if (/^cents?$/.test(next)) i++;
+          }
+          else break;
         }
-        return matchedAny ? ` ${total + current} ` : match;
-      });
-
-      // Raccourci québécois après conversion : "14 5" -> 14500, "14 500" -> 14500
-      s = s
-        .replace(/(\d{1,3})\s+(\d{3})/g, '$1$2')
-        .replace(/(\d{1,2})\s+([1-9])/g, (_, thousands, hundredsDigit) => String(parseInt(thousands, 10) * 1000 + parseInt(hundredsDigit, 10) * 100));
-
-      return s;
+        // « quatorze mille cinq » se dit pour 14 500
+        if (afterMille && current >= 1 && current <= 9) current *= 100;
+        out.push(String(total + current + cents));
+      }
+      return out.join(' ');
     }
 
     function flashVoiceFilledField(el) {
@@ -141,6 +136,25 @@
         .split(/\s+/)
         .map(part => part.split('-').map(sub => sub ? (sub[0].toUpperCase() + sub.slice(1).toLowerCase()) : '').join('-'))
         .join(' ');
+    }
+
+    function findKnownClientInPhrase(text, entId) {
+      const words = normalizePhoneticFr(text).split(' ');
+      const all = state.clients || [];
+      const ofCompany = all.filter(c => String(c.entreprise_id) === String(entId));
+      let best = '';
+      for (const list of [ofCompany, all]) {
+        for (const c of list) {
+          const name = normalizePhoneticFr(c.nom), size = name.split(' ').length, skel = phoneticSkeletonFr(c.nom);
+          if (name.length < 5 || name.length <= best.length) continue;
+          for (let i = 0; i + size <= words.length; i++) {
+            const piece = words.slice(i, i + size).join(' ');
+            if (piece === name || (skel.length >= 6 && phoneticSkeletonFr(piece) === skel)) { best = c.nom; break; }
+          }
+        }
+        if (best) return best;
+      }
+      return '';
     }
 
     function matchExistingClientFuzzy(spokenClient, entId) {
@@ -167,8 +181,10 @@
       for (const c of allPool) {
         const cn = normalizePhoneticFr(c.nom);
         if (cn.length < 4) continue;
-        if (cn.includes(normClean) || normClean.includes(cn)) return c.nom;
-        const maxAllowed = cn.length >= 10 ? 3 : 2;
+        const pad = x => ` ${x} `;
+        if (normClean.includes(' ') && pad(cn).includes(pad(normClean))) return c.nom;
+        if (cn.includes(' ') && pad(normClean).includes(pad(cn))) return c.nom;
+        const maxAllowed = cn.length >= 14 ? 3 : (cn.length >= 8 ? 2 : 1);
         const d = levenshteinDistance(cn, normClean);
         if (d <= maxAllowed && d < bestDist) {
           bestDist = d;
@@ -231,7 +247,7 @@
         const normNoAcc = normalizePhoneticFr(alt);
         if (!normNoAcc) continue;
         for (const item of entAliases) {
-          if (item.keys.some(k => normNoAcc.includes(k))) {
+          if (item.keys.some(k => ` ${normNoAcc} `.includes(` ${k} `))) {
             for (const opt of entSel.options) {
               const optNorm = normalizePhoneticFr(opt.textContent);
               if (optNorm.includes(item.match)) return opt;
@@ -260,6 +276,22 @@
       return null;
     }
 
+    function scoreVoiceAlternative(text) {
+      const amounts = (parseFrenchSpokenNumbers(text).match(/\d+(?:\.\d+)?/g) || []).some(n => Number(n) >= 50);
+      return (matchEntrepriseFromAlternatives([text]) ? 2 : 0) + (amounts ? 2 : 0)
+        + (findKnownClientInPhrase(text, '') ? 2 : 0)
+        + (/\b(?:ots|suivi|depot|recu|confirmer)\b/.test(normalizePhoneticFr(text)) ? 1 : 0);
+    }
+
+    function pickBestVoiceAlternative(list) {
+      let best = list[0], top = scoreVoiceAlternative(list[0]);
+      for (const alt of list.slice(1)) {
+        const score = scoreVoiceAlternative(alt);
+        if (score > top) { best = alt; top = score; }
+      }
+      return best;
+    }
+
     // Parseur intelligent d'une phrase complète (ex. "Toitex Jean Tremblay 14500 OTS dépôt reçu janvier contrat Est 3505")
     // Permet de dicter TOUTE la vente d'un seul trait, peu importe l'étape active !
     function parseFullSentenceSaleIntoForm(rawPhrase) {
@@ -271,23 +303,26 @@
       // 1. Entreprise
       const matchedEnt = matchEntrepriseFromAlternatives([original]);
       const entSel = document.getElementById('vente-entreprise');
+      const contractPattern = /(?<!(?:montant|total|prix|client|valeur|vente|c)[\s'’])\b(?:estimation|soumission|contrat|est)\b\s*[-#:]?\s*((?=[a-z-]*\d)[a-z0-9-]{2,15})\b/i;
+      const numText = parseFrenchSpokenNumbers(original
+        .replace(new RegExp(contractPattern.source, 'gi'), ' ')
+        .replace(/\b(janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre|en)\s+20\d\d\b/gi, '$1'));
+      const nums = Array.from(numText.matchAll(/(\d+(?:\.\d{1,2})?)/g)).map(m => parseFloat(m[1])).filter(n => n >= 50);
+      const signals = [matchedEnt, nums.length, /\b(?:ots|o t s|suivi|relance|depot|confirmer|recu|contrat|client)\b/.test(norm)].filter(Boolean).length;
+      if (signals < 2 && !(matchedEnt && original.split(/\s+/).length >= 3)) return { count: 0, summary: [], found: {} };
+      const found = {};
       if (matchedEnt && entSel) {
         entSel.value = matchedEnt.value;
+        found.entreprise = true;
         applyCompanyDepositRule();
         flashVoiceFilledField(entSel);
         filledSummary.push(matchedEnt.textContent.trim());
       }
 
-      // 2. Montant (exclure les années 2025..2030 et numéros de contrat précédés de "est"/"contrat")
-      const withoutContractAndYears = original
-        .replace(/(?:est|contrat)\s*[-#:]?\s*[a-z0-9-]{2,15}/gi, ' ')
-        .replace(/20(?:2[4-9]|3\d)/g, ' ');
-      const numText = parseFrenchSpokenNumbers(withoutContractAndYears);
-      const nums = Array.from(numText.matchAll(/(\d+(?:[.,]\d{1,2})?)/g))
-        .map(m => parseAmount(m[1]))
-        .filter(n => !isNaN(n) && n >= 50);
+      // 2. Montant
       if (nums.length) {
-        const amount = Math.max(...nums);
+        found.montant = true;
+        const amount = /\b(?:plutot|correction|je veux dire)\b/.test(norm) ? nums[nums.length - 1] : Math.max(...nums);
         const valEl = document.getElementById('vente-valeur');
         if (valEl) {
           valEl.value = amount.toFixed(2).replace(/\.00$/, '');
@@ -299,11 +334,11 @@
       // 3. Type OTS / Suivi
       const kpiSel = document.getElementById('vente-type-kpi');
       if (kpiSel) {
-        if (/(?:suivi|suivis|relance)/i.test(norm)) {
+        if (/\b(?:suivi|suivis|relance)\b/i.test(norm)) {
           kpiSel.value = 'SUIVI';
           flashVoiceFilledField(kpiSel);
           filledSummary.push('Suivi');
-        } else if (/(?:ots|o t s|au ts|hotesse|sur place|one time)/i.test(norm)) {
+        } else if (/\b(?:ots|o t s|au ts|hotesse|sur place|one time)\b/i.test(norm)) {
           kpiSel.value = 'OTS';
           flashVoiceFilledField(kpiSel);
           filledSummary.push('OTS');
@@ -313,37 +348,40 @@
       // 4. Statut dépôt
       const depotSel = document.getElementById('vente-statut-depot');
       if (depotSel && !depotSel.disabled) {
-        if (/(?:depot recu|recu|recue|paye|virement|interac|cheque|acompte)/i.test(norm) && !/(?:pas recu|a confirmer|non recu)/i.test(norm)) {
-          depotSel.value = 'depot_recu';
-          flashVoiceFilledField(depotSel);
-          filledSummary.push('Dépôt reçu');
-        } else if (/(?:a confirmer|confirmer|attente|pas recu)/i.test(norm)) {
+        const attente = /\b(?:pas|aucun|sans|non)\b(?: \w+){0,3} (?:depot|recue?|paye|virement|cheque|acompte)\b|\b(?:a confirmer|en attente|a venir|va (?:payer|envoyer|virer|faire)|pas encore)\b/.test(norm);
+        const recu = /\b(?:recue?|paye|payee|virement|interac|cheque|acompte|depot (?:fait|pris|donne|encaisse))\b/.test(norm);
+        if (attente) {
           depotSel.value = 'a_confirmer';
           flashVoiceFilledField(depotSel);
           filledSummary.push('À confirmer');
+        } else if (recu) {
+          depotSel.value = 'depot_recu';
+          flashVoiceFilledField(depotSel);
+          filledSummary.push('Dépôt reçu');
         }
       }
 
       // 5. Mois de paiement de la commission (si un mois est mentionné dans la phrase)
       const monthTokens = [
-        { num: 1, keys: ['janvier', 'janv'] },
-        { num: 2, keys: ['fevrier', 'fevr'] },
-        { num: 3, keys: ['mars'] },
-        { num: 4, keys: ['avril', 'avr'] },
-        { num: 5, keys: ['mai'] },
-        { num: 6, keys: ['juin'] },
-        { num: 7, keys: ['juillet', 'juill'] },
-        { num: 8, keys: ['aout'] },
-        { num: 9, keys: ['septembre', 'sept'] },
-        { num: 10, keys: ['octobre', 'oct'] },
-        { num: 11, keys: ['novembre', 'nov'] },
-        { num: 12, keys: ['decembre', 'dec'] }
+        { num: 1, keys: ['janvier'] }, { num: 2, keys: ['fevrier'] }, { num: 3, keys: ['mars'] },
+        { num: 4, keys: ['avril'] }, { num: 5, keys: ['mai'] }, { num: 6, keys: ['juin'] },
+        { num: 7, keys: ['juillet'] }, { num: 8, keys: ['aout'] }, { num: 9, keys: ['septembre'] },
+        { num: 10, keys: ['octobre'] }, { num: 11, keys: ['novembre'] }, { num: 12, keys: ['decembre'] }
       ];
-      const foundMonth = monthTokens.find(mt => mt.keys.some(k => new RegExp(`\b${k}\b`, 'i').test(norm)));
+      const foundMonth = monthTokens.find(mt => mt.keys.some(k => new RegExp(`\\b${k}\\b`, 'i').test(norm)));
+      if (!foundMonth && /\b(?:mois prochain|prochain mois)\b/.test(norm)) {
+        const [y, m] = currentMonthStr.split('-').map(Number), d = new Date(y, m, 1);
+        const moisEl = document.getElementById('vente-mois-comm');
+        if (moisEl) {
+          moisEl.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          flashVoiceFilledField(moisEl);
+          filledSummary.push(formatYearMonthLabelFr(moisEl.value));
+        }
+      }
       if (foundMonth) {
         const moisEl = document.getElementById('vente-mois-comm');
         const [curY, curM] = currentMonthStr.split('-').map(Number);
-        const yearMatch = norm.match(/(20\d{2})/);
+        const yearMatch = norm.match(/\b(20\d{2})\b/);
         let targetYear = yearMatch ? parseInt(yearMatch[1], 10) : curY;
         if (!yearMatch && foundMonth.num < curM) targetYear = curY + 1;
         const resolvedYm = `${targetYear}-${String(foundMonth.num).padStart(2, '0')}`;
@@ -355,10 +393,10 @@
       }
 
       // 6. Numéro de contrat (ex. Est3505 / Est 3505 / contrat 1234)
-      const contractMatch = original.match(/(?:est|contrat)\s*[-#:]?\s*([a-z0-9-]{2,15})/i);
+      const contractMatch = original.match(contractPattern);
       if (contractMatch) {
         const noteEl = document.getElementById('vente-note');
-        const cCode = contractMatch[0].replace(/^est\s+/i, 'Est').replace(/^contrat\s*[:#-]?\s*/i, '');
+        const cCode = /^est/i.test(contractMatch[0]) ? `Est${contractMatch[1]}` : contractMatch[1];
         if (noteEl && cCode) {
           noteEl.value = cCode;
           flashVoiceFilledField(noteEl);
@@ -366,27 +404,33 @@
         }
       }
 
-      // 7. Client : isoler les mots restants qui ne sont ni la compagnie, ni un nombre, ni un mot-clé
-      let clientCandidate = original
-        .replace(/(?:toitex|toit\s*ex|maclim|ma\s*clim|monspray|mon\s*spray|verrevdm|verre\s*vdm|vdm|groupe\s*diamant\s*pro|diamant\s*pro|ornithorynque)/gi, ' ')
-        .replace(/(?:vente|vendu|pour|client|cliente|chez|montant|avant\s*taxes|dollars?|piastres?|cad|ots|o\.t\.s|suivi|depot|dépôt|recu|reçu|a\s*confirmer|à\s*confirmer|contrat|est\s*\d+|janvier|février|fevrier|mars|avril|mai|juin|juillet|août|aout|septembre|octobre|novembre|décembre|decembre|mille|cents?|vingt|trente|quarante|cinquante|soixante|quatre-vingt|quatorze|quinze|douze|treize|seize|onze|dix)/gi, ' ')
-        .replace(/[\d$.,]+/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
+      // 7. Client : les mots qui restent une fois retirés l'entreprise, les montants et les mots-clés
+      const stop = new Set(('vente vendu vendue pour client cliente chez montant avant taxes taxe ots suivi relance depot recu recue confirmer attente paye payee virement interac cheque acompte '
+        + 'contrat estimation soumission est janvier fevrier mars avril mai juin juillet aout septembre octobre novembre decembre mois prochain commission '
+        + 'plutot correction non oui sans encore fait pris donne encaisse va payer envoyer virer faire venir je veux dire a il elle on nous que qui j ai une un avec au aux dans en et pas c monsieur madame nom toitex toit tex toitec maclim ma clim monspray mon spray verrevdm verre vdm groupe diamant pro ornithorynque texte text tech twa clime clem sprey sprait sprais diament diamand').split(' '));
+      const particles = /^(?:de|la|le|les|des|du|l|d)$/i;
+      const words = parseFrenchSpokenNumbers(original.replace(new RegExp(contractPattern.source, 'gi'), ' '))
+        .split(/\s+/)
+        .filter(w => w && w.length > 1 && !/\d/.test(w) && !stop.has(normalizePhoneticFr(w)));
+      while (words.length && particles.test(words[0])) words.shift();
+      while (words.length && particles.test(words[words.length - 1])) words.pop();
+      const clientCandidate = words.join(' ');
 
-      if (clientCandidate.length >= 3) {
+      const knownClient = findKnownClientInPhrase(original, entSel?.value || '');
+      if (knownClient || clientCandidate.length >= 3) {
         const entId = entSel?.value || '';
-        const formattedCli = matchExistingClientFuzzy(clientCandidate, entId);
+        const formattedCli = knownClient || matchExistingClientFuzzy(clientCandidate, entId);
         const cliEl = document.getElementById('vente-client-nom');
         if (cliEl && formattedCli) {
           cliEl.value = formattedCli;
           flashVoiceFilledField(cliEl);
           filledSummary.push(formattedCli);
+          found.client = true;
         }
       }
 
       if (typeof updateDrawerCommissionPreview === 'function') updateDrawerCommissionPreview();
-      return { count: filledSummary.length, summary: filledSummary };
+      return { count: filledSummary.length, summary: filledSummary, found };
     }
 
     window.applyManualVoiceText = () => {
@@ -461,6 +505,8 @@
           .replace(/[.,!?]+$/g, '')
           .trim();
         if (cleanedClient.length < 2) return { ok: false, spokenAck: '' };
+        // Un montant dit à cette étape ne doit pas devenir le nom du client
+        if (!/\p{L}/u.test(parseFrenchSpokenNumbers(cleanedClient))) return { ok: false, spokenAck: '' };
         const entId = document.getElementById('vente-entreprise')?.value || '';
         const formattedClient = matchExistingClientFuzzy(cleanedClient, entId);
         const cliEl = document.getElementById('vente-client-nom');
@@ -528,7 +574,7 @@
             n.includes('aux ts') ||
             n.includes('sur place') ||
             n.includes('one time') ||
-            /(?:ots|ts|auto|eau|haut|os)/i.test(n)
+            /\b(?:ots|ts|auto|eau|haut|os)\b/i.test(n)
           ) {
             kpiSel.value = 'OTS';
             flashVoiceFilledField(kpiSel);
@@ -550,20 +596,20 @@
         }
         for (const alt of alts) {
           const n = normalizePhoneticFr(alt);
-          if (/(?:aucun depot|sans depot|pas de depot|depot non requis|non requis|pas requis|aucun requis)/i.test(n)) {
+          if (/\b(?:aucun depot|sans depot|pas de depot|depot non requis|non requis|pas requis|aucun requis)\b/i.test(n)) {
             depotSel.value = 'a_confirmer';
             applyCompanyDepositRule();
             flashVoiceFilledField(depotSel);
             if (summaryEl) summaryEl.textContent = '✓ Dépôt : À confirmer (cette entreprise exige un dépôt)';
             return { ok: true, spokenAck: 'Cette entreprise exige un dépôt, noté à confirmer' };
           }
-          if (/(?:confirmer|non|pas|aucun|attente|venir|pas recu|non recu)/i.test(n)) {
+          if (/\b(?:confirmer|non|pas|aucun|attente|venir|pas recu|non recu)\b/i.test(n)) {
             depotSel.value = 'a_confirmer';
             flashVoiceFilledField(depotSel);
             if (summaryEl) summaryEl.textContent = '✓ Dépôt : À confirmer';
             return { ok: true, spokenAck: 'À confirmer' };
           }
-          if (/(?:recu|recue|ressu|fait|paye|oui|virement|interac|cheque|acompte|depot recu|ok)/i.test(n)) {
+          if (/\b(?:recu|recue|ressu|fait|paye|oui|virement|interac|cheque|acompte|depot recu|ok)\b/i.test(n)) {
             depotSel.value = 'depot_recu';
             flashVoiceFilledField(depotSel);
             if (summaryEl) summaryEl.textContent = '✓ Dépôt : Dépôt reçu';
@@ -580,18 +626,10 @@
         const [curY, curM] = currentMonthStr.split('-').map(Number);
 
         const monthTokens = [
-          { num: 1, keys: ['janvier', 'janv'] },
-          { num: 2, keys: ['fevrier', 'fevr'] },
-          { num: 3, keys: ['mars'] },
-          { num: 4, keys: ['avril', 'avr'] },
-          { num: 5, keys: ['mai'] },
-          { num: 6, keys: ['juin'] },
-          { num: 7, keys: ['juillet', 'juill'] },
-          { num: 8, keys: ['aout'] },
-          { num: 9, keys: ['septembre', 'sept'] },
-          { num: 10, keys: ['octobre', 'oct'] },
-          { num: 11, keys: ['novembre', 'nov'] },
-          { num: 12, keys: ['decembre', 'dec'] }
+          { num: 1, keys: ['janvier'] }, { num: 2, keys: ['fevrier'] }, { num: 3, keys: ['mars'] },
+        { num: 4, keys: ['avril'] }, { num: 5, keys: ['mai'] }, { num: 6, keys: ['juin'] },
+        { num: 7, keys: ['juillet'] }, { num: 8, keys: ['aout'] }, { num: 9, keys: ['septembre'] },
+        { num: 10, keys: ['octobre'] }, { num: 11, keys: ['novembre'] }, { num: 12, keys: ['decembre'] }
         ];
 
         for (const alt of alts) {
@@ -601,15 +639,15 @@
 
           if (/^\d{4}-(?:0[1-9]|1[0-2])$/.test(rawTrim)) {
             resolvedYm = rawTrim;
-          } else if (/(?:ce mois|mois ci|courant|actuel|maintenant|meme mois|oui|ok)/i.test(n)) {
+          } else if (/\b(?:ce mois|mois ci|courant|actuel|maintenant|meme mois|oui|ok)\b/i.test(n)) {
             resolvedYm = baseYm;
-          } else if (/(?:mois prochain|prochain mois|suivant)/i.test(n)) {
+          } else if (/\b(?:mois prochain|prochain mois|suivant)\b/i.test(n)) {
             const dNext = new Date(curY, curM, 1);
             resolvedYm = `${dNext.getFullYear()}-${String(dNext.getMonth() + 1).padStart(2, '0')}`;
           } else {
-            const foundMonth = monthTokens.find(mt => mt.keys.some(k => new RegExp(`\b${k}\b`, 'i').test(n)));
+            const foundMonth = monthTokens.find(mt => mt.keys.some(k => new RegExp(`\\b${k}\\b`, 'i').test(n)));
             if (foundMonth) {
-              const yearMatch = n.match(/(20\d{2})/);
+              const yearMatch = n.match(/\b(20\d{2})\b/);
               let targetYear = yearMatch ? parseInt(yearMatch[1], 10) : curY;
               if (!yearMatch && foundMonth.num < curM) {
                 targetYear = curY + 1;
@@ -665,9 +703,23 @@
       const statusEl = document.getElementById('voice-sale-status');
 
       // Détecter automatiquement si l'utilisateur a dicté toute sa vente d'une traite (ex. "Toitex Jean Tremblay 14500 OTS")
-      if (alternativesList[0].split(/\s+/).length >= 4) {
-        const multi = parseFullSentenceSaleIntoForm(alternativesList[0]);
-        if (multi.count >= 3) {
+      if (alternativesList[0].split(/\s+/).length >= 3) {
+        const multi = parseFullSentenceSaleIntoForm(pickBestVoiceAlternative(alternativesList));
+        if (multi.count >= 2) {
+          const manque = ['entreprise', 'client', 'montant'].find(k => !multi.found[k]);
+          if (manque) {
+            if (activeVoiceRecognition) {
+              try { activeVoiceRecognition.onend = null; activeVoiceRecognition.stop(); } catch (e) {}
+              activeVoiceRecognition = null;
+            }
+            currentVoiceStepIdx = VOICE_SALE_STEPS.findIndex(st => st.key === manque);
+            const summaryEl = document.getElementById('voice-sale-summary');
+            if (summaryEl) summaryEl.textContent = `✓ Compris : ${multi.summary.join(' • ')}`;
+            startListeningForCurrentStep(true);
+            return;
+          }
+          const doneEl = document.getElementById('voice-sale-summary');
+          if (doneEl) doneEl.textContent = `✓ Compris : ${multi.summary.join(' • ')}`;
           stopVoiceSaleDictation(true);
           if (statusEl) statusEl.textContent = `✅ Vente complète remplie (${multi.summary.join(' • ')})`;
           speakVoiceAssistantPrompt('Vente remplie dans le formulaire. Appuyez sur enregistrer.');
@@ -744,7 +796,10 @@
 
       const recognition = new SpeechRec();
       recognition.lang = voicePreferredLang;
-      recognition.continuous = false;
+      const longSentence = currentVoiceStepIdx === 0;
+      recognition.continuous = longSentence;
+      let heard = [];
+      const joinPieces = (a, b) => (b.toLowerCase().startsWith(a.toLowerCase()) ? b : `${a} ${b}`).trim(); // Android répète parfois le début
       recognition.interimResults = true;
       recognition.maxAlternatives = 8;
 
@@ -758,8 +813,29 @@
 
       let hasProcessedFinal = false;
 
+      const finishLongSentence = () => {
+        if (hasProcessedFinal || !heard.length || !isVoiceListening) return;
+        hasProcessedFinal = true;
+        handleStepRecognizedAlternatives(heard);
+      };
+
       recognition.onresult = (event) => {
         if (isVoiceSpeaking || hasProcessedFinal) return;
+        if (longSentence) {
+          const pieces = Array.from(event.results);
+          const alternatives = [];
+          for (let a = 0; a < 4; a++) {
+            const text = pieces.reduce((all, r) => joinPieces(all, String((r[a] || r[0]).transcript || '').trim()), '');
+            if (text && !alternatives.includes(text)) alternatives.push(text);
+          }
+          if (!alternatives.length) return;
+          heard = alternatives;
+          voiceLastHeardText = alternatives[0];
+          if (transcriptEl) transcriptEl.textContent = `« ${alternatives[0]} »`;
+          clearTimeout(voiceInterimIdleTimer);
+          voiceInterimIdleTimer = setTimeout(finishLongSentence, 2200);
+          return;
+        }
         let interim = '';
         let finalAlternatives = [];
 
@@ -788,7 +864,7 @@
           // Si la réponse intermédiaire correspond déjà sans ambiguïté sur les étapes fermées (entreprise, OTS/Suivi, dépôt, mois), valider plus vite (650ms) au lieu d'attendre 1,3s
           const stepKey = VOICE_SALE_STEPS[currentVoiceStepIdx]?.key || '';
           const isClosedChoiceStep = ['entreprise', 'type_kpi', 'depot', 'mois_comm'].includes(stepKey);
-          const idleDelayMs = isClosedChoiceStep ? 680 : 1150;
+          const idleDelayMs = (currentVoiceStepIdx === 0 || interim.trim().split(/\s+/).length > 3) ? 2000 : (isClosedChoiceStep ? 800 : 1300);
           clearTimeout(voiceInterimIdleTimer);
           const capturedInterim = interim.trim();
           voiceInterimIdleTimer = setTimeout(() => {
@@ -818,6 +894,7 @@
 
       recognition.onend = () => {
         clearTimeout(voiceInterimIdleTimer);
+        if (longSentence && heard.length && !hasProcessedFinal && !isVoiceSpeaking) return finishLongSentence();
         if (!hasProcessedFinal && voiceLastHeardText.trim() && isVoiceListening && !isVoiceSpeaking) {
           hasProcessedFinal = true;
           handleStepRecognizedAlternatives([voiceLastHeardText.trim()]);
@@ -881,7 +958,14 @@
 
     window.toggleVoiceSaleDictation = () => {
       if (isVoiceListening) {
+        const pending = currentVoiceStepIdx === 0 ? voiceLastHeardText.trim() : '';
         stopVoiceSaleDictation();
+        voiceLastHeardText = '';
+        if (pending && parseFullSentenceSaleIntoForm(pending).count) {
+          const doneEl = document.getElementById('voice-sale-status');
+          if (doneEl) doneEl.textContent = '✓ Phrase comprise — vérifiez le formulaire';
+          return;
+        }
         const stEl = document.getElementById('voice-sale-status');
         if (stEl) stEl.textContent = '⏸️ Dictée en pause';
         return;
@@ -899,7 +983,7 @@
       if (val.split(/\s+/).length >= 3) {
         manualDictationAutoTimer = setTimeout(() => {
           applyManualVoiceText();
-        }, 1050);
+        }, 1800);
       }
     });
 

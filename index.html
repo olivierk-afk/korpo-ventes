@@ -10,17 +10,17 @@
   <meta name="theme-color" content="#f1f0ea" />
   <link rel="manifest" href="manifest.json" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="theme.js?v=20261222ui5"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4"></script>
+  <script src="theme.js?v=20261222dv7"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261222ui5" />
-  <link rel="stylesheet" href="theme.css?v=20261222ui5" />
+  <link rel="stylesheet" href="styles.css?v=20261222dv7" />
+  <link rel="stylesheet" href="theme.css?v=20261222dv7" />
   <script>
     (function() {
       try {
-        var UI_VER = '20261222ui5';
+        var UI_VER = '20261222dv7';
         if (localStorage.getItem('korpo_ui_ver') !== UI_VER) {
           localStorage.setItem('korpo_ui_ver', UI_VER);
           if ('caches' in window) {
@@ -875,16 +875,16 @@
             <div class="min-w-0">
               <div class="text-xs font-extrabold text-indigo-950 flex items-center gap-1.5">
                 <span>🎙️</span>
-                <span>Assistant vocal mains libres (Mode conduite)</span>
+                <span>Dictez votre vente</span>
               </div>
               <p class="text-[11px] text-slate-600 leading-snug mt-0.5">
-                L'assistant <strong>dit chaque question à voix haute</strong> et écoute votre réponse sans regarder l'écran
+                Dites tout d’un trait : <strong>« Toitex, Jean Tremblay, quatorze mille cinq cents, dépôt reçu »</strong>. L’assistant demande seulement ce qui manque.
               </p>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button type="button" id="btn-voice-sale-toggle" onclick="toggleVoiceSaleDictation()" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="px-3.5 py-2 text-xs font-extrabold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-95 rounded-xl shadow-xs flex items-center gap-1.5 transition cursor-pointer">
                 <span id="voice-sale-btn-icon">🎙️</span>
-                <span id="voice-sale-btn-label">Démarrer la dictée</span>
+                <span id="voice-sale-btn-label">Parler</span>
               </button>
               <button type="button" id="btn-voice-manual-toggle" onclick="toggleVoiceManualInputBox()" title="Saisir ou dicter via le clavier" class="px-2.5 py-2 text-xs font-bold text-indigo-700 bg-white hover:bg-indigo-50 border border-indigo-200 rounded-xl transition cursor-pointer">
                 ⌨️
@@ -927,10 +927,10 @@
 
           <div id="voice-sale-manual-box" class="hidden space-y-1.5 pt-1">
             <div class="text-[11px] font-bold text-indigo-800 px-0.5">
-              💡 Astuce cellulaire : touchez le champ ci-dessous puis le <strong>micro 🎤 de votre clavier iPhone/Android</strong> et dites toute la vente d'un coup (ex. <em>« Toitex Jean Tremblay 14 500 OTS »</em>) :
+              Ou touchez le champ et utilisez le <strong>micro de votre clavier</strong> :
             </div>
             <div class="flex gap-1.5">
-              <input id="voice-sale-manual-input" type="text" placeholder="Touchez ici + micro clavier 🎤 (ex. Toitex Jean Tremblay 14500 OTS)..." class="flex-1 min-w-0 px-3 py-2.5 text-xs bg-white border border-indigo-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600" />
+              <input id="voice-sale-manual-input" type="text" placeholder="Toitex Jean Tremblay 14500" class="flex-1 min-w-0 px-3 py-2.5 text-xs bg-white border border-indigo-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-600" />
               <button type="button" onclick="applyManualVoiceText()" class="px-3.5 py-2.5 text-xs font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shrink-0">OK</button>
             </div>
           </div>
@@ -1134,7 +1134,7 @@
         </div>
 
         <!-- PIED DE MODALE : BOUTONS D'ACTION -->
-        <div class="pt-3 border-t border-slate-200/80 flex items-center gap-3 sticky bottom-0 bg-white pb-1">
+        <div class="kx-sale-foot pt-3 border-t border-slate-200/80 flex items-center gap-3 sticky bottom-0 bg-white pb-1">
           <button type="button" id="btn-cancel-drawer" class="flex-1 py-3 px-4 bg-white border border-slate-300 text-slate-700 text-sm font-bold rounded-xl hover:bg-slate-50 transition">Annuler</button>
           <button id="btn-submit-drawer" type="submit" class="flex-[1.5] py-3 px-5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-sm font-extrabold rounded-xl shadow-md shadow-emerald-600/20 transition">✓ Enregistrer la vente</button>
         </div>
@@ -1179,24 +1179,15 @@
   </div>
 
   <!-- ÉCRAN DE CONNEXION -->
-  <div id="screen-login" class="hidden min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-8 sm:p-10">
-      <div class="flex items-center justify-between mb-8">
-        <div class="flex items-center gap-3.5">
-          <div class="w-12 h-12 rounded-2xl bg-slate-900 border border-slate-700 flex items-center justify-center p-1.5 shadow-md"><img src="data:image/png;base64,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" alt="Korpo" class="w-full h-full object-contain" /></div>
-          <div>
-            <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">Korpo Solutions</h1>
-            <p class="text-xs font-medium text-slate-500">Espace Ventes, Commissions & KPI</p>
-          </div>
-        </div>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="toggleColorTheme()" title="Basculer thème clair / sombre" class="theme-toggle-btn px-2.5 py-1.5 text-xs font-bold rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition flex items-center gap-1">
-            <span class="theme-toggle-icon">🌙</span>
-            <span class="theme-toggle-label hidden sm:inline">Sombre</span>
-          </button>
-        </div>
+  <div id="screen-login" class="hidden min-h-screen flex items-center justify-center p-4">
+    <button type="button" onclick="toggleColorTheme()" title="Basculer thème clair / sombre" aria-label="Basculer thème clair ou sombre" class="lg-theme"><svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 13A9 9 0 1111 3a7 7 0 0010 10z"/></svg><svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg></button>
+    <div class="lg-col">
+      <div class="lg-head">
+        <div class="lg-logo"><img src="data:image/png;base64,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" alt="Korpo" class="w-full h-full object-contain" /></div>
+        <h1>Korpo Solutions</h1>
+        <p>Chaque vente <span>compte.</span></p>
       </div>
-
+      <div class="lg-card">
       <form id="login-form" method="post" autocomplete="on" class="space-y-4">
         <div>
           <label for="login-email" class="block text-xs font-semibold text-slate-700 mb-1.5">Courriel professionnel</label>
@@ -1206,23 +1197,23 @@
           <label for="login-password" class="block text-xs font-semibold text-slate-700 mb-1.5">Mot de passe</label>
           <div class="relative">
             <input id="login-password" name="password" type="password" autocomplete="current-password" required placeholder="••••••••" class="w-full pl-4 pr-11 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600" />
-            <button type="button" id="btn-toggle-pwd-vis" title="Afficher / masquer le mot de passe" class="absolute right-3 top-3 text-slate-400 hover:text-slate-700 text-xs font-semibold px-1.5 py-0.5 rounded-md">
-              👁
-            </button>
+            <button type="button" id="btn-toggle-pwd-vis" title="Afficher / masquer le mot de passe" aria-label="Afficher ou masquer le mot de passe" class="lg-eye"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button>
           </div>
         </div>
-        <div class="flex items-center justify-between pt-0.5">
+        <div class="lg-row">
           <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
             <input id="login-remember" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-600" />
             <span>Se souvenir de mon courriel</span>
           </label>
           <button type="button" id="btn-forget-saved-login" class="hidden text-[11px] font-semibold text-slate-400 hover:text-rose-600 transition">Oublier</button>
+          <button type="button" id="btn-forgot-pwd" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 hover:underline">Mot de passe oublié ?</button>
         </div>
-        <div class="text-right -mt-1"><button type="button" id="btn-forgot-pwd" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 hover:underline">Mot de passe oublié ?</button></div>
         <div id="login-info" class="hidden text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-3.5"></div>
         <div id="login-error" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-3.5"></div>
-        <button id="login-submit" type="submit" class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-md shadow-indigo-600/20 transition mt-2">Accéder au portail</button>
+        <button id="login-submit" type="submit" class="lg-submit">Accéder au portail</button>
       </form>
+      <button type="button" id="lg-passkey" class="lg-passkey hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 012-2h2M16 4h2a2 2 0 012 2v2M20 16v2a2 2 0 01-2 2h-2M8 20H6a2 2 0 01-2-2v-2M9 9v1.5M15 9v1.5M12 9v4h-1M9 16c1.8 1.3 4.2 1.3 6 0"/></svg>Face ID ou empreinte</button>
+      </div>
     </div>
   </div>
 
@@ -1337,6 +1328,8 @@
                   <span>📖</span>
                   <span>Aide : glossaire des termes</span>
                 </button>
+                <button id="btn-passkey-add" type="button" class="hidden w-full px-3 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-xl flex items-center gap-2.5 transition">Activer Face ID / empreinte</button>
+                <button id="btn-passkey-remove" type="button" class="hidden w-full px-3 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-xl flex items-center gap-2.5 transition">Retirer Face ID / empreinte</button>
                 <button id="btn-open-pwd" type="button" class="w-full px-3 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-xl flex items-center gap-2.5 transition">
                   <span>🔑</span>
                   <span>Modifier mon mot de passe</span>
@@ -1400,104 +1393,51 @@
           </div>
         </div>
 
-        <div class="kx-summary">
-          <div class="kx-goals">
-            <div class="kx-goal" style="flex:1.1"><span>Ventes</span><b id="kx-g-sales" class="g-ink">0 %</b></div>
-            <div class="kx-goal" style="flex:1"><span>Commission</span><b id="kx-g-comm" class="g-sun">0 %</b></div>
-            <div class="kx-goal" style="flex:2.6"><span>Mois écoulé</span><b class="g-hatch"><i id="kx-g-time">0 %</i></b></div>
-            <div class="kx-goal" style="flex:.9"><span>Closing</span><b id="ov-kpi-closing" class="g-line">0 %</b></div>
-          </div>
-          <div class="kx-figs">
-            <button type="button" onclick="switchTab('tab-mes-ventes')"><strong id="kx-n-sales">0</strong><small>Ventes</small></button>
-            <button type="button" onclick="switchTab('tab-kpi')"><strong id="kx-n-rdv">0</strong><small id="ov-kpi-closing-sub">RDV</small></button>
-            <button type="button" onclick="switchTab('tab-mes-ventes')"><strong id="ov-kpi-pending">0</strong><small>À confirmer</small></button>
-          </div>
+        <div class="kx-figs">
+          <button type="button" onclick="switchTab('tab-mes-ventes')"><strong id="kx-n-sales">0</strong><small>Ventes</small></button>
+          <button type="button" onclick="switchTab('tab-kpi')"><strong id="kx-n-rdv">0</strong><small>RDV réalisés</small></button>
+          <button type="button" onclick="switchTab('tab-mes-ventes')"><strong id="ov-kpi-pending">0</strong><small>À confirmer</small></button>
         </div>
 
         <div id="kx-hype" class="hidden" aria-live="polite">
           <div class="kx-streak"><span class="flame">🔥</span><div><span id="kx-streak-text"></span><div id="kx-streak-days" class="days"></div></div></div>
-          <div class="kx-quest"><div id="kx-quest-text"></div><div class="meter"><i id="kx-quest-meter"></i></div></div>
+          <div class="kx-quest"><div id="kx-quest-text"></div><div class="meter"><i id="kx-quest-meter"></i></div><small id="kx-rank"></small></div>
           <button type="button" class="kx-sell" onclick="openNewSaleDrawer()">+ Déclarer une vente</button>
         </div>
 
         <div class="kx-grid">
-          <div class="kx-card kx-profile">
-            <div id="kx-initials" class="kx-avatar"></div>
-            <div class="kx-who">
-              <div class="min-w-0"><p id="kx-name"></p><small id="kx-role"></small></div>
-              <button type="button" class="kx-pill" onclick="switchTab('tab-mes-commissions')"><span id="ov-kpi-comm">0,00 $</span></button>
-            </div>
-          </div>
-
-          <div class="kx-card">
-            <div class="kx-head"><h3>Volume</h3><button type="button" class="kx-go" onclick="switchTab('tab-mes-ventes')" aria-label="Voir mes ventes">↗</button></div>
-            <div class="kx-big"><span id="ov-total-volume">0,00 $</span><small id="ov-volume-period-pill">Ce mois</small></div>
-            <div id="ov-volume-sub" class="kx-sub">Confirmé : 0,00 $</div>
-            <div id="ov-monthly-chart" class="kx-bars" aria-label="Commissions des six derniers mois"></div>
-          </div>
-
-          <div class="kx-card">
-            <div class="kx-head"><h3>Objectif du mois</h3><button type="button" class="kx-go" onclick="switchTab('tab-classement')" aria-label="Voir le classement">↗</button></div>
-            <div class="kx-ring">
-              <svg viewBox="0 0 120 120" aria-hidden="true">
-                <circle class="ticks" cx="60" cy="60" r="55" pathLength="100"></circle>
-                <circle class="track" cx="60" cy="60" r="45" pathLength="100"></circle>
-                <circle id="kx-ring-val" class="val" cx="60" cy="60" r="45" pathLength="100"></circle>
-              </svg>
-              <div><strong id="kx-ring-pct">0 %</strong><small id="kx-ring-label"></small></div>
-            </div>
-          </div>
-
-          <div class="kx-card">
-            <div class="kx-head"><h3>Commissions</h3><strong id="kx-comm-pct" class="kx-huge">0 %</strong></div>
-            <div id="kx-stack" class="kx-stack"></div>
-            <div class="kx-lines">
-              <div><span>Payé</span><b id="ov-kpi-comm-sub">0 $</b></div>
-              <div><span>Ventes confirmées</span><b id="ov-kpi-confirmed">0 $</b></div>
-              <div><span id="ov-kpi-confirmed-sub">0 dossier</span><b id="ov-kpi-pending-sub">0 $</b></div>
-            </div>
-          </div>
-
-          <div class="kx-card">
-            <div class="kx-head"><h3>Classement 🏆</h3><button type="button" class="kx-go" onclick="switchTab('tab-classement')" aria-label="Voir le classement">↗</button></div>
-            <ol id="kx-board"></ol>
-          </div>
-
-          <div class="kx-card kx-cal">
-            <div class="kx-head"><h3>Cette semaine</h3></div>
-            <div id="kx-week" class="kx-week"></div>
-            <div id="kx-week-events"></div>
-          </div>
-
-
-
           <div class="kx-card kx-todo">
             <div class="kx-head"><h3>À faire</h3><strong id="kx-todo-count" class="kx-huge">0</strong></div>
             <div id="kx-todo"></div>
           </div>
+
+          <div class="kx-card" id="kx-rdv">
+            <div class="kx-head"><h3>RDV du jour</h3></div>
+            <div id="ov-rdv-month-pill" class="kx-sub"></div>
+            <div class="kx-counter"><span>Bookés</span><button type="button" onclick="adjustDailyRdvCounter('booke', -1)" aria-label="Retirer un RDV booké">−</button><b id="ov-rdv-booke-val">0</b><button type="button" class="plus" onclick="adjustDailyRdvCounter('booke', 1)" aria-label="Ajouter un RDV booké">+</button></div>
+            <div class="kx-counter"><span>Réalisés</span><button type="button" onclick="adjustDailyRdvCounter('rdv', -1)" aria-label="Retirer un RDV réalisé">−</button><b id="ov-rdv-realise-val">0</b><button type="button" class="plus" onclick="adjustDailyRdvCounter('rdv', 1)" aria-label="Ajouter un RDV réalisé">+</button></div>
+          </div>
+
+          <div class="kx-card">
+            <div class="kx-head"><h3>Commissions</h3><button type="button" class="kx-go" onclick="switchTab('tab-mes-commissions')" aria-label="Voir mes commissions">↗</button></div>
+            <div class="kx-big"><span id="ov-kpi-comm">0,00 $</span></div>
+            <div id="kx-stack" class="kx-stack"></div>
+          </div>
+
+          <div class="kx-card">
+            <div class="kx-head"><h3>Classement</h3><button type="button" class="kx-go" onclick="switchTab('tab-classement')" aria-label="Voir le classement">↗</button></div>
+            <ol id="kx-board"></ol>
+          </div>
         </div>
 
-        <div class="kx-grid">
-          <div class="kx-card kx-acc">
-            <details open>
-              <summary>Meilleurs partenaires <span id="ov-partners-count"></span></summary>
-              <div id="ov-top-partners"></div>
-            </details>
-            <details id="kx-rdv">
-              <summary>RDV du jour <span id="ov-rdv-month-pill"></span></summary>
-              <div class="kx-counter"><span>Bookés</span><button type="button" onclick="adjustDailyRdvCounter('booke', -1)" aria-label="Retirer un RDV booké">−</button><b id="ov-rdv-booke-val">0</b><button type="button" class="plus" onclick="adjustDailyRdvCounter('booke', 1)" aria-label="Ajouter un RDV booké">+</button></div>
-              <div class="kx-counter"><span>Réalisés</span><button type="button" onclick="adjustDailyRdvCounter('rdv', -1)" aria-label="Retirer un RDV réalisé">−</button><b id="ov-rdv-realise-val">0</b><button type="button" class="plus" onclick="adjustDailyRdvCounter('rdv', 1)" aria-label="Ajouter un RDV réalisé">+</button></div>
-            </details>
-          </div>
         <!-- CALENDRIER MENSUEL INTERACTIF AVEC STATS AU SURVOL (REPRÉSENTANTS & ADMIN) -->
         <div id="ov-calendar-card" class="kx-card kx-month bg-white rounded-2xl border border-slate-200/80 shadow-xs p-3 sm:p-5 space-y-2.5 sm:space-y-4 ov-bento-card">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
-                <span>🗓️</span>
-                <span>Calendrier des performances journalières</span>
+                
+                <span>Mon mois</span>
               </h3>
-              <p class="text-[11px] text-slate-500 mt-0.5">Survolez un jour du mois pour voir vos rendez-vous, ventes et commissions de la journée.</p>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button type="button" onclick="shiftOverviewCalendarMonth(-1)" title="Mois précédent" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs flex items-center justify-center transition cursor-pointer">◀</button>
@@ -1512,24 +1452,6 @@
           </div>
 
           <div id="ov-calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-2"></div>
-        </div>
-        </div>
-
-        <div class="kx-card kx-table">
-          <div class="kx-head kx-head-pad">
-            <h3>Dernières ventes</h3>
-            <div class="flex items-center gap-2">
-              <input id="ov-recent-search" type="search" placeholder="Rechercher un client..." oninput="renderOverviewRecentSales()" class="w-full sm:w-56 px-4 py-2 text-xs border rounded-full" />
-              <button type="button" onclick="switchTab('tab-mes-ventes')" class="kx-pill-ink shrink-0 cursor-pointer">Tout voir</button>
-            </div>
-          </div>
-          <div id="ov-recent-mobile" class="md:hidden divide-y divide-slate-100"></div>
-          <div class="hidden md:block overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead><tr class="text-[11px] font-bold uppercase text-slate-500"><th class="py-3 px-4">Client</th><th class="py-3 px-4">Partenaire</th><th class="py-3 px-4 text-right">Vente</th><th class="py-3 px-4">Statut</th><th class="py-3 px-4">Date</th></tr></thead>
-              <tbody id="ov-recent-tbody" class="divide-y divide-slate-100"></tbody>
-            </table>
-          </div>
         </div>
       </section>
 
@@ -1559,13 +1481,9 @@
         <div class="ui-head flex flex-col lg:flex-row lg:flex-wrap lg:items-end justify-between gap-4">
           <div class="min-w-0">
             <h2 class="ui-h1">
-              <span id="mes-ventes-main-icon" class="hidden">💵</span>
-              <span id="mes-ventes-main-title">Mes ventes et commissions</span>
+              
+              <span id="mes-ventes-main-icon" class="hidden"></span><span id="mes-ventes-main-title">Mes ventes et commissions</span>
             </h2>
-            <div class="mt-2.5"><div class="ov-sub-switcher" role="group" aria-label="Vue Ventes ou Commissions">
-              <button type="button" id="sub-btn-ventes" onclick="switchTab('tab-mes-ventes')" class="is-active cursor-pointer">Ventes</button>
-              <button type="button" id="sub-btn-comm" onclick="switchTab('tab-mes-commissions')" class="cursor-pointer">Comm.</button>
-            </div></div>
             <p id="mes-ventes-subtitle" class="ui-desc mt-1">Suivi confidentiel de vos dossiers fermés, paiements reçus et soldes à venir</p>
           </div>
 
@@ -1582,14 +1500,14 @@
               <option value="paye">Commission payée</option>
             </select>
             <select id="filter-rep-period" class="ui-input w-full sm:w-auto">
-              <option value="this_month" selected>📅 Ce mois</option>
-              <option value="future">🔮 Futures</option>
-              <option value="this_week">📆 Semaine</option>
-              <option value="this_quarter">📊 Trimestre</option>
-              <option value="this_year">🗓️ Année</option>
-              <option value="all">∞ Tout l'historique</option>
-              <option value="specific_month">🗓️ Mois précis…</option>
-              <option value="custom_range">📌 Période précise…</option>
+              <option value="this_month" selected>Ce mois</option>
+              <option value="future">Futures</option>
+              <option value="this_week">Semaine</option>
+              <option value="this_quarter">Trimestre</option>
+              <option value="this_year">Année</option>
+              <option value="all">Tout l'historique</option>
+              <option value="specific_month">Mois précis…</option>
+              <option value="custom_range">Période précise…</option>
             </select>
             <input id="filter-rep-month" type="month" title="Choisir un mois précis" class="hidden ui-input w-full sm:w-auto" />
             <div id="filter-rep-custom-box" class="hidden flex flex-wrap items-center gap-2 w-full sm:w-auto text-xs">
@@ -1597,7 +1515,7 @@
               <label class="ui-input w-full sm:w-auto"><span class="font-bold text-slate-600 shrink-0">au</span><input id="filter-rep-end" type="date" class="ui-input w-36 sm:w-40" /></label>
             </div>
             <button id="btn-rep-future-comm" data-mobile-group="commissions" type="button" onclick="toggleRepFutureCommQuickView()" title="Afficher vos commissions prévues dans les prochains mois" class="ui-btn ui-btn-outline w-full sm:w-auto flex items-center justify-center gap-2">
-              <span>🔮 Futures</span>
+              <span>Futures</span>
               <span id="rep-future-comm-badge" class="ui-badge tabular-nums">0</span>
             </button>
             <button id="btn-rep-open-drawer" data-mobile-group="ventes" class="hidden ui-btn ui-btn-primary items-center justify-center">
@@ -1610,7 +1528,7 @@
         <div id="monthly-goal-card" class="ui-card space-y-4">
           <div class="flex items-center justify-between gap-2">
             <div id="goal-card-header-title" class="ui-title flex items-center gap-2">
-              <span aria-hidden="true">🎯</span>
+              
               <span>Mes objectifs du mois</span>
             </div>
           </div>
@@ -1714,19 +1632,19 @@
 
         <!-- CARTES MOBILES DES VENTES (< 768px : ONGLET MES VENTES) -->
         <div data-mobile-group="ventes" class="block md:hidden space-y-3">
-          <div class="flex items-center justify-between px-1"><span class="ui-title">Dossiers</span><button type="button" onclick="switchTab('tab-mes-commissions')" class="ui-btn ui-btn-ghost">Aller aux commissions →</button></div>
+          <div class="flex items-center justify-between px-1"><span class="ui-title">Dossiers</span></div>
           <div id="mobile-mes-ventes-cards" class="space-y-3 pb-10"></div>
         </div>
 
         <!-- CARTES MOBILES DES COMMISSIONS (< 768px : ONGLET MES COMMISSIONS) -->
         <div data-mobile-group="commissions" class="block md:hidden space-y-3">
-          <div class="flex items-center justify-between px-1"><span class="ui-title">Commissions</span><button type="button" onclick="switchTab('tab-mes-ventes')" class="ui-btn ui-btn-ghost">← Retour aux ventes</button></div>
+          <div class="flex items-center justify-between px-1"><span class="ui-title">Commissions</span></div>
           <div id="mobile-mes-commissions-cards" class="space-y-3 pb-10"></div>
         </div>
 
         <!-- TABLEAU DES VENTES (DESKTOP >= 768px — SECTION VENTES) -->
         <div data-mobile-group="ventes" class="hidden md:block ui-card ui-card-flush">
-          <div class="ui-card-head flex items-center justify-between gap-3"><span class="ui-title">Dossiers et ventes enregistrées</span><button type="button" onclick="switchTab('tab-mes-commissions')" class="ui-btn ui-btn-ghost">Voir mes commissions →</button></div>
+          <div class="ui-card-head flex items-center justify-between gap-3"><span class="ui-title">Dossiers et ventes enregistrées</span></div>
           <div class="overflow-x-auto">
             <table class="ui-table w-full text-left border-collapse">
               <thead>
@@ -1746,7 +1664,7 @@
 
         <!-- TABLEAU DES COMMISSIONS (DESKTOP >= 768px — SECTION COMMISSIONS) -->
         <div data-mobile-group="commissions" class="hidden md:block ui-card ui-card-flush">
-          <div class="ui-card-head flex items-center justify-between gap-3"><span class="ui-title">Relevé détaillé de mes commissions</span><button type="button" onclick="switchTab('tab-mes-ventes')" class="ui-btn ui-btn-ghost">← Retour à mes ventes</button></div>
+          <div class="ui-card-head flex items-center justify-between gap-3"><span class="ui-title">Relevé détaillé de mes commissions</span></div>
           <div class="overflow-x-auto">
             <table class="ui-table w-full text-left border-collapse">
               <thead>
@@ -1775,36 +1693,28 @@
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2.5">
               <h2 class="ui-h1"><span>Performance & Objectifs (KPI)</span></h2>
-              <span id="kpi-source-badge" class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 max-w-full truncate">⚡ Synchronisé avec le fichier de ventes</span>
+              <span id="kpi-source-badge" class="hidden"></span>
             </div>
-            <p class="text-xs text-slate-500 mt-1 leading-relaxed">Alimenté par votre base condensée et mis à jour automatiquement à chaque vente enregistrée.</p>
-            <div class="mt-2.5"><div class="ov-sub-switcher" role="group" aria-label="Vue KPI ou Équipe">
-              <button type="button" onclick="switchTab('tab-kpi')" class="is-active cursor-pointer">KPI</button>
-              <button type="button" onclick="switchTab('tab-classement')" class="cursor-pointer">Équipe</button>
-            </div></div>
           </div>
 
           <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
             <select id="kpi-select-month" class="hidden" aria-hidden="true"></select>
             <select id="kpi-select-ent" class="ui-input w-full sm:w-auto">
-              <option value="ALL">🏢 Toutes</option>
+              <option value="ALL">Toutes</option>
             </select>
             <select id="kpi-select-rep" class="ui-input w-full sm:w-auto">
-              <option value="ALL">👥 Équipe</option>
+              <option value="ALL">Équipe</option>
               <option value="Olivier">Olivier</option>
               <option value="Jean-Sébastien">Jean-Sébastien (J-S)</option>
               <option value="Gabryel">Gabryel</option>
               <option value="Samuel">Samuel</option>
               <option value="Alexandre">Alexandre</option>
             </select>
-            <button id="btn-kpi-targets-toggle" class="hidden ui-btn ui-btn-outline w-full sm:w-auto">
-              🎯 Objectifs
+            <button id="btn-kpi-targets-toggle" class="hidden ui-btn ui-btn-outline w-full sm:w-auto">Objectifs
             </button>
-            <button id="btn-kpi-edit-toggle" class="hidden ui-btn ui-btn-outline w-full sm:w-auto">
-              ✎ RDV du mois
+            <button id="btn-kpi-edit-toggle" class="hidden ui-btn ui-btn-outline w-full sm:w-auto">RDV du mois
             </button>
-            <button id="btn-kpi-import-open" class="hidden col-span-2 sm:col-span-1 ui-btn ui-btn-outline w-full sm:w-auto">
-              📄 Fichier condensé
+            <button id="btn-kpi-import-open" class="hidden col-span-2 sm:col-span-1 ui-btn ui-btn-outline w-full sm:w-auto">Fichier condensé
             </button>
             <button id="btn-kpi-export-csv" class="hidden col-span-2 sm:col-span-1 ui-btn ui-btn-outline w-full sm:w-auto">
               Exporter CSV
@@ -1815,13 +1725,13 @@
           <div class="w-full pt-3 mt-1 border-t border-slate-100 flex flex-col gap-2.5">
             <input type="hidden" id="kpi-period-mode" value="this_month" />
             <div id="kpi-quick-pills" class="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-              <button type="button" data-kpi-mode="this_week" onclick="setKpiPeriodQuick('this_week')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">📆 Semaine</button>
-              <button type="button" data-kpi-mode="this_month" onclick="setKpiPeriodQuick('this_month')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-extrabold rounded-xl bg-indigo-600 text-white shadow-2xs transition whitespace-nowrap cursor-pointer">📅 Ce mois</button>
-              <button type="button" data-kpi-mode="specific_month" onclick="setKpiPeriodQuick('specific_month')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">🗓️ Mois précis</button>
-              <button type="button" data-kpi-mode="this_quarter" onclick="setKpiPeriodQuick('this_quarter')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">📊 Trimestre</button>
-              <button type="button" data-kpi-mode="this_year" onclick="setKpiPeriodQuick('this_year')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">🗓️ Année</button>
-              <button type="button" data-kpi-mode="all" onclick="setKpiPeriodQuick('all')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">∞ Tout</button>
-              <button type="button" data-kpi-mode="custom_range" onclick="setKpiPeriodQuick('custom_range')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">📌 Date précise</button>
+              <button type="button" data-kpi-mode="this_week" onclick="setKpiPeriodQuick('this_week')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">Semaine</button>
+              <button type="button" data-kpi-mode="this_month" onclick="setKpiPeriodQuick('this_month')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-extrabold rounded-xl bg-indigo-600 text-white shadow-2xs transition whitespace-nowrap cursor-pointer">Ce mois</button>
+              <button type="button" data-kpi-mode="specific_month" onclick="setKpiPeriodQuick('specific_month')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">Mois précis</button>
+              <button type="button" data-kpi-mode="this_quarter" onclick="setKpiPeriodQuick('this_quarter')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">Trimestre</button>
+              <button type="button" data-kpi-mode="this_year" onclick="setKpiPeriodQuick('this_year')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">Année</button>
+              <button type="button" data-kpi-mode="all" onclick="setKpiPeriodQuick('all')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">Tout</button>
+              <button type="button" data-kpi-mode="custom_range" onclick="setKpiPeriodQuick('custom_range')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="kpi-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">Date précise</button>
             </div>
 
             <div id="kpi-specific-month-box" class="hidden flex items-center justify-center gap-2 text-xs">
@@ -1865,7 +1775,7 @@
             <!-- COMPTEUR 1 : RDV BOOKÉS AUJOURD'HUI -->
             <div class="ui-sub flex items-center justify-between gap-3">
               <div class="min-w-0">
-                <div class="text-xs font-extrabold text-slate-900">📞 RDV Bookés</div>
+                <div class="text-xs font-extrabold text-slate-900">RDV Bookés</div>
                 <div class="text-[11px] text-slate-500">Nouveaux RDV pris aujourd'hui</div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
@@ -1878,7 +1788,7 @@
             <!-- COMPTEUR 2 : RDV RÉALISÉS AUJOURD'HUI -->
             <div class="ui-sub flex items-center justify-between gap-3">
               <div class="min-w-0">
-                <div class="text-xs font-extrabold text-emerald-950">🤝 RDV Réalisés</div>
+                <div class="text-xs font-extrabold text-emerald-950">RDV Réalisés</div>
                 <div class="text-[11px] text-emerald-800/80">Rendez-vous complétés aujourd'hui</div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
@@ -1991,8 +1901,7 @@
                   <input id="rep-target-apply-all" type="checkbox" checked class="rounded border-slate-300 text-indigo-600" />
                   Appliquer ces objectifs à tous les mois (sinon uniquement au mois affiché)
                 </label>
-                <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition">
-                  ✓ Enregistrer les objectifs du représentant
+                <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition">Enregistrer les objectifs du représentant
                 </button>
               </div>
             </form>
@@ -2061,8 +1970,7 @@
               <p class="text-xs text-slate-500">Cliquez sur un représentant pour voir le détail de ses ventes et statistiques</p>
             </div>
             <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-500">
-              <button type="button" id="btn-kpi-rep-targets-inline" onclick="openRepTargetsPanel()" class="hidden px-3 py-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition">
-                🎯 Modifier objectifs par représentant
+              <button type="button" id="btn-kpi-rep-targets-inline" onclick="openRepTargetsPanel()" class="hidden px-3 py-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition">Modifier objectifs par représentant
               </button>
               <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Objectif atteint (100%+)</span>
               <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> En bonne voie (65%+)</span>
@@ -2107,24 +2015,18 @@
         </div>
       </section>
 
-      <section id="tab-classement" class="hidden space-y-6">
-        <div class="max-w-5xl mx-auto space-y-5">
+      <section id="tab-classement" class="ui ui-auto hidden space-y-6">
+        <div class="w-full space-y-5">
           <!-- EN-TÊTE ET FILTRES RAPIDES EN 1 CLIC -->
           <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <div class="flex items-start sm:items-center gap-3 min-w-0">
-                  <span class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 via-amber-500 to-orange-500 text-slate-950 shadow-sm flex items-center justify-center text-lg shrink-0 mt-0.5 sm:mt-0">🏆</span>
                   <div class="min-w-0 flex-1">
                     <div class="flex flex-wrap items-center gap-2">
-                      <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">Classement & Performance de l'équipe</h2>
+                      <h2 class="ui-h1">Classement & Performance de l'équipe</h2>
                       <span id="classement-period-pill" class="px-2.5 py-0.5 text-[11px] font-extrabold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 max-w-full truncate">Ce mois-ci</span>
                     </div>
-                    <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">Volumes signés, progression vers les objectifs et parts d'équipe (commissions strictement privées)</p>
-                    <div class="mt-2.5"><div class="ov-sub-switcher" role="group" aria-label="Vue KPI ou Équipe">
-              <button type="button" onclick="switchTab('tab-kpi')" class="cursor-pointer">KPI</button>
-              <button type="button" onclick="switchTab('tab-classement')" class="is-active cursor-pointer">Équipe</button>
-            </div></div>
                   </div>
                 </div>
               </div>
@@ -2134,12 +2036,12 @@
 
             <!-- BALISES RAPIDES EN ORDRE DE PÉRIODE + DATE SUR MESURE -->
             <div id="rank-quick-pills" class="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar pt-2 pb-0.5 border-t border-slate-100">
-              <button type="button" data-rank-mode="this_week" onclick="setRankPeriodQuick('this_week')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">📆 Semaine</button>
-              <button type="button" data-rank-mode="this_month" onclick="setRankPeriodQuick('this_month')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-extrabold rounded-xl bg-indigo-600 text-white shadow-2xs transition whitespace-nowrap cursor-pointer">📅 Ce mois</button>
-              <button type="button" data-rank-mode="this_quarter" onclick="setRankPeriodQuick('this_quarter')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">📊 Trimestre</button>
-              <button type="button" data-rank-mode="this_year" onclick="setRankPeriodQuick('this_year')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">🗓️ Année</button>
-              <button type="button" data-rank-mode="all" onclick="setRankPeriodQuick('all')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">∞ Tout</button>
-              <button type="button" data-rank-mode="custom_range" onclick="setRankPeriodQuick('custom_range')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">📌 Date précise</button>
+              <button type="button" data-rank-mode="this_week" onclick="setRankPeriodQuick('this_week')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">Semaine</button>
+              <button type="button" data-rank-mode="this_month" onclick="setRankPeriodQuick('this_month')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-extrabold rounded-xl bg-indigo-600 text-white shadow-2xs transition whitespace-nowrap cursor-pointer">Ce mois</button>
+              <button type="button" data-rank-mode="this_quarter" onclick="setRankPeriodQuick('this_quarter')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">Trimestre</button>
+              <button type="button" data-rank-mode="this_year" onclick="setRankPeriodQuick('this_year')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">Année</button>
+              <button type="button" data-rank-mode="all" onclick="setRankPeriodQuick('all')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">Tout</button>
+              <button type="button" data-rank-mode="custom_range" onclick="setRankPeriodQuick('custom_range')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="rank-pill-btn shrink-0 px-3 py-2 sm:py-1.5 text-xs font-bold rounded-xl bg-slate-100 text-slate-600 hover:bg-slate-200 transition whitespace-nowrap cursor-pointer">Date précise</button>
             </div>
 
             <!-- PLAGE DE DATES SUR MESURE (CLASSEMENT) -->
@@ -2164,7 +2066,7 @@
           <!-- CLASSEMENT DÉTAILLÉ COMPLET (CARTES ENRICHIES) -->
           <div class="space-y-3">
             <div class="flex items-center justify-between px-1">
-              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600">📊 Détail complet par représentant</h3>
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Détail complet par représentant</h3>
               <span class="text-[11px] text-slate-400">Classé par volume total signé</span>
             </div>
             <div id="classement-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
@@ -2175,26 +2077,26 @@
       <!-- ============================================================ -->
       <!-- ONGLET 4 : TOUTES LES VENTES & CSV (ADMIN UNIQUEMENT)        -->
       <!-- ============================================================ -->
-      <section id="tab-admin-ventes" class="hidden space-y-6">
+      <section id="tab-admin-ventes" class="ui ui-auto hidden space-y-6">
         <div class="korpo-page-header bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <h2 class="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2"><span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 border border-slate-200 flex items-center justify-center text-base">📋</span><span>Registre global des ventes</span></h2>
-            <p class="text-xs text-slate-500 mt-0.5">Modifiez, dupliquez, validez en lot, importez ou exportez vos dossiers</p>
+            <h2 class="ui-h1"><span>Registre global des ventes</span></h2>
+            
           </div>
           <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2 w-full lg:w-auto">
             <button id="btn-open-drawer" class="col-span-2 lg:hidden px-4 py-2.5 text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm shadow-indigo-600/20 flex items-center justify-center gap-1.5 transition">
               <span class="text-base leading-none">💵</span> Nouvelle vente
             </button>
             <button type="button" onclick="openDedupAuditModal()" class="px-3 py-2.5 text-xs font-bold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-xl transition text-center flex items-center justify-center gap-1.5">
-              <span>🧹 Ménage doublons</span>
+              <span>Ménage doublons</span>
               <span id="dedup-badge-count" class="px-1.5 py-0.2 text-[11px] font-extrabold rounded-full bg-amber-200/80 text-amber-950 tabular-nums">0</span>
             </button>
             <button type="button" onclick="openTrashModal()" class="px-3 py-2.5 text-xs font-bold text-slate-700 bg-white hover:bg-rose-50 hover:text-rose-700 border border-slate-200 hover:border-rose-200 rounded-xl transition text-center flex items-center justify-center gap-1.5">
-              <span>🗑️ Corbeille</span>
+              <span>Corbeille</span>
               <span class="trash-badge-count px-1.5 py-0.2 text-[11px] font-extrabold rounded-full bg-slate-100 text-slate-700">0</span>
             </button>
             <button type="button" onclick="openMonthClosureModal()" class="px-3 py-2.5 text-xs font-bold text-slate-700 bg-white hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200 rounded-xl transition inline-flex items-center justify-center gap-1.5">
-              <span>🔒 Clôture des mois</span>
+              <span>Clôture des mois</span>
             </button>
             <button id="btn-delete-all-ventes" class="px-3 py-2.5 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-xl transition text-center">Tout supprimer</button>
           </div>
@@ -2206,13 +2108,13 @@
             <select id="admin-filter-rep" class="w-full sm:w-auto px-3.5 py-2 text-xs font-bold text-center bg-slate-50 border border-slate-200 rounded-xl"></select>
             <select id="admin-filter-ent" class="w-full sm:w-auto px-3.5 py-2 text-xs font-bold text-center bg-slate-50 border border-slate-200 rounded-xl"></select>
             <select id="admin-filter-period" class="w-full sm:w-auto px-3.5 py-2 text-xs font-bold bg-indigo-50/70 text-indigo-950 border border-indigo-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer">
-              <option value="all" selected>∞ Toutes</option>
-              <option value="this_week">📆 Semaine</option>
-              <option value="this_month">📅 Ce mois</option>
-              <option value="this_quarter">📊 Trimestre</option>
-              <option value="this_year">🗓️ Année</option>
-              <option value="specific_month">🎯 Mois précis</option>
-              <option value="custom_range">📌 Date précise (Du ... au ...)...</option>
+              <option value="all" selected>Toutes</option>
+              <option value="this_week">Semaine</option>
+              <option value="this_month">Ce mois</option>
+              <option value="this_quarter">Trimestre</option>
+              <option value="this_year">Année</option>
+              <option value="specific_month">Mois précis</option>
+              <option value="custom_range">Date précise (Du ... au ...)...</option>
             </select>
             <input id="admin-filter-month" type="month" class="hidden w-full sm:w-auto px-3 py-2 text-xs font-semibold bg-white border border-indigo-300 rounded-xl cursor-pointer" />
             <div id="admin-filter-custom-box" class="hidden flex flex-wrap items-center justify-center gap-2 w-full sm:w-auto text-xs">
@@ -2268,11 +2170,11 @@
       <!-- ============================================================ -->
       <!-- ONGLET 5 : TABLEAU DE BORD ANALYTIQUE (ADMIN UNIQUEMENT)     -->
       <!-- ============================================================ -->
-      <section id="tab-admin-dashboard" class="hidden space-y-6">
+      <section id="tab-admin-dashboard" class="ui ui-auto hidden space-y-6">
         <div class="korpo-page-header bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h2 class="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2"><span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-200/80 flex items-center justify-center text-base">📈</span><span>Tableau de bord exécutif</span></h2>
-            <p class="text-xs text-slate-500 mt-0.5">Vue consolidée, graphique mensuel et relevés de paie imprimables</p>
+            <h2 class="ui-h1"><span>Tableau de bord exécutif</span></h2>
+            
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button id="btn-open-weekly-digest" type="button" onclick="openWeeklyDigestModal()" class="px-3.5 py-2 text-xs font-extrabold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-xl transition flex items-center gap-1.5 shadow-2xs cursor-pointer">
@@ -2287,14 +2189,14 @@
               <span id="dash-future-btn-badge" class="px-1.5 py-0.2 text-[11px] font-extrabold rounded-full bg-emerald-600 text-white tabular-nums">0</span>
             </button>
             <select id="dash-filter-period" class="px-3.5 py-2 text-xs font-bold bg-indigo-50/70 text-indigo-950 border border-indigo-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer">
-              <option value="all" selected>🗓️ Toute l'année / Tout</option>
-              <option value="future">🔮 Vue Futur (Mois à venir)</option>
-              <option value="this_week">📆 Semaine</option>
-              <option value="this_month">📅 Ce mois</option>
-              <option value="this_quarter">📊 Trimestre</option>
-              <option value="this_year">🗓️ Année (2026)</option>
-              <option value="specific_month">🎯 Mois précis</option>
-              <option value="custom_range">📌 Date précise (Du ... au ...)...</option>
+              <option value="all" selected>Toute l'année / Tout</option>
+              <option value="future">Vue Futur (Mois à venir)</option>
+              <option value="this_week">Semaine</option>
+              <option value="this_month">Ce mois</option>
+              <option value="this_quarter">Trimestre</option>
+              <option value="this_year">Année (2026)</option>
+              <option value="specific_month">Mois précis</option>
+              <option value="custom_range">Date précise (Du ... au ...)...</option>
             </select>
             <input id="dash-filter-month" type="month" title="Choisir un mois précis" class="hidden px-3 py-2 text-xs font-semibold bg-white border border-indigo-300 rounded-xl cursor-pointer" />
             <div id="dash-filter-custom-box" class="hidden flex flex-wrap items-center justify-center gap-2 text-xs">
@@ -2388,7 +2290,7 @@
           <!-- TABLEAU SUIVI DES TARGETS & BONUS PAR REPRÉSENTANT -->
           <div class="space-y-2">
             <div class="flex items-center justify-between text-xs px-1">
-              <span class="font-extrabold text-indigo-200 uppercase tracking-wider text-[11px]">🎯 Suivi des targets & bonus par représentant</span>
+              <span class="font-extrabold text-indigo-200 uppercase tracking-wider text-[11px]">Suivi des targets & bonus par représentant</span>
               <span id="forecast-month-progress-label" class="text-[11px] text-slate-400 tabular-nums"></span>
             </div>
 
@@ -2431,7 +2333,7 @@
           <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
             <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
               <div>
-                <h3 class="text-sm font-bold text-slate-900">🕒 Activité récente</h3>
+                <h3 class="text-sm font-bold text-slate-900">Activité récente</h3>
                 <p class="text-[11px] text-slate-500">Derniers dossiers et validations</p>
               </div>
               <button type="button" onclick="switchTab('tab-admin-ventes')" class="text-xs font-bold text-indigo-600 hover:underline cursor-pointer">Tout voir →</button>
@@ -2444,7 +2346,7 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-3">
             <div class="flex items-center justify-between">
-              <h3 class="text-sm font-extrabold text-slate-900">🏆 Rentabilité & paie par représentant</h3>
+              <h3 class="text-sm font-extrabold text-slate-900">Rentabilité & paie par représentant</h3>
               <span class="text-[11px] font-semibold text-emerald-700">Du + au − rentable</span>
             </div>
             <div class="overflow-x-auto">
@@ -2466,7 +2368,7 @@
 
           <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-3">
             <div class="flex items-center justify-between">
-              <h3 class="text-sm font-extrabold text-slate-900">🏢 Rentabilité par entreprise partenaire</h3>
+              <h3 class="text-sm font-extrabold text-slate-900">Rentabilité par entreprise partenaire</h3>
               <span class="text-[11px] font-semibold text-slate-500">Contribution Korpo</span>
             </div>
             <div class="overflow-x-auto">
@@ -2492,7 +2394,7 @@
             <div>
               <div class="flex flex-wrap items-center gap-2">
                 <span class="px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">Pipeline futur</span>
-                <h3 class="text-base font-extrabold text-slate-900">📅 Ventes & commissions planifiées (Mois ultérieurs)</h3>
+                <h3 class="text-base font-extrabold text-slate-900">Ventes & commissions planifiées (Mois ultérieurs)</h3>
               </div>
               <p class="text-xs text-slate-500 mt-0.5">Contrats vendus maintenant dont le mois de commission / réalisation est futur (ex. vendu en nov. 2026 pour janv. 2027), ventilés par représentant et par mois</p>
             </div>
@@ -2534,31 +2436,28 @@
       <!-- ============================================================ -->
       <!-- ONGLET 7A : ENTREPRISES PARTENAIRES (ADMIN UNIQUEMENT)       -->
       <!-- ============================================================ -->
-      <section id="tab-admin-entreprises" class="hidden space-y-6">
+      <section id="tab-admin-entreprises" class="ui ui-auto hidden space-y-6">
         <!-- EN-TÊTE + KPI + BARRE WAVE HARMONISÉE -->
         <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-5">
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div class="text-left">
               <div class="flex flex-wrap items-center gap-2.5">
-                <span class="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 border border-indigo-200/80 flex items-center justify-center text-lg shrink-0">🏢</span>
                 <div>
                   <div class="flex flex-wrap items-center gap-2">
-                    <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">Entreprises partenaires</h2>
-                    <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-slate-900 text-emerald-300">Contrats, Taux &amp; Wave</span>
+                    <h2 class="ui-h1">Entreprises partenaires</h2>
                   </div>
-                  <p class="text-xs text-slate-500 mt-0.5">Volumes générés, marges Korpo, grilles de taux par compagnie et facturation Wave en 1 clic.</p>
                 </div>
               </div>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
               <select id="admin-ent-period-filter" onchange="document.getElementById('admin-ent-specific-month')?.classList.toggle('hidden', this.value !== 'specific_month'); renderAdminEntreprises();" class="h-10 px-3.5 text-xs font-bold bg-slate-50 text-slate-800 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer">
-                <option value="this_month" selected>📅 Ce mois</option>
-                <option value="last_month">⏪ Mois dernier</option>
-                <option value="specific_month">🎯 Mois précis</option>
-                <option value="this_quarter">📊 Trimestre</option>
-                <option value="this_year">🗓️ Année</option>
-                <option value="all">∞ Tout l'historique</option>
+                <option value="this_month" selected>Ce mois</option>
+                <option value="last_month">Mois dernier</option>
+                <option value="specific_month">Mois précis</option>
+                <option value="this_quarter">Trimestre</option>
+                <option value="this_year">Année</option>
+                <option value="all">Tout l'historique</option>
               </select>
               <input id="admin-ent-specific-month" type="month" onchange="renderAdminEntreprises()" class="hidden h-10 px-3 text-xs font-bold bg-white border border-indigo-300 rounded-xl cursor-pointer" />
               <button id="btn-recalc-all-rates" type="button" title="Met à jour toutes les ventes existantes selon les taux configurés sur vos fiches entreprises" class="h-10 px-3.5 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 border border-slate-200 rounded-xl transition cursor-pointer inline-flex items-center gap-1.5">
@@ -2598,7 +2497,7 @@
           <div id="fin-wave-api-setup-box" class="hidden bg-slate-900 text-slate-100 rounded-2xl p-4 space-y-3 border border-slate-700 text-xs text-left">
             <div class="flex items-center justify-between gap-2">
               <div class="font-extrabold text-emerald-400 flex items-center gap-2">
-                <span>🔌 Connecteur direct Wave Accounting (GraphQL API)</span>
+                <span>Connecteur direct Wave Accounting (GraphQL API)</span>
                 <span id="wave-api-conn-badge" class="px-2 py-0.5 text-[11px] font-extrabold rounded-full bg-white/10 text-slate-300">Non testé</span>
               </div>
               <button type="button" onclick="toggleWaveApiSetupBox(false)" class="text-slate-400 hover:text-white font-bold">✕</button>
@@ -2613,8 +2512,7 @@
                   <option value="">Détection automatique...</option>
                 </select>
               </div>
-              <button type="button" onclick="copyWaveEdgeFunctionCode()" class="px-3 py-1.5 text-[11px] font-extrabold bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition cursor-pointer">
-                📋 Copier le code Edge Function (wave-sync)
+              <button type="button" onclick="copyWaveEdgeFunctionCode()" class="px-3 py-1.5 text-[11px] font-extrabold bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg transition cursor-pointer">Copier le code Edge Function (wave-sync)
               </button>
             </div>
           </div>
@@ -2645,8 +2543,8 @@
                 <label class="block text-[11px] font-bold text-slate-700 mb-1">Dépôt client *</label>
                 <select id="new-entreprise-depot" required class="w-full h-10 px-3 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl">
                   <option value="">Choisir...</option>
-                  <option value="oui">💵 Dépôt exigé</option>
-                  <option value="non">🚫 Sans dépôt requis</option>
+                  <option value="oui">Dépôt exigé</option>
+                  <option value="non">Sans dépôt requis</option>
                 </select>
               </div>
               <div class="lg:col-span-2">
@@ -2658,7 +2556,7 @@
                 <input id="new-entreprise-email" type="email" placeholder="factures@compagnie.ca" class="w-full h-10 px-3 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
               </div>
               <div class="lg:col-span-2">
-                <button type="submit" class="w-full h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold rounded-xl shadow-2xs transition cursor-pointer">✓ Ajouter</button>
+                <button type="submit" class="w-full h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold rounded-xl shadow-2xs transition cursor-pointer">Ajouter</button>
               </div>
             </form>
           </div>
@@ -2671,31 +2569,27 @@
       <!-- ============================================================ -->
       <!-- ONGLET 7B : REPRÉSENTANTS & ÉQUIPE (ADMIN UNIQUEMENT)        -->
       <!-- ============================================================ -->
-      <section id="tab-admin-equipe" class="hidden space-y-6">
+      <section id="tab-admin-equipe" class="ui ui-auto hidden space-y-6">
         <!-- EN-TÊTE + KPI ÉQUIPE -->
         <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-5">
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div class="text-left">
               <div class="flex flex-wrap items-center gap-2.5">
-                <span class="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 border border-indigo-200/80 flex items-center justify-center text-lg shrink-0">👥</span>
                 <div>
                   <div class="flex flex-wrap items-center gap-2">
-                    <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">Représentants &amp; Équipe</h2>
-                    <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-slate-900 text-emerald-300">Profils, Targets &amp; Paie</span>
+                    <h2 class="ui-h1">Représentants &amp; Équipe</h2>
                   </div>
-                  <p class="text-xs text-slate-500 mt-0.5">Objectifs mensuels, bonus target, taux de closing, commissions à payer et ligne directe closing.</p>
                 </div>
               </div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <select id="admin-rep-period-filter" onchange="renderAdminEquipe()" class="h-10 px-3.5 text-xs font-bold bg-slate-50 text-slate-800 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer">
-                <option value="this_month" selected>📅 Ce mois</option>
-                <option value="this_quarter">📊 Trimestre</option>
-                <option value="this_year">🗓️ Année</option>
-                <option value="all">∞ Tout l'historique</option>
+                <option value="this_month" selected>Ce mois</option>
+                <option value="this_quarter">Trimestre</option>
+                <option value="this_year">Année</option>
+                <option value="all">Tout l'historique</option>
               </select>
-              <button type="button" id="btn-save-all-equipe-targets" class="h-10 px-4 text-xs font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-2xs transition shrink-0 cursor-pointer">
-                ✓ Tout enregistrer
+              <button type="button" id="btn-save-all-equipe-targets" class="h-10 px-4 text-xs font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 rounded-xl shadow-2xs transition shrink-0 cursor-pointer">Tout enregistrer
               </button>
             </div>
           </div>
@@ -2734,12 +2628,12 @@
                 </select>
               </div>
               <div class="sm:col-span-2">
-                <button type="submit" class="w-full h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold rounded-xl shadow-2xs transition cursor-pointer">✓ Ajouter</button>
+                <button type="submit" class="w-full h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold rounded-xl shadow-2xs transition cursor-pointer">Ajouter</button>
               </div>
             </form>
             <div id="new-rep-setup-banner" class="hidden rounded-2xl border border-emerald-300 bg-emerald-50/80 p-3.5 space-y-2 text-xs">
               <div class="flex items-start justify-between gap-2">
-                <div class="font-extrabold text-emerald-950" id="new-rep-setup-title">✅ Membre ajouté ! Dernières étapes :</div>
+                <div class="font-extrabold text-emerald-950" id="new-rep-setup-title">Membre ajouté ! Dernières étapes :</div>
                 <button type="button" onclick="document.getElementById('new-rep-setup-banner').classList.add('hidden')" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
               </div>
               <ol class="list-decimal pl-4 space-y-1 text-emerald-900">
@@ -2747,8 +2641,7 @@
                 <li>Configurez ses taux de commission par entreprise dans <strong>Entreprises partenaires</strong>.</li>
               </ol>
               <div class="pt-1">
-                <button type="button" id="btn-new-rep-goto-rates" class="px-3.5 py-1.5 text-xs font-extrabold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-2xs transition cursor-pointer">
-                  ⚙️ Configurer ses taux maintenant →
+                <button type="button" id="btn-new-rep-goto-rates" class="px-3.5 py-1.5 text-xs font-extrabold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-2xs transition cursor-pointer">Configurer ses taux maintenant →
                 </button>
               </div>
             </div>
@@ -2762,7 +2655,7 @@
         <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-left">
             <div>
-              <h3 class="text-sm sm:text-base font-extrabold text-slate-900">🎯 Grille rapide des objectifs &amp; bonus mensuels</h3>
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Grille rapide des objectifs &amp; bonus mensuels</h3>
               <p class="text-xs text-slate-500 mt-0.5">Vue d'ensemble des targets de commission, de ventes et du bonus de toute l'équipe.</p>
             </div>
           </div>
@@ -2806,8 +2699,7 @@
               <input id="red-phone-director-number" type="tel" required placeholder="Ex. 514-555-1234" class="w-full h-10 px-3.5 text-xs font-extrabold bg-slate-50 border border-slate-200 rounded-xl tabular-nums focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600" />
             </div>
             <div class="sm:col-span-4">
-              <button type="submit" class="w-full h-10 px-4 text-xs font-extrabold text-white bg-slate-900 hover:bg-indigo-600 rounded-xl shadow-2xs transition cursor-pointer">
-                ✓ Enregistrer le Téléphone Rouge
+              <button type="submit" class="w-full h-10 px-4 text-xs font-extrabold text-white bg-slate-900 hover:bg-indigo-600 rounded-xl shadow-2xs transition cursor-pointer">Enregistrer le Téléphone Rouge
               </button>
             </div>
           </form>
@@ -2817,18 +2709,16 @@
       <!-- ============================================================ -->
       <!-- ONGLET 8 : FINANCES KORPO & TRÉSORERIE (ADMIN UNIQUEMENT)    -->
       <!-- ============================================================ -->
-      <section id="tab-admin-finances" class="hidden space-y-6">
+      <section id="tab-admin-finances" class="ui ui-auto hidden space-y-6">
         <!-- EN-TÊTE & FILTRES PÉRIODE + TAXES -->
         <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div class="min-w-0">
             <div class="flex flex-wrap items-center gap-2.5">
-              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
-                <span class="w-9 h-9 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-200/80 flex items-center justify-center text-lg shrink-0">🏦</span>
+              <h2 class="ui-h1">
                 <span>Finances Korpo &amp; Trésorerie</span>
               </h2>
               <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-slate-900 text-emerald-300">Direction uniquement</span>
             </div>
-            <p class="text-xs text-slate-500 mt-1">Encaissements partenaires, commissions à verser, dépenses fixes, profit réel net et rapprochement Wave.</p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
@@ -2837,12 +2727,12 @@
               <button type="button" id="btn-fin-tax-ttc" onclick="setFinancesTaxMode('ttc')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition cursor-pointer">Avec taxes</button>
             </div>
             <select id="fin-filter-period" onchange="renderAdminFinances()" class="px-3.5 py-2 text-xs font-bold bg-indigo-50/70 text-indigo-950 border border-indigo-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer">
-              <option value="this_month" selected>📅 Ce mois</option>
-              <option value="last_month">⏪ Mois dernier</option>
-              <option value="this_quarter">📊 Trimestre</option>
-              <option value="this_year">🗓️ Année</option>
-              <option value="all">∞ Tout l'historique</option>
-              <option value="specific_month">🎯 Mois précis</option>
+              <option value="this_month" selected>Ce mois</option>
+              <option value="last_month">Mois dernier</option>
+              <option value="this_quarter">Trimestre</option>
+              <option value="this_year">Année</option>
+              <option value="all">Tout l'historique</option>
+              <option value="specific_month">Mois précis</option>
             </select>
             <input id="fin-filter-month" type="month" onchange="renderAdminFinances()" class="hidden px-3 py-2 text-xs font-semibold bg-white border border-indigo-300 rounded-xl cursor-pointer" />
           </div>
@@ -2894,11 +2784,10 @@
           <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 class="text-base font-extrabold text-slate-900">🧾 Encaissements partenaires</h3>
-                <p class="text-xs text-slate-500 mt-0.5">Suivez les règlements reçus de vos partenaires (la création et le choix des factures Wave sont dans <strong>🏢 Entreprises partenaires</strong>).</p>
+                <h3 class="text-base font-extrabold text-slate-900">Encaissements partenaires</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Suivez les règlements reçus de vos partenaires (la création et le choix des factures Wave sont dans <strong>Entreprises partenaires</strong>).</p>
               </div>
-              <button type="button" onclick="switchTab('tab-admin-entreprises')" class="px-3 py-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition shrink-0 cursor-pointer">
-                🏢 Facturation Wave →
+              <button type="button" onclick="switchTab('tab-admin-entreprises')" class="px-3 py-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition shrink-0 cursor-pointer">Facturation Wave →
               </button>
             </div>
 
@@ -2922,7 +2811,7 @@
           <!-- COLONNE DROITE (5 cols) : COMMISSIONS À PAYER AUX REPRÉSENTANTS -->
           <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
             <div>
-              <h3 class="text-base font-extrabold text-slate-900">💸 Commissions à payer</h3>
+              <h3 class="text-base font-extrabold text-slate-900">Commissions à payer</h3>
               <p class="text-xs text-slate-500 mt-0.5">Distingue les commissions prêtes à verser (partenaire encaissé) de celles en attente d'encaissement.</p>
             </div>
 
@@ -2946,7 +2835,7 @@
         <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 class="text-base font-extrabold text-slate-900">💳 Dépenses &amp; Frais fixes</h3>
+              <h3 class="text-base font-extrabold text-slate-900">Dépenses &amp; Frais fixes</h3>
               <p class="text-xs text-slate-500 mt-0.5">Logiciels, marketing, téléphonie, administration et frais fixes récurrents déduits automatiquement du profit réel.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -2957,8 +2846,7 @@
                   ↻ Frais fixes
                 </button>
               </div>
-              <button type="button" onclick="applyRecurringExpensesToPreviousMonth()" title="Copier automatiquement tous vos frais fixes sur le mois dernier" class="px-3 py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl transition whitespace-nowrap cursor-pointer">
-                ⏪ Mois dernier
+              <button type="button" onclick="applyRecurringExpensesToPreviousMonth()" title="Copier automatiquement tous vos frais fixes sur le mois dernier" class="px-3 py-2 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl transition whitespace-nowrap cursor-pointer">Mois dernier
               </button>
             </div>
           </div>
@@ -2971,12 +2859,12 @@
             <div>
               <label class="block text-[11px] font-bold text-slate-700 mb-1">Catégorie *</label>
               <select id="fin-exp-cat" class="w-full px-3 py-2 text-xs font-bold bg-white border border-slate-200 rounded-xl">
-                <option value="Logiciels & SaaS">💻 Logiciels &amp; SaaS</option>
-                <option value="Marketing & Leads">📣 Marketing &amp; Leads</option>
-                <option value="Téléphonie & Internet">📱 Téléphonie &amp; Internet</option>
-                <option value="Véhicule & Déplacements">🚗 Véhicule &amp; Déplacements</option>
-                <option value="Administration & Comptabilité">📁 Administration &amp; Comptabilité</option>
-                <option value="Autre dépense">🧾 Autre dépense</option>
+                <option value="Logiciels & SaaS">Logiciels &amp; SaaS</option>
+                <option value="Marketing & Leads">Marketing &amp; Leads</option>
+                <option value="Téléphonie & Internet">Téléphonie &amp; Internet</option>
+                <option value="Véhicule & Déplacements">Véhicule &amp; Déplacements</option>
+                <option value="Administration & Comptabilité">Administration &amp; Comptabilité</option>
+                <option value="Autre dépense">Autre dépense</option>
               </select>
             </div>
             <div class="lg:col-span-2">
@@ -3027,13 +2915,12 @@
       <!-- ============================================================ -->
       <!-- ONGLET OUTILS : OPTIMISEUR DE TRAJET (VEDETTE) & UTILITAIRES -->
       <!-- ============================================================ -->
-      <section id="tab-outils" class="hidden space-y-6">
+      <section id="tab-outils" class="ui ui-auto hidden space-y-6">
         <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
-          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 border border-indigo-200/80 flex items-center justify-center text-base shrink-0">🧰</span>
+          <h2 class="ui-h1">
             <span>Outils &amp; Ressources</span>
           </h2>
-          <p class="text-xs text-slate-500 mt-1">Vos outils terrain, guides pratiques et raccourcis au même endroit.</p>
+          
         </div>
 
         <!-- Carte vedette : Optimiseur de trajet -->
@@ -3122,49 +3009,50 @@
 
   <script src="route-optimizer.js?v=20261221cmd8lightclean" defer></script>
   <script src="guide.js?v=20261221cmd8lightclean" defer></script>
-  <script src="js/01-socle-config-utilitaires.js?v=20261222ui5" defer></script>
-  <script src="js/02-socle-synchronisation.js?v=20261222ui5" defer></script>
-  <script src="js/03-socle-preuves-stockage.js?v=20261222ui5" defer></script>
-  <script src="js/04-kpi-base.js?v=20261222ui5" defer></script>
-  <script src="js/05-ventes-audit-corbeille.js?v=20261222ui5" defer></script>
-  <script src="js/06-ventes-report-mensuel.js?v=20261222ui5" defer></script>
-  <script src="js/07-app-vue-admin-vendeur.js?v=20261222ui5" defer></script>
-  <script src="js/08-notifications-push.js?v=20261222ui5" defer></script>
-  <script src="js/09-telephone-rouge.js?v=20261222ui5" defer></script>
-  <script src="js/10-app-connexion-navigation.js?v=20261222ui5" defer></script>
-  <script src="js/11-kpi-tableau-affichage.js?v=20261222ui5" defer></script>
-  <script src="js/12-objectifs-clients.js?v=20261222ui5" defer></script>
-  <script src="js/13-notifications-temps-reel.js?v=20261222ui5" defer></script>
-  <script src="js/14-ventes-preuves.js?v=20261222ui5" defer></script>
-  <script src="js/15-equipe-cadence-bonus.js?v=20261222ui5" defer></script>
-  <script src="js/16-kpi-moteur.js?v=20261222ui5" defer></script>
-  <script src="js/17-kpi-import.js?v=20261222ui5" defer></script>
-  <script src="js/18-chat.js?v=20261222ui5" defer></script>
-  <script src="js/19-chat-avatars-affichage.js?v=20261222ui5" defer></script>
-  <script src="js/20-app-chargement-donnees.js?v=20261222ui5" defer></script>
-  <script src="js/21-equipe-objectifs.js?v=20261222ui5" defer></script>
-  <script src="js/22-equipe-relances-resume.js?v=20261222ui5" defer></script>
-  <script src="js/23-classement.js?v=20261222ui5" defer></script>
-  <script src="js/24-ventes-commissions-formulaire.js?v=20261222ui5" defer></script>
-  <script src="js/25-ventes-tableau-admin.js?v=20261222ui5" defer></script>
-  <script src="js/26-admin-tableau-de-bord.js?v=20261222ui5" defer></script>
-  <script src="js/27-admin-releves-courriel.js?v=20261222ui5" defer></script>
-  <script src="js/28-outils-assistant-vocal.js?v=20261222ui5" defer></script>
-  <script src="js/29-outils-analyse-vocale.js?v=20261222ui5" defer></script>
-  <script src="js/30-finances.js?v=20261222ui5" defer></script>
-  <script src="js/31-finances-wave.js?v=20261222ui5" defer></script>
-  <script src="js/32-app-session.js?v=20261222ui5" defer></script>
-  <script src="js/33-app-filtres-periodes.js?v=20261222ui5" defer></script>
-  <script src="js/34-recherche-globale.js?v=20261222ui5" defer></script>
-  <script src="js/35-ventes-saisie.js?v=20261222ui5" defer></script>
-  <script src="js/36-ventes-import-csv.js?v=20261222ui5" defer></script>
-  <script src="js/37-admin-cloture-mois.js?v=20261222ui5" defer></script>
-  <script src="js/38-app-aide-mot-de-passe.js?v=20261222ui5" defer></script>
-  <script src="js/39-accueil-vue-ensemble.js?v=20261222ui5" defer></script>
-  <script src="js/40-app-navigation-mobile.js?v=20261222ui5" defer></script>
-  <script src="js/41-accueil-calendrier.js?v=20261222ui5" defer></script>
-  <script src="js/42-chiffres-animes.js?v=20261222ui5" defer></script>
-  <script src="js/99-demarrage.js?v=20261222ui5" defer></script>
+  <script src="js/01-socle-config-utilitaires.js?v=20261222dv7" defer></script>
+  <script src="js/02-socle-synchronisation.js?v=20261222dv7" defer></script>
+  <script src="js/03-socle-preuves-stockage.js?v=20261222dv7" defer></script>
+  <script src="js/04-kpi-base.js?v=20261222dv7" defer></script>
+  <script src="js/05-ventes-audit-corbeille.js?v=20261222dv7" defer></script>
+  <script src="js/06-ventes-report-mensuel.js?v=20261222dv7" defer></script>
+  <script src="js/07-app-vue-admin-vendeur.js?v=20261222dv7" defer></script>
+  <script src="js/08-notifications-push.js?v=20261222dv7" defer></script>
+  <script src="js/09-telephone-rouge.js?v=20261222dv7" defer></script>
+  <script src="js/10-app-connexion-navigation.js?v=20261222dv7" defer></script>
+  <script src="js/11-kpi-tableau-affichage.js?v=20261222dv7" defer></script>
+  <script src="js/12-objectifs-clients.js?v=20261222dv7" defer></script>
+  <script src="js/13-notifications-temps-reel.js?v=20261222dv7" defer></script>
+  <script src="js/14-ventes-preuves.js?v=20261222dv7" defer></script>
+  <script src="js/15-equipe-cadence-bonus.js?v=20261222dv7" defer></script>
+  <script src="js/16-kpi-moteur.js?v=20261222dv7" defer></script>
+  <script src="js/17-kpi-import.js?v=20261222dv7" defer></script>
+  <script src="js/18-chat.js?v=20261222dv7" defer></script>
+  <script src="js/19-chat-avatars-affichage.js?v=20261222dv7" defer></script>
+  <script src="js/20-app-chargement-donnees.js?v=20261222dv7" defer></script>
+  <script src="js/21-equipe-objectifs.js?v=20261222dv7" defer></script>
+  <script src="js/22-equipe-relances-resume.js?v=20261222dv7" defer></script>
+  <script src="js/23-classement.js?v=20261222dv7" defer></script>
+  <script src="js/24-ventes-commissions-formulaire.js?v=20261222dv7" defer></script>
+  <script src="js/25-ventes-tableau-admin.js?v=20261222dv7" defer></script>
+  <script src="js/26-admin-tableau-de-bord.js?v=20261222dv7" defer></script>
+  <script src="js/27-admin-releves-courriel.js?v=20261222dv7" defer></script>
+  <script src="js/28-outils-assistant-vocal.js?v=20261222dv7" defer></script>
+  <script src="js/29-outils-analyse-vocale.js?v=20261222dv7" defer></script>
+  <script src="js/30-finances.js?v=20261222dv7" defer></script>
+  <script src="js/31-finances-wave.js?v=20261222dv7" defer></script>
+  <script src="js/32-app-session.js?v=20261222dv7" defer></script>
+  <script src="js/33-app-filtres-periodes.js?v=20261222dv7" defer></script>
+  <script src="js/34-recherche-globale.js?v=20261222dv7" defer></script>
+  <script src="js/35-ventes-saisie.js?v=20261222dv7" defer></script>
+  <script src="js/36-ventes-import-csv.js?v=20261222dv7" defer></script>
+  <script src="js/37-admin-cloture-mois.js?v=20261222dv7" defer></script>
+  <script src="js/38-app-aide-mot-de-passe.js?v=20261222dv7" defer></script>
+  <script src="js/39-accueil-vue-ensemble.js?v=20261222dv7" defer></script>
+  <script src="js/40-app-navigation-mobile.js?v=20261222dv7" defer></script>
+  <script src="js/41-accueil-calendrier.js?v=20261222dv7" defer></script>
+  <script src="js/42-chiffres-animes.js?v=20261222dv7" defer></script>
+  <script src="js/43-cles-acces.js?v=20261222dv7"></script>
+  <script src="js/99-demarrage.js?v=20261222dv7" defer></script>
 
 
   <!-- MODALE DÉTAIL JOURNALIER CALENDRIER (ADMIN UNIQUEMENT) -->

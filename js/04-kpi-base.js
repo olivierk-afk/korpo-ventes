@@ -166,7 +166,7 @@
       if (kpiSelRep) {
         const cur = kpiSelRep.value || 'ALL';
         const archivedWithHistory = Object.values(archivedRepsStore || {}).map(e => String(e?.nom || '').trim()).filter(n => n && !activeRepsList.includes(n));
-        kpiSelRep.innerHTML = `<option value="ALL">👥 Toute l'équipe</option>` +
+        kpiSelRep.innerHTML = `<option value="ALL">Toute l'équipe</option>` +
           activeRepsList.map(n => `<option value="${esc(n)}">${esc(n === 'Jean-Sébastien' ? 'Jean-Sébastien (J-S)' : n)}</option>`).join('') +
           (archivedWithHistory.length ? `<optgroup label="Anciens membres (Historique)">${archivedWithHistory.map(n => `<option value="${esc(n)}">${esc(n)} (Archivé)</option>`).join('')}</optgroup>` : '');
         const allAllowed = ['ALL', ...activeRepsList, ...archivedWithHistory];
@@ -197,7 +197,7 @@
         const archivedEnts = Object.values(archivedEntreprisesStore || {})
           .map(e => String(e?.nom || '').trim())
           .filter(n => n && !activeEnts.includes(n));
-        kpiSelEnt.innerHTML = `<option value="ALL">🏢 Toutes les entreprises</option>` +
+        kpiSelEnt.innerHTML = `<option value="ALL">Toutes les entreprises</option>` +
           activeEnts.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('') +
           (archivedEnts.length ? `<optgroup label="Anciennes entreprises (Historique)">${archivedEnts.map(n => `<option value="${esc(n)}">${esc(n)} (Archivée)</option>`).join('')}</optgroup>` : '');
         const allowedEnts = ['ALL', ...activeEnts, ...archivedEnts];

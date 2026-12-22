@@ -404,11 +404,11 @@
       if (!badge) return;
       if (hasActiveCondensedBaseline()) {
         const countMonths = Object.keys(condensedBaselineStore).filter(isValidYearMonth).length;
-        badge.textContent = `📄 Base condensée (${countMonths} mois) + 💵 Fichier de ventes`;
+        badge.textContent = `Base condensée (${countMonths} mois) + fichier de ventes`;
         badge.className = 'px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200';
       } else {
-        badge.textContent = '💵 100 % basé sur le fichier de ventes';
-        badge.className = 'px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+        badge.textContent = '';
+        badge.className = 'px-2.5 py-0.5 text-[11px] font-bold rounded-full hidden';
       }
     }
 

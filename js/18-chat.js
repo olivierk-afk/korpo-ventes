@@ -109,7 +109,7 @@
         if (!matched) return full;
         const isMeTag = myNorm && normalizeMentionStr(matched.nom) === myNorm;
         const pillCls = isMeBubble
-          ? 'chat-mention-pill-own-bubble bg-white/25 text-white font-extrabold px-1.5 py-0.5 rounded-md'
+          ? 'chat-mention-pill-own-bubble bg-black/10 text-slate-900 font-extrabold px-1.5 py-0.5 rounded-md'
           : (isMeTag
             ? 'chat-mention-pill-me bg-amber-200/90 text-amber-950 font-extrabold px-1.5 py-0.5 rounded-md ring-1 ring-amber-400'
             : 'chat-mention-pill-other bg-indigo-100 text-indigo-800 font-extrabold px-1.5 py-0.5 rounded-md');
@@ -1025,9 +1025,9 @@
       const activeCount = Math.round(pct * bars.length);
       bars.forEach((b, i) => {
         if (i < activeCount) {
-          b.style.backgroundColor = isMe ? '#ffffff' : '#4f46e5';
+          b.style.backgroundColor = '#2e2e30';
         } else {
-          b.style.backgroundColor = isMe ? 'rgba(255,255,255,0.38)' : 'rgba(100,116,139,0.38)';
+          b.style.backgroundColor = isMe ? 'rgba(36,36,38,0.25)' : 'rgba(100,116,139,0.38)';
         }
       });
       if (timeEl) {
@@ -1050,12 +1050,12 @@
       const durLabel = esc(msg.audioDuration || '0:05');
       const timeLabel = esc(formatChatHourOnly(msg.at));
       const playBtnCls = isMe
-        ? 'bg-white text-indigo-700 hover:bg-indigo-50 shadow-sm'
+        ? 'bg-slate-900 text-white shadow-sm'
         : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm';
       const speedPillCls = isMe
-        ? 'bg-white/20 hover:bg-white/30 text-white'
+        ? 'bg-black/10 hover:bg-black/20 text-slate-900'
         : 'bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-700/90 dark:text-slate-200 border border-slate-200/80 dark:border-slate-600';
-      const barIdleColor = isMe ? 'rgba(255,255,255,0.40)' : 'rgba(100,116,139,0.38)';
+      const barIdleColor = isMe ? 'rgba(36,36,38,0.25)' : 'rgba(100,116,139,0.38)';
 
       const barsHtml = peaks.map(h =>
         `<span class="wa-wave-bar" style="height:${Math.max(20, Math.min(100, Number(h || 40)))}%;background-color:${barIdleColor};"></span>`

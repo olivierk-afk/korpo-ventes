@@ -134,7 +134,7 @@
         const audioUrl = getChatMediaUrl(m.audioRef);
 
         const quotedHtml = m.replyTo ? `
-          <div onclick="scrollToQuotedChatMessage('${escJs(m.replyTo.id)}')" class="mb-1.5 px-2.5 py-1.5 rounded-xl text-[11px] cursor-pointer border-l-3 ${isMe ? 'bg-white/15 border-l-white text-indigo-100' : 'bg-slate-100 dark:bg-slate-800/90 border-l-indigo-500 text-slate-600 dark:text-slate-300'}">
+          <div onclick="scrollToQuotedChatMessage('${escJs(m.replyTo.id)}')" class="mb-1.5 px-2.5 py-1.5 rounded-xl text-[11px] cursor-pointer border-l-3 ${isMe ? 'bg-black/5 border-l-slate-900 text-slate-700' : 'bg-slate-100 dark:bg-slate-800/90 border-l-indigo-500 text-slate-600 dark:text-slate-300'}">
             <div class="font-extrabold truncate">${esc(m.replyTo.authorName || '')}</div>
             <div class="truncate opacity-90">${esc(m.replyTo.snippet || '')}</div>
           </div>

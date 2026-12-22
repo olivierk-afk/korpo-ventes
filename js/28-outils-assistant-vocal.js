@@ -14,8 +14,8 @@
     const VOICE_SALE_STEPS = [
       {
         key: 'entreprise',
-        prompt: '1. Entreprise partenaire',
-        spokenPrompt: 'Quelle entreprise ?',
+        prompt: '1. Dites la vente, ou seulement l’entreprise',
+        spokenPrompt: 'Je vous écoute.',
         hint: 'Toitex, MaClim, MonSpray, VerreVDM ou Diamant Pro'
       },
       {
@@ -264,7 +264,7 @@
         btn.classList.add('bg-indigo-600', 'hover:bg-indigo-700');
       }
       if (iconEl) iconEl.textContent = '🎙️';
-      if (lblEl) lblEl.textContent = 'Démarrer la dictée';
+      if (lblEl) lblEl.textContent = 'Parler';
     }
 
     window.toggleVoiceManualInputBox = () => {

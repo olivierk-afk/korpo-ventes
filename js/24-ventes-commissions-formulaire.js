@@ -402,7 +402,7 @@
         const prevScope = scopeSel.value || 'all';
         const otherRepsOpts = state.representants
           .filter(r => String(r.id) !== String(currentProfile?.id))
-          .map(r => `<option value="rep:${r.id}">👤 Vue de ${esc(r.nom)} (ses ventes & commissions)</option>`)
+          .map(r => `<option value="rep:${r.id}">Vue de ${esc(r.nom)} (ses ventes & commissions)</option>`)
           .join('');
         scopeSel.innerHTML = `
           <option value="all">Toutes mes commissions (Directes + Équipe)</option>

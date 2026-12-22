@@ -38,10 +38,23 @@
   let invalides = 0;
   for (const chemin of modules) {
     const res = await fetch('../' + chemin, { cache: 'no-store' });
-    try { if (!res.ok) throw new Error('fichier introuvable'); new Function(await res.text()); }
+    try {
+      if (!res.ok) throw new Error('fichier introuvable');
+      const code = await res.text(); new Function(code);
+      // Un caractère de contrôle caché casse une expression régulière sans provoquer d'erreur
+      if (/[\x00-\x08\x0B\x0C\x0E-\x1F]/.test(code)) throw new Error('caractère de contrôle caché');
+    }
     catch (e) { invalides++; note(false, chemin + ' : ' + e.message); }
   }
   note(modules.length > 0 && !invalides, modules.length + ' modules lus, ' + invalides + ' invalide(s)');
+
+  // Lecture des montants dictés
+  const voix = await (await fetch('../js/29-outils-analyse-vocale.js', { cache: 'no-store' })).text();
+  const lire = new Function(voix.slice(voix.indexOf('const VOICE_NUMBER_WORDS'), voix.indexOf('function flashVoiceFilledField')) + '; return parseFrenchSpokenNumbers;')();
+  const phrases = { 'quatorze mille cinq cents': '14500', '14 mille 5': '14500', 'quatorze cinq': '14500', 'quatorze cinq cents': '14500', '14 et demi': '14500',
+    'douze mille et demi': '12500', 'mille cinq cents': '1500', 'quinze cents': '1500', 'quatre-vingt-dix mille': '90000', 'soixante cinq cents': '6500', '500 dollars et 50 sous': '500.5' };
+  const rates = Object.entries(phrases).filter(([p, attendu]) => lire(p) !== attendu).map(([p]) => `« ${p} » → ${lire(p)}`);
+  note(!rates.length, 'dictée : ' + (rates.length ? rates.join(', ') : Object.keys(phrases).length + ' montants bien lus'));
 
   // 2. L'application démarre avec la fausse base, en administrateur puis en représentant
   for (const role of ['admin', 'rep']) {
