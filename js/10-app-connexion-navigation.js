@@ -16,15 +16,33 @@
       _startupSafetyTimer = setTimeout(() => hideStartupSplash(0), 4000);
     }
 
-    let _splashCurrentPct = 0;
+    let _splashSuivi = 0;
+    // La barre glisse d'un seul mouvement : le navigateur l'anime même pendant le chargement des données.
+    // Le pourcentage affiché suit sa position réelle.
     function setStartupSplashPct(targetPct) {
       const pctEl = document.getElementById('startup-splash-pct');
       const bar = document.getElementById('startup-splash-bar');
-      const safePct = Math.round(Math.min(100, Math.max(0, Number(targetPct) || 0)));
-      if (safePct < _splashCurrentPct && safePct !== 0) return;
-      _splashCurrentPct = safePct;
-      if (pctEl) pctEl.textContent = `${safePct} %`;
-      if (bar) bar.style.width = `${Math.max(5, safePct)}%`;
+      if (!bar) return;
+      const fin = targetPct >= 100;
+      if (!fin && bar.dataset.etat === 'en-route') return;
+      if (bar.dataset.etat !== 'en-route') {
+        bar.style.transition = 'none';
+        bar.style.transform = 'translateX(-95%)';
+        void bar.offsetWidth; // départ pris en compte avant de lancer le mouvement
+      }
+      bar.dataset.etat = fin ? 'fini' : 'en-route';
+      bar.style.transition = fin ? 'transform .25s ease-out' : 'transform 4s cubic-bezier(.15,.7,.25,1)';
+      bar.style.transform = `translateX(${fin ? 0 : -8}%)`;
+      cancelAnimationFrame(_splashSuivi);
+      const suivre = () => {
+        const largeur = bar.offsetWidth;
+        if (!largeur) return;
+        const x = new DOMMatrix(getComputedStyle(bar).transform).m41;
+        const pct = Math.round(100 + (x / largeur) * 100);
+        if (pctEl) pctEl.textContent = `${pct} %`;
+        if (pct < (fin ? 100 : 92)) _splashSuivi = requestAnimationFrame(suivre);
+      };
+      _splashSuivi = requestAnimationFrame(suivre);
     }
 
     function updateStartupSplash(pct, title, subtitle, stepText) {
@@ -55,7 +73,7 @@
           el.style.pointerEvents = 'none';
           setTimeout(() => { el.style.display = 'none'; el.classList.add('hidden'); }, 300);
         }
-      }, delayMs);
+      }, Math.max(delayMs, 280)); // le temps que la barre se rende au bout
     }
 
     _startupSafetyTimer = setTimeout(() => hideStartupSplash(0), 4000);

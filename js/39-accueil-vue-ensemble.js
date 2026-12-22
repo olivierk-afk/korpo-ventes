@@ -142,7 +142,7 @@ function renderOverviewMotivation(d, liste, moi, equipe) {
     : reste > 0
     ? `Plus que <b>${fmtMoney0(reste)}</b> pour atteindre votre objectif ${overviewPeriodText().de} 💰`
     : `<b>Objectif ${overviewPeriodText().de} atteint</b>, bravo ! 🎉`;
-  $('kx-quest-meter').style.width = `${Math.max(0, Math.min(100, d.salesPct))}%`;
+  $('kx-quest-meter').style.transform = `translateX(${Math.max(0, Math.min(100, d.salesPct)) - 100}%)`;
   const devant = moi > 0 ? liste[moi - 1] : null;
   $('kx-rank').textContent = moi < 0 || !(liste[moi].total > 0) ? ''
     : devant ? `${moi + 1}ᵉ au classement · ${fmtMoney0(devant.total - liste[moi].total)} pour rejoindre ${String(devant.nom).split(/\s+/)[0]}`
