@@ -624,3 +624,4 @@ html body #voice-sale-live-box .border-t { border-color: rgba(255,255,255,.1) !i
 html body #voice-sale-manual-input { background: #fff !important; color: #242426 !important; border: 0 !important; font-size: 1rem; border-radius: 9999px; }
 html body #voice-sale-assistant-box #voice-sale-manual-box button { background: #ffd65a !important; color: #242426 !important; }
 html body #form-new-vente .kx-sale-foot { bottom: -24px; margin-bottom: -24px; padding-bottom: 24px; z-index: 5; }
+html body #btn-header-chat .chat-unread-badge { background: #ffd65a !important; color: #242426 !important; z-index: 2; opacity: 1 !important; }

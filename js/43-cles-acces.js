@@ -10,6 +10,16 @@
     try { return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch (e) { return false; }
   }
 
+  // Le serveur ne dit pas quelle clé vient de quel appareil : on le note ici, par compte
+  const MEMO = 'korpo_passkey_appareil';
+  const memos = () => { try { return JSON.parse(localStorage.getItem(MEMO)) || {}; } catch (e) { return {}; } };
+  const compte = async () => (await sb.auth.getSession()).data?.session?.user?.id;
+  function noter(id, cle) {
+    const tout = memos();
+    if (cle === null) delete tout[id]; else tout[id] = cle;
+    localStorage.setItem(MEMO, JSON.stringify(tout));
+  }
+
   // Écran de connexion : le bouton n’apparaît que si le serveur accepte les clés d’accès
   let serveurPret = null;
   async function preparerConnexion() {
@@ -29,7 +39,12 @@
     if ($('screen-app').classList.contains('hidden') || !(await appareilCompatible())) return;
     const { data, error } = await sb.auth.passkey.list().catch((e) => ({ error: e }));
     if (error) return;
-    activer.classList.remove('hidden');
+    const id = await compte(), cle = memos()[id];
+    const active = cle !== undefined && data?.length > 0 && (!cle || data.some((c) => c.id === cle));
+    if (cle !== undefined && !active) noter(id, null);
+    // Sur un appareil déjà activé, « Désactiver » remplace « Activer »
+    activer.classList.toggle('hidden', active);
+    retirer.textContent = active ? 'Désactiver Face ID / empreinte' : 'Retirer Face ID de mes autres appareils';
     retirer.classList.toggle('hidden', !data?.length);
     if (!data?.length && !localStorage.getItem('korpo_passkey_astuce')) {
       localStorage.setItem('korpo_passkey_astuce', '1');
@@ -45,6 +60,7 @@
       const { data, error } = await sb.auth.signInWithPasskey();
       if (error) throw error;
       if (data?.user) {
+        if (memos()[data.user.id] === undefined) noter(data.user.id, '');
         showStartupSplash('Connexion réussie', 'Préparation de votre espace Korpo...');
         await handleAuthenticatedUser(data.user);
       }
@@ -61,27 +77,34 @@
   $('btn-passkey-add').addEventListener('click', async () => {
     $('user-menu-dropdown')?.classList.add('hidden');
     try {
-      const { error } = await sb.auth.registerPasskey();
+      const { data, error } = await sb.auth.registerPasskey();
       if (error) throw error;
+      noter(await compte(), data?.id || '');
       toast('Face ID / empreinte activé', 'success');
     } catch (e) {
-      if (/credential_exists|already/i.test(`${e?.code} ${e?.message}`)) toast('Cet appareil est déjà activé');
+      if (/credential_exists|already|previously_registered|InvalidStateError/i.test(`${e?.name} ${e?.code} ${e?.message}`)) {
+        noter(await compte(), '');
+        toast('Cet appareil est déjà activé');
+      }
       else if (!annule(e)) toast('Activation impossible pour le moment', 'error');
     }
     preparerMenu();
   });
 
-  // Retire toutes les clés du compte (utile si un appareil est perdu)
+  // Désactive la clé de cet appareil ; si on ne sait pas laquelle c’est (ou appareil perdu), toutes
   $('btn-passkey-remove').addEventListener('click', async () => {
     $('user-menu-dropdown')?.classList.add('hidden');
-    if (!confirm('Retirer la connexion par Face ID / empreinte sur tous vos appareils ?')) return;
+    const id = await compte(), cle = memos()[id];
+    const question = cle ? 'Désactiver Face ID / empreinte sur cet appareil ?' : 'Retirer la connexion par Face ID / empreinte sur tous vos appareils ?';
+    if (!confirm(question)) return;
     const { data, error } = await sb.auth.passkey.list();
     let echec = !!error;
-    for (const cle of data || []) {
-      const res = await sb.auth.passkey.delete({ passkeyId: cle.id });
+    for (const c of (data || []).filter((c) => !cle || c.id === cle)) {
+      const res = await sb.auth.passkey.delete({ passkeyId: c.id });
       if (res.error) echec = true;
     }
-    toast(echec ? 'Retrait incomplet, réessayez' : 'Connexion biométrique retirée', echec ? 'error' : 'success');
+    if (!echec) noter(id, null);
+    toast(echec ? 'Retrait incomplet, réessayez' : 'Connexion biométrique désactivée', echec ? 'error' : 'success');
     preparerMenu();
   });
 
