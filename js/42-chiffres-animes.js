@@ -2,12 +2,10 @@
 // Quand un montant change, chaque chiffre modifié roule jusqu'à sa nouvelle valeur. Le texte de l'élément reste identique.
 // Le rouleau est un pseudo-élément déplacé par « transform » : le navigateur l'anime même quand l'application calcule.
 (() => {
-  const CIBLES = [
-    '#ov-kpi-comm', '#kx-todo-count', '#ov-rdv-booke-val', '#ov-rdv-realise-val',
-    '#kx-admin-kpis strong', '#kx-quest-text b',
-    '#kpi-rep-ventes-mois', '#kpi-rep-ventes-annee', '#kpi-rep-comm-mois', '#kpi-rep-comm-annee',
-    '#kpi-summary-cards .tabular-nums'
-  ];
+  // Les grands chiffres de toutes les pages ; seuls les textes qui sont un montant ou un compte roulent
+  const CIBLES = 'main strong, main .tabular-nums, main .text-xl, main .text-2xl, main .text-3xl, '
+    + '#ov-kpi-comm, #kx-todo-count, #ov-rdv-booke-val, #ov-rdv-realise-val, #kx-admin-kpis strong, #kx-quest-text b';
+  const MONTANT = /^[\s+\-−~≈]*\d[\d\s,.\/]*[\s$%kKM]*$/;
   const DUREE = 700, DECALAGE = 35;
   const EASING = 'cubic-bezier(.2,.8,.2,1)';
   // Par emplacement et non par élément : un bloc redessiné au complet ne repart pas de zéro
@@ -33,7 +31,7 @@
       morceaux.append(s);
       rouleaux.push({ s, de, a: Number(c), delai: Math.min(rang, 8) * DECALAGE });
     });
-    if (!rouleaux.length) return;
+    if (!rouleaux.length) { etat.t0 = 0; return; }
     el.textContent = '';
     el.append(morceaux);
     const animations = rouleaux.map(({ s, de, a, delai }) => {
@@ -45,22 +43,31 @@
     });
     // À la fin, on remet du texte simple
     Promise.all(animations.map(a => a.finished))
-      .then(() => { if (rouleaux[0].s.parentNode === el) el.textContent = etat.texte; })
+      .then(() => {
+        etat.t0 = 0; // terminé : la remise en texte simple ne doit pas relancer le mouvement
+        if (rouleaux[0].s.parentNode === el) el.textContent = etat.texte;
+      })
       .catch(() => {});
   }
 
   function animer(el, cle) {
     if (el.querySelector('.nf') || el.children.length) return;
     const texte = el.textContent;
+    if (!MONTANT.test(texte)) return;
+    // Pas à l'écran (autre page) : on ne retient rien, il roulera quand on y arrivera
+    if (!el.getClientRects().length) { vus.delete(cle); return; }
     let etat = vus.get(cle);
     if (etat && etat.texte === texte) {
+      el.style.fontVariantNumeric = 'tabular-nums';
       // Même montant réécrit pendant le mouvement : on reprend là où il était rendu
-      if (etat.t0 && performance.now() - etat.t0 < DUREE + 8 * DECALAGE && el.getClientRects().length) rouler(el, etat);
+      if (etat.t0 && performance.now() - etat.t0 < DUREE) rouler(el, etat);
       return;
     }
+    // Chiffres de même largeur avant, pendant et après : sinon le montant saute à la fin du roulement
+    el.style.fontVariantNumeric = 'tabular-nums';
     etat = { texte, avant: etat ? etat.texte : '', t0: 0 };
     vus.set(cle, etat);
-    if (!el.animate || calme() || document.hidden || !el.getClientRects().length) return;
+    if (!el.animate || calme() || document.hidden) return;
     etat.t0 = performance.now();
     rouler(el, etat);
   }
@@ -69,9 +76,10 @@
   const passer = () => {
     prevu = false;
     if (cache()) return; // rien à montrer sous l'écran de chargement
-    CIBLES.forEach(sel => document.querySelectorAll(sel).forEach((el, i) => animer(el, `${sel}:${i}`)));
+    document.querySelectorAll(CIBLES).forEach((el, i) => animer(el, el.id || `${el.closest('section')?.id}:${i}`));
   };
   const prevoir = () => { if (!prevu) { prevu = true; queueMicrotask(passer); } };
+  window.rejouerChiffres = () => { vus.clear(); prevoir(); }; // à l'ouverture d'une page
   const racine = document.getElementById('screen-app');
   if (racine) new MutationObserver(prevoir).observe(racine, { childList: true, subtree: true, characterData: true });
   if (splash) new MutationObserver(prevoir).observe(splash, { attributes: true, attributeFilter: ['style', 'class'] });

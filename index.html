@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=20261222c3" />
-  <link rel="stylesheet" href="theme.css?v=20261222st2" />
+  <link rel="stylesheet" href="theme.css?v=20261222es1" />
   <script>
     (function() {
       try {
@@ -2634,6 +2634,12 @@
           <div id="admin-rep-summary-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
         </div>
 
+        <!-- SETTERS : même page que les représentants, pour gérer toute l'équipe au même endroit -->
+        <div id="eq-setters" class="bg-white rounded-2xl border border-slate-200/80 p-5">
+          <h3 class="text-sm font-extrabold text-slate-900">Setters</h3>
+          <div id="sd-setters"></div>
+        </div>
+
         <!-- AJOUTER UN NOUVEAU MEMBRE (ACCORDÉON ÉPURÉ) -->
         <details class="korpo-card-accordion bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
           <summary class="px-5 sm:px-6 py-4 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition">
@@ -2661,7 +2667,12 @@
                 <select id="new-rep-role" class="w-full h-10 px-3 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl">
                   <option value="representant">Représentant</option>
                   <option value="admin">Administrateur</option>
+                  <option value="setter">Setter</option>
                 </select>
+              </div>
+              <div id="new-rep-primes" class="sm:col-span-12 kx-st-champs" hidden>
+                <label>Commission par RDV booké ($), offre à 25 $<input id="new-rep-prime-rdv" type="number" min="0" step="0.5"></label>
+                <label>Commission par RDV vendu ($), offre à 100 $<input id="new-rep-prime-vente" type="number" min="0" step="0.5"></label>
               </div>
               <div class="sm:col-span-2">
                 <button type="submit" class="w-full h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold rounded-xl shadow-2xs transition cursor-pointer">Ajouter</button>
@@ -3036,7 +3047,6 @@
         <div class="kx-st-rangee">
           <button type="button" class="kx-st-choix choisie" data-onglet="rdv">Rendez-vous</button>
           <button type="button" class="kx-st-choix" data-onglet="facture">Facturation</button>
-          <button type="button" class="kx-st-choix" data-onglet="setters">Setters</button>
           <button type="button" class="kx-st-choix" data-onglet="offres">Offres</button>
           <input id="sd-mois" type="month" aria-label="Mois" class="kx-st-mois">
         </div>
@@ -3045,18 +3055,6 @@
         <div class="bg-white border border-slate-200 rounded-2xl p-4" data-panneau="facture" hidden>
           <h3 class="text-sm font-extrabold text-slate-900">À facturer (avant taxes)</h3><div id="sd-facture"></div>
           <h3 class="text-sm font-extrabold text-slate-900 mt-4">Commissions à verser</h3><div id="sd-paie"></div>
-        </div>
-        <div class="bg-white border border-slate-200 rounded-2xl p-4" data-panneau="setters" hidden>
-          <div id="sd-setters"></div>
-          <form id="sd-ajout">
-            <div class="kx-st-champs">
-              <label>Nom<input id="sd-nom" required></label>
-              <label>Courriel<input id="sd-courriel" type="email" required></label>
-              <label>Commission par RDV booké ($), offre à 25 $<input id="sd-prime-rdv" type="number" min="0" step="0.5" required></label>
-              <label>Commission par RDV vendu ($), offre à 100 $<input id="sd-prime-vente" type="number" min="0" step="0.5" required></label>
-            </div>
-            <button type="submit" class="kx-st-principal">Enregistrer le setter</button>
-          </form>
         </div>
         <div class="bg-white border border-slate-200 rounded-2xl p-4" data-panneau="offres" hidden><div id="sd-offres"></div></div>
       </section>
@@ -3104,10 +3102,10 @@
   <script src="js/04-kpi-base.js?v=20261222c3" defer></script>
   <script src="js/05-ventes-audit-corbeille.js?v=20261222c3" defer></script>
   <script src="js/06-ventes-report-mensuel.js?v=20261222c3" defer></script>
-  <script src="js/07-app-vue-admin-vendeur.js?v=20261222c3" defer></script>
+  <script src="js/07-app-vue-admin-vendeur.js?v=20261222fi3" defer></script>
   <script src="js/08-notifications-push.js?v=20261222c3" defer></script>
   <script src="js/09-telephone-rouge.js?v=20261222c3" defer></script>
-  <script src="js/10-app-connexion-navigation.js?v=20261222st2" defer></script>
+  <script src="js/10-app-connexion-navigation.js?v=20261222nf3" defer></script>
   <script src="js/11-kpi-tableau-affichage.js?v=20261222c3" defer></script>
   <script src="js/12-objectifs-clients.js?v=20261222c3" defer></script>
   <script src="js/13-notifications-temps-reel.js?v=20261222c3" defer></script>
@@ -3115,7 +3113,7 @@
   <script src="js/15-equipe-cadence-bonus.js?v=20261222c3" defer></script>
   <script src="js/16-kpi-moteur.js?v=20261222c3" defer></script>
   <script src="js/17-kpi-import.js?v=20261222c3" defer></script>
-  <script src="js/18-chat.js?v=20261222c3" defer></script>
+  <script src="js/18-chat.js?v=20261222ch1" defer></script>
   <script src="js/19-chat-avatars-affichage.js?v=20261222c3" defer></script>
   <script src="js/20-app-chargement-donnees.js?v=20261222c3" defer></script>
   <script src="js/21-equipe-objectifs.js?v=20261222c3" defer></script>
@@ -3132,20 +3130,24 @@
   <script src="js/32-app-session.js?v=20261222c3" defer></script>
   <script src="js/33-app-filtres-periodes.js?v=20261222c3" defer></script>
   <script src="js/34-recherche-globale.js?v=20261222c3" defer></script>
-  <script src="js/35-ventes-saisie.js?v=20261222en13" defer></script>
+  <script src="js/35-ventes-saisie.js?v=20261222fi1" defer></script>
   <script src="js/36-ventes-import-csv.js?v=20261222c3" defer></script>
   <script src="js/37-admin-cloture-mois.js?v=20261222c3" defer></script>
   <script src="js/38-app-aide-mot-de-passe.js?v=20261222c3" defer></script>
   <script src="js/39-accueil-vue-ensemble.js?v=20261222c3" defer></script>
   <script src="js/40-app-navigation-mobile.js?v=20261222c3" defer></script>
   <script src="js/41-accueil-calendrier.js?v=20261222c3" defer></script>
-  <script src="js/42-chiffres-animes.js?v=20261222c3" defer></script>
+  <script src="js/42-chiffres-animes.js?v=20261222nf2" defer></script>
   <script src="js/43-cles-acces.js?v=20261222c3"></script>
   <script src="js/44-photo-profil.js?v=20261222c3" defer></script>
   <script src="js/45-taches.js?v=20261222c3" defer></script>
   <script src="js/46-periodes.js?v=20261222c3" defer></script>
-  <script src="js/47-ententes.js?v=20261222en13" defer></script>
-  <script src="js/48-setters.js?v=20261222st2" defer></script>
+  <script src="js/47-ententes.js?v=20261222es2" defer></script>
+  <script src="js/48-setters.js?v=20261222fi1" defer></script>
+  <script src="js/49-fiches.js?v=20261222fi1" defer></script>
+  <script src="js/50-mobile.js?v=20261222mo8" defer></script>
+  <script src="js/51-entreprises.js?v=20261222ent2" defer></script>
+  <script src="js/52-ententes-suivi.js?v=20261222es1" defer></script>
   <script src="js/99-demarrage.js?v=20261222c3" defer></script>
 
 

@@ -330,7 +330,7 @@
       const el = document.createElement('div');
       el.className = `sn-toast sn-${type === 'error' ? 'error' : 'success'}`;
       el.setAttribute('role', type === 'error' ? 'alert' : 'status');
-      el.innerHTML = `<span class="sn-ico" aria-hidden="true">${type === 'error' ? '!' : '✓'}</span><span class="sn-msg">${esc(msg)}</span><button type="button" class="sn-x" aria-label="Fermer">✕</button>`;
+      el.innerHTML = `<span class="sn-ico" aria-hidden="true">${type === 'error' ? '!' : '✓'}</span><span class="sn-msg">${esc(String(msg).replace(/\s*✓\s*$/, ''))}</span><button type="button" class="sn-x" aria-label="Fermer">✕</button>`;
       const close = () => { el.classList.add('sn-out'); setTimeout(() => el.remove(), 250); };
       el.querySelector('.sn-x').onclick = close;
       container.appendChild(el);

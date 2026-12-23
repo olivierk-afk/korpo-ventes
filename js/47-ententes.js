@@ -17,7 +17,8 @@ function fenetreEntentes(titre, html) {
     f = document.createElement('dialog');
     f.id = 'entente-modal';
     document.body.append(f);
-    f.addEventListener('click', (e) => { if (e.target === f || e.target.closest('[data-fermer]')) f.close(); });
+    // Seul le ✕ (ou Échap) ferme : un glissement de souris hors de la fenêtre ne doit pas effacer la saisie.
+    f.addEventListener('click', (e) => { if (e.target.closest('[data-fermer]')) f.close(); });
   }
   f.classList.remove('kx-large');
   f.innerHTML = `<div class="kx-entente"><div class="kx-entente-tete"><h3>${esc(titre)}</h3><button type="button" data-fermer aria-label="Fermer">✕</button></div>${html}</div>`;
@@ -26,6 +27,20 @@ function fenetreEntentes(titre, html) {
 }
 
 const STATUTS_ENTENTE = { envoyee: 'Envoyée', consultee: 'Consultée', signee: 'Signée ✓', annulee: 'Annulée' };
+
+// Les notifications passent derrière une fenêtre modale : le résultat s'affiche aussi dans la fenêtre.
+function direEntente(message, erreur) {
+  const el = document.getElementById('ent-statut');
+  if (el) { el.textContent = message; el.className = erreur ? 'kx-envoi erreur' : 'kx-envoi'; el.scrollIntoView({ block: 'nearest' }); }
+  toast(message, erreur ? 'error' : 'success');
+}
+
+function suiviEntente(e) {
+  if (e.statut === 'annulee') return '';
+  const quand = (d) => new Date(d).toLocaleString('fr-CA', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const etapes = [['Envoyée', e.cree_le], ['Ouverte', e.vue_le], ['Lue', e.lue_le], ['Signée', e.signee_le]];
+  return `<ol class="kx-suivi">${etapes.map(([nom, d]) => `<li class="${d ? 'fait' : ''}"><b>${nom}</b><small>${d ? esc(quand(d)) : '—'}</small></li>`).join('')}</ol>`;
+}
 
 // Vos conditions, avec leurs valeurs par défaut. Le client remplit lui-même son NEQ, son adresse, etc. à la signature.
 const CHAMPS_ENTENTE = [
@@ -46,6 +61,7 @@ window.openEntentes = async (entId) => {
   const aFiche = (e) => e.entreprise_id || state.entreprises.some((x) => nomDe(x) === nomDe(e));
   const liste = ententesCache.map((e) => `<li>
       <span><strong>${STATUTS_ENTENTE[e.statut] || esc(e.statut)}</strong>${ent ? '' : ` · ${esc(e.entreprise_nom)}`} · ${esc(e.courriel)} · ${esc(String(e.signee_le || e.cree_le || '').slice(0, 10))}${e.signature?.choix?.length ? `<br>Choix : ${esc(e.signature.choix.flatMap((c) => c.options).join(', '))}` : ''}</span>
+      ${suiviEntente(e)}
       ${e.statut === 'signee' ? `<button type="button" onclick="voirEntente('${escJs(e.id)}')">Voir / imprimer</button>` : ''}
       ${!ent && e.statut === 'signee' && !aFiche(e) ? `<button type="button" onclick="creerPartenaireDepuisEntente('${escJs(e.id)}')">Créer l’entreprise partenaire</button>` : ''}
       ${e.statut === 'envoyee' || e.statut === 'consultee' ? `<button type="button" onclick="annulerEntente('${escJs(e.id)}','${escJs(entId)}')">Annuler</button>` : ''}
@@ -62,24 +78,27 @@ window.openEntentes = async (entId) => {
     <details class="kx-details"><summary>Services, territoire et exclusions</summary>
       ${CHAMPS_ENTENTE.map(([k, etiquette, defaut]) => `<label for="ent-${k}">${etiquette}</label><input id="ent-${k}" type="text" value="${esc(defaut)}">`).join('')}
     </details>
+    <p id="ent-statut" role="status" aria-live="polite"></p>
     <button type="button" id="ent-envoyer" class="kx-principal" onclick="envoyerEntente('${escJs(entId)}')">Envoyer les documents à signer</button>
     <button type="button" class="kx-lien" onclick="modifierDocumentsEntente('${escJs(entId)}')">Modifier mes documents</button>
     <ul class="kx-ententes">${liste || '<li>Aucun envoi pour le moment.</li>'}</ul>`);
 };
 
 window.envoyerEntente = async (entId) => {
-  if (!(Number(document.getElementById('ent-commission').value) > 0)) { document.getElementById('ent-commission').focus(); return toast('Inscrivez le taux de commission.', 'error'); }
+  if (!(Number(document.getElementById('ent-commission').value) > 0)) { document.getElementById('ent-commission').focus(); return direEntente('Inscrivez le taux de commission.', true); }
   const frais = Number(document.getElementById('ent-frais').value);
-  if (!(frais >= 500 && frais <= 1000)) { document.getElementById('ent-frais').focus(); return toast('Inscrivez des frais de gestion entre 500 $ et 1 000 $.', 'error'); }
+  if (!(frais >= 500 && frais <= 1000)) { document.getElementById('ent-frais').focus(); return direEntente('Inscrivez des frais de gestion entre 500 $ et 1 000 $.', true); }
   const bouton = document.getElementById('ent-envoyer');
   const courriel = document.getElementById('ent-courriel').value.trim();
   bouton.disabled = true;
+  bouton.textContent = 'Envoi en cours…';
   const infos = Object.fromEntries(CHAMPS_ENTENTE.map(([k]) => [k, document.getElementById('ent-' + k).value.trim()]));
   const r = await appelEntentes({ action: 'envoyer', entrepriseId: entId || null, entrepriseNom: document.getElementById('ent-nom')?.value.trim(), infos, frais, courriel, commission: Number(document.getElementById('ent-commission').value), caution: document.getElementById('ent-caution').checked });
   bouton.disabled = false;
-  if (!r?.ok) return toast(r?.erreur || 'Envoi impossible.', 'error');
-  toast(`Documents envoyés à ${courriel} ✓`);
-  window.openEntentes(entId);
+  bouton.textContent = 'Envoyer les documents à signer';
+  if (!r?.ok) return direEntente(r?.erreur || 'Envoi impossible.', true);
+  await window.openEntentes(entId);
+  direEntente(`✓ Envoyé à ${courriel}. Le suivi est affiché plus bas.`);
 };
 
 // Après la signature : remplit le formulaire de nouvelle entreprise, à confirmer par vous.
@@ -105,6 +124,7 @@ window.annulerEntente = async (id, entId) => {
 window.voirEntente = async (id) => {
   const e = ententesCache.find((x) => String(x.id) === String(id));
   if (!e) return;
+  if (!e.signature) return toast('La copie signée de cette entente est introuvable.', 'error');
   const { copieSignee } = await import(new URL('supabase/functions/ententes/texte.js?v=20261222en13', document.baseURI));
   const f = fenetreEntentes(`Entente signée · ${e.entreprise_nom}`, '<button type="button" class="kx-principal" data-imprimer>Imprimer / PDF</button><iframe title="Entente signée" sandbox="allow-same-origin allow-modals"></iframe>');
   const cadre = f.querySelector('iframe');

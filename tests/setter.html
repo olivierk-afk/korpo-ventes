@@ -88,7 +88,8 @@
   const visible = (id) => !!$(id) && $(id).offsetParent !== null;
   const visibles = () => [...w.document.querySelectorAll('main > section')].filter((s) => !s.classList.contains('hidden')).map((s) => s.id).join();
   note(visibles() === 'tab-setter' && visible('st-rdv'), 'setter : même portail, il arrive sur sa page');
-  note([...w.document.querySelectorAll('#desktop-sidebar-nav .nav-btn')].map((b) => b.dataset.tab).join() === 'tab-setter' && !visible('btn-header-chat') && !visible('mobile-bottom-nav-grid') && !visible('btn-refresh'), 'setter : aucun autre onglet, ni chat, ni menu de vente');
+  note([...w.document.querySelectorAll('#desktop-sidebar-nav .nav-btn')].map((b) => b.dataset.tab).join() === 'tab-setter' && !visible('mobile-bottom-nav-grid') && !visible('btn-refresh'), 'setter : aucun autre onglet, ni menu de vente');
+  note(visible('btn-header-chat'), 'setter : le chat d’équipe est accessible');
   const booker = async (nom) => { $('st-prospect').value = nom; $('st-tel').value = '514 000-0000'; $('st-quand').value = new Date().toISOString().slice(0, 10) + 'T10:00'; $('st-rdv').requestSubmit(); await pause(250); };
   await booker('Sans entreprise');
   note(!base.rdv_setter.length, 'setter : impossible de booker sans choisir l’entreprise');
@@ -99,6 +100,9 @@
   note([...w.document.querySelectorAll('#st-entreprises b')].map((b) => b.textContent).join() === '2,1', 'setter : compte du jour par entreprise (2 et 1)');
   note($('st-chiffres').textContent.includes('20 $ma commission'), 'setter : commission 2 × 10 $, rien sur le rendez-vous « vente » non vendu');
   note(!w.__xss && !erreurs.length, 'setter : aucune erreur, aucun code injecté' + (erreurs.length ? ' : ' + erreurs.join(' | ') : ''));
+  $('header-avatar').style.setProperty('background-image', 'url("data:image/png;base64,AAAA")', 'important');
+  await w.performAppLogout(); await w.handleAuthenticatedUser({ id: 'u-sam', email: 'sam@essai.test' }); await pause(1500);
+  note(!$('header-avatar').style.backgroundImage && $('header-avatar').textContent.trim().length === 2, 'setter : la photo du compte précédent ne reste pas dans la pastille');
 
   w = await ouvrir('patron@essai.test');
   w.switchTab('tab-admin-setters'); await pause(600);
@@ -111,9 +115,22 @@
   note(w.korpoSetters.facturation([{ ...R('x', 'e2', 'vendu'), booke_le: '2020-01-15T12:00:00Z' }], '2020-01').e2 === undefined, 'un rendez-vous « vente » se facture le mois de la vente');
   w.document.querySelector('[data-onglet="offres"]').click();
   note(visible('sd-offres') && !visible('sd-rdv') && $('sd-offres').querySelectorAll('select').length === 2, 'direction : choix de l’offre par entreprise');
-  $('sd-nom').value = 'Alex Exemple'; $('sd-courriel').value = 'Alex@Essai.test'; $('sd-prime-rdv').value = '12'; $('sd-prime-vente').value = '50';
-  $('sd-ajout').requestSubmit(); await pause(400);
-  note(base.setters.length === 2 && base.setters.some((s) => s.courriel === 'alex@essai.test'), 'direction : ajout d’un setter');
+  w.switchTab('tab-admin-equipe'); await pause(700);
+  note(visible('sd-setters') && $('sd-setters').textContent.includes('sam@essai.test'), 'direction : les setters sont dans la page Équipe');
+  const carte = () => w.document.getElementById('setter-card-s1');
+  note(!!carte() && carte().querySelector('[data-champ]').offsetParent === null, 'direction : la fiche du setter est fermée');
+  carte().querySelector('b').click(); await pause(200);
+  note(carte().classList.contains('kx-ouverte') && carte().querySelector('[data-champ="prime_rdv"]').offsetParent !== null, 'direction : un clic l’ouvre en fenêtre');
+  const boite = carte().getBoundingClientRect();
+  note(boite.top >= 0 && boite.left >= 0 && boite.bottom <= w.innerHeight + 1 && Math.abs((boite.left + boite.right) / 2 - w.innerWidth / 2) < 20, 'direction : la fenêtre est centrée à l’écran');
+  carte().querySelector('[data-champ="prime_rdv"]').value = '11'; carte().querySelector('[data-enregistrer]').click(); await pause(500);
+  note(Number(base.setters.find((s) => s.id === 's1').prime_rdv) === 11 && carte().classList.contains('kx-ouverte'), 'direction : enregistrer garde la fenêtre ouverte');
+  w.document.getElementById('kx-voile').click(); await pause(100);
+  note(!carte().classList.contains('kx-ouverte'), 'direction : un clic à côté la referme');
+  $('new-rep-role').value = 'setter'; $('new-rep-role').dispatchEvent(new w.Event('change', { bubbles: true }));
+  $('new-rep-nom').value = 'Alex Exemple'; $('new-rep-email').value = 'Alex@Essai.test'; $('new-rep-prime-rdv').value = '12'; $('new-rep-prime-vente').value = '50';
+  $('form-new-rep').requestSubmit(); await pause(500);
+  note(base.setters.length === 2 && base.setters.some((s) => s.courriel === 'alex@essai.test'), 'direction : « Nouveau membre » ajoute un setter');
   note(!w.__xss && !erreurs.length, 'direction : aucune erreur' + (erreurs.length ? ' : ' + erreurs.join(' | ') : ''));
 
   w = await ouvrir('rep@essai.test');

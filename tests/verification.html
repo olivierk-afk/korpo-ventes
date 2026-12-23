@@ -63,7 +63,7 @@
     window.__fausseBase = fausseBase(role);
     window.__erreurs = erreurs;
     const prelude = '<base href="' + new URL('../', location.href).href + '">' +
-      '<script>localStorage.removeItem("korpo_cached_profiles_v1");localStorage.removeItem("korpo_admin_view_mode_v1");window.supabase={createClient:()=>parent.__fausseBase};' +
+      '<script>localStorage.removeItem("korpo_cached_profiles_v1");localStorage.removeItem("korpo_admin_view_mode_v1");localStorage.removeItem("korpo_ententes_vues_v1");localStorage.removeItem("korpo_ententes_annoncees_v1");window.supabase={createClient:()=>parent.__fausseBase};' +
       'addEventListener("error",e=>{if(e.message)parent.__erreurs.push(e.message);else if(e.target&&e.target.tagName==="SCRIPT")parent.__erreurs.push("chargement : "+e.target.src)},true);' +
       'addEventListener("unhandledrejection",e=>parent.__erreurs.push(String(e.reason&&e.reason.message||e.reason)));' +
       'const ce=console.error;console.error=(...a)=>{parent.__erreurs.push(a.map(x=>x&&x.message||String(x)).join(" "));ce(...a)};<\/script>';
@@ -132,6 +132,28 @@
       w.switchTab('tab-admin-entreprises');
       await pause(800);
       note(!!w.document.querySelector('[onclick^="openEntentes("]'), 'admin : bouton « Ententes » sur la fiche entreprise');
+      // Ententes : liste en attente et alerte de signature dans la cloche
+      { const d = w.document; await w.lireEntentesSuivi(); await pause(600); w.renderAdminEntreprises(); await pause(300);
+        const attente = d.getElementById('ent-attente');
+        note(attente && attente.checkVisibility() && attente.textContent.includes('Prospect Attente') && !attente.textContent.includes('Prospect Signé'), 'admin : liste des ententes en attente');
+        note(d.querySelector('.ent-cloche')?.textContent.includes('Prospect Signé') && /entente\(s\) signée/.test(d.getElementById('admin-notif-subtitle').textContent) && !d.getElementById('admin-notif-badge').classList.contains('hidden'), 'admin : entente signée dans la cloche');
+        d.querySelector('[data-entente]').click(); await pause(1500);
+        note(d.getElementById('entente-modal').open && d.querySelector('#entente-modal iframe')?.srcdoc.includes('Prospect Signé inc.'), 'admin : un clic sur la notification ouvre la copie signée');
+        d.getElementById('entente-modal').close(); }
+      // Page allégée : résumé sur la fiche fermée, quatre onglets, entretien sous « ⋯ »
+      { const d = w.document, carte = d.querySelector('#admin-entreprises-cards-grid .korpo-entity-card'), voir = (s) => !!carte.querySelector(s)?.checkVisibility();
+        note(voir('.ent-resume') && !voir('.ent-onglets'), 'admin : fiche entreprise fermée avec son résumé');
+        carte.click(); await pause(400);
+        const champs = { apercu: '.ent-volet[data-volet="apercu"] strong', facturation: '[data-wave-role="createBtn"]', taux: '[data-rate-field="tauxRep"]', fiche: '[data-field="billingEmail"]' };
+        for (const [nom, s] of Object.entries(champs)) { carte.querySelector(`[data-onglet="${nom}"]`).click(); note(voir(s) && Object.values(champs).filter(voir).length === 1, 'admin : onglet ' + nom); }
+        note(voir('[onclick^="savePartnerProfileDetails"]') && voir('.ent-supprimer') && voir('[onclick^="toggleEntrepriseDepot"]'), 'admin : enregistrer, dépôt et suppression dans la fiche');
+        w.renderAdminEntreprises(); await pause(400);
+        note(!!d.querySelector('#admin-entreprises-cards-grid .kx-ouverte [data-volet="fiche"]:not([hidden])'), 'admin : l’onglet reste ouvert après une mise à jour');
+        w.fermerFiche(); d.querySelector('.ent-plus > summary').click();
+        note([...d.querySelectorAll('.ent-plus > div > *')].filter((e) => e.checkVisibility()).length === 4, 'admin : quatre actions sous « ⋯ »');
+        d.querySelector('.ent-plus').open = false; d.getElementById('btn-ent-ajouter').click();
+        note(d.getElementById('new-entreprise-nom').checkVisibility(), 'admin : « + Entreprise » ouvre le formulaire');
+        d.getElementById('btn-ent-ajouter').click(); }
       await w.openEntentes();
       note(!!w.document.querySelector('#entente-modal #ent-nom') && w.document.getElementById('ent-territoire').value.startsWith('Tous') && !!w.document.getElementById('btn-nouvelle-entente'), 'admin : nouvelle entente sans créer d’entreprise, champs pré-remplis');
       await w.openEntentes('e1');
@@ -252,7 +274,9 @@ function fausseBase(role) {
     clients: [{ id: 'c1', nom: piege, entreprise_id: 'e1' }],
     taux_commission: [{ id: 't1', representant_id: 'r', entreprise_id: 'e1', client_id: null, taux: 0.05, taux_olivier: 0.05 }],
     ventes: [{ id: 'v1', representant_id: 'r', entreprise_id: 'e1', client_id: 'c1', valeur: 10000, date_vente: d, mois_commission: ym, statut_depot: 'a_confirmer', statut_paiement: 'non_paye', taux_rep_applique: 0.05, taux_olivier_applique: 0.05, commission_rep: 500, commission_olivier: 300, note: '[OTS] essai', created_at: d }],
-    vue_classement_ventes: [{ representant_id: 'r', representant_nom: 'Rep Test', total_ventes: 10000 }]
+    vue_classement_ventes: [{ representant_id: 'r', representant_nom: 'Rep Test', total_ventes: 10000 }],
+    ententes: [{ id: 'en1', entreprise_nom: 'Prospect Attente', courriel: 'a@essai.test', statut: 'consultee', cree_le: new Date().toISOString(), vue_le: new Date().toISOString(), expire_le: new Date(Date.now() + 864e6).toISOString() },
+      { id: 'en2', entreprise_nom: 'Prospect Signé', courriel: 's@essai.test', statut: 'signee', cree_le: new Date().toISOString(), signee_le: new Date().toISOString(), empreinte: 'a'.repeat(64), documents: [{ nom: 'Essai', blocs: [{ type: 'texte', texte: '## Entente d' + 'essai' }] }], korpo_signataire: { nom: 'Admin Test', date: new Date().toISOString() }, signature: { identite: { entreprise: 'Prospect Signé inc.', neq: '1', rbq: 'aucune', adresse: 'a', nom: 'N', titre: 'T' }, choix: [], image: '', date: new Date().toISOString(), ip: '-', agent: '-' } }]
   };
   db.vue_ventes_representant = db.ventes.map(v => ({ ...v, entreprise_nom: 'Entreprise Test', client_nom: piege }));
   const user = { id: 'u-' + role, email: role + '@test.local' };

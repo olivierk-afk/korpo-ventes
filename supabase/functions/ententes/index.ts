@@ -2,6 +2,7 @@
 // Déployée avec verify_jwt = false : l'entreprise signe sans compte, avec le jeton de son lien.
 // Les actions « envoyer » et « annuler » exigent la session d'un administrateur.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
+import webpush from "npm:web-push@3.6.7";
 import { traiter } from "./coeur.js";
 
 function serverKey(): string {
@@ -47,6 +48,17 @@ Deno.serve(async (req: Request) => {
     },
   };
 
+  // Notification sur les appareils des administrateurs qui les ont activées
+  const notifier = async (e: any) => {
+    const publique = Deno.env.get("VAPID_PUBLIC_KEY"), privee = Deno.env.get("VAPID_PRIVATE_KEY");
+    if (!publique || !privee) return;
+    const chefs = ok(await sb.from("representants").select("id").eq("role", "admin")) as any[] || [];
+    const abonnes = ok(await sb.from("push_subscriptions").select("id, subscription").in("representant_id", chefs.map((c) => c.id))) as any[] || [];
+    webpush.setVapidDetails(Deno.env.get("VAPID_SUBJECT") || "mailto:admin@korposolutions.ca", publique, privee);
+    const message = JSON.stringify({ title: "✍️ Entente signée", body: `${e.entreprise_nom} a signé l’entente.`, tag: `korpo-entente-${e.id}`, url: "./" });
+    await Promise.allSettled(abonnes.map((a) => webpush.sendNotification(a.subscription, message)));
+  };
+
   let admin: { nom: string; courriel: string } | null = null;
   const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "").trim();
   if (jwt) {
@@ -65,7 +77,7 @@ Deno.serve(async (req: Request) => {
     if (texte.length < 700000) corps = JSON.parse(texte);
   } catch (_e) { /* corps illisible */ }
   const r = await traiter(corps, {
-    db, courriel, admin, site: SITE,
+    db, courriel, notifier, admin, site: SITE,
     ip: (req.headers.get("x-forwarded-for") || "").split(",")[0].trim(),
     agent: req.headers.get("user-agent") || "",
   });

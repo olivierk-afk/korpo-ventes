@@ -66,6 +66,20 @@ async function demarrer() {
   $('contenu').hidden = false;
   preparer('s-client'); preparer('s-caution');
   guider();
+  suivreLecture();
+}
+
+// Prévient Korpo une seule fois quand la fin du document a été affichée.
+function suivreLecture() {
+  const fin = document.createElement('div');
+  $('documents').append(fin);
+  const voir = () => {
+    if (fin.getBoundingClientRect().top > innerHeight) return;
+    removeEventListener('scroll', voir);
+    demander({ action: 'lu' });
+  };
+  addEventListener('scroll', voir, { passive: true });
+  setTimeout(voir, 3000);
 }
 
 // Comme un formulaire à signer : les cases du client sont placées dans le texte même.

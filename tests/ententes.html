@@ -22,11 +22,12 @@ const db = {
   profil: async (nom) => profils[nom], enregistrerProfil: async (nom, v) => { profils[nom] = v; },
   inserer: async (l) => { const x = { id: 'n' + (lignes.length + 1), code_essais: 0, code_envois: 0, ...l }; lignes.push(x); return { ...x }; },
   parJeton: async (h) => { const x = lignes.find((l) => l.jeton_hash === h); return x ? { ...x } : null; },
-  maj: async (id, patch, depuis) => { const x = lignes.find((l) => l.id === id && depuis.includes(l.statut)); if (!x) return null; Object.assign(x, patch); return { ...x }; },
+  maj: async (id, patch, depuis) => { const x = lignes.find((l) => l.id === id && depuis.includes(l.statut)); if (!x) return null; if (x.statut === 'signee') throw new Error('Une entente signée ne peut plus être modifiée.'); Object.assign(x, patch); return { ...x }; },
   annulerAutres: async (ent, sauf, nom) => lignes.forEach((l) => { if (l.entreprise_id === ent && (ent || l.entreprise_nom === nom) && l.id !== sauf && l.statut !== 'signee') l.statut = 'annulee'; }),
 };
 let heure = Date.now(), courrielMarche = true;
-const deps = (admin) => ({ db, admin, site: 'https://exemple.test', ip: '203.0.113.5', agent: 'essai', maintenant: () => new Date(heure), courriel: async (m) => { if (courrielMarche) courriels.push(m); return courrielMarche; } });
+const alertes = [];
+const deps = (admin) => ({ db, admin, notifier: async (e) => { alertes.push(e.entreprise_nom); throw new Error('essai : alerte en panne'); }, site: 'https://exemple.test', ip: '203.0.113.5', agent: 'essai', maintenant: () => new Date(heure), courriel: async (m) => { if (courrielMarche) courriels.push(m); return courrielMarche; } });
 const patron = { nom: 'Direction Essai', courriel: 'direction@essai.test' };
 const public_ = (corps) => traiter(corps, deps(null));
 const jetonDe = (m) => m.html.match(/signer\.html#([0-9a-f]{64})/)[1];
@@ -60,6 +61,8 @@ try {
   await pause(600);
   const w = cadre.contentWindow, $ = (id) => w.document.getElementById(id);
   note(!$('contenu').hidden && lignes[1].statut === 'consultee', 'la page affiche les documents et note la consultation');
+  w.scrollTo(0, w.document.body.scrollHeight); await pause(300);
+  note(Boolean(lignes[1].lue_le), 'la lecture jusqu’au bout est notée');
   note(!$('documents').querySelector('script') && $('documents').textContent.includes('<script>'), 'le texte du document ne peut pas exécuter de code');
   const doc = $('documents').textContent.replace(/\s/g, ' ');
   note($('documents').querySelector('.d-couv svg') && $('documents').querySelector('.d-marque img'), 'couverture avec illustration et logo Korpo');
@@ -94,6 +97,7 @@ try {
   const avant = courriels.length;
   r = await soumettre();
   note(r.corps.ok && lignes[1].statut === 'signee' && /^[0-9a-f]{64}$/.test(lignes[1].empreinte), 'signature enregistrée avec son empreinte');
+  note(alertes.length === 1, 'la signature prévient l’administrateur, même si l’alerte échoue ensuite');
   note(courriels.length === avant + 2 && courriels.at(-1).attachments[0].contenu.includes('Personne Essai'), 'copie signée envoyée aux deux parties');
   note(!$('fini').hidden, 'la page confirme la signature');
   note((await public_({ action: 'signer', jeton, code, consentement: true })).statut === 409, 'impossible de signer deux fois');
@@ -178,7 +182,7 @@ try {
 
   {
     const f = fiches.find((x) => x.nom === 'Cases Essai');
-    note(!!f && profils['Cases Essai'].billingEmail === 'cases@essai.test' && profils['Cases Essai'].contactName === 'Signataire Cases' && profils['Cases Essai'].notes.includes('NEQ : 3300000000') && lignes.find((l) => l.entreprise_nom === 'Cases Essai').entreprise_id === f.id,
+    note(!!f && profils['Cases Essai'].billingEmail === 'cases@essai.test' && profils['Cases Essai'].contactName === 'Signataire Cases' && profils['Cases Essai'].notes.includes('NEQ : 3300000000'),
       'à la signature, la fiche partenaire est créée avec les renseignements du client');
     note(fiches.filter((x) => x.nom === 'Cases Essai').length === 1, 'une seule fiche par entreprise');
   }

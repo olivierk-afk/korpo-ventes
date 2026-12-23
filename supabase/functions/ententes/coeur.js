@@ -17,7 +17,7 @@ async function fichePartenaire(db, entente, maintenant) {
   const s = entente.signature, i = s.identite, voulu = String(entente.entreprise_nom).trim();
   const meme = (x) => String(x.nom).trim().toLowerCase() === voulu.toLowerCase();
   const fiche = (await db.entreprises()).find((x) => (entente.entreprise_id ? String(x.id) === String(entente.entreprise_id) : meme(x))) || await db.ajouterEntreprise(voulu);
-  if (!entente.entreprise_id) await db.maj(entente.id, { entreprise_id: fiche.id }, ['signee']);
+  // Rien n'est écrit sur l'entente elle-même : une fois signée, la base la refuse. La fiche se retrouve par son nom.
   const notes = [`Entente signée le ${maintenant.toLocaleDateString('fr-CA', { timeZone: 'America/Toronto' })}`, `Nom légal : ${i.entreprise}`, `NEQ : ${i.neq}`, `RBQ : ${i.rbq}`,
     `Adresse : ${i.adresse}`, `Signataire : ${i.nom}, ${i.titre}`, ...(s.choix || []).map((c) => `Services : ${c.options.join(', ')}`)].join('\n');
   const actuel = await db.profil(fiche.nom) || {};
@@ -38,7 +38,7 @@ function remplir(v, champs) {
 }
 const textesDe = (v, cle) => (cle === 'image' ? [] : typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.entries(v).flatMap(([k, x]) => textesDe(x, k)) : []);
 
-// deps : { db, courriel(message), admin (null ou {nom, courriel}), ip, agent, site, maintenant() }
+// deps : { db, courriel(message), notifier(entente), admin (null ou {nom, courriel}), ip, agent, site, maintenant() }
 export async function traiter(corps, deps) {
   const { db, courriel: envoyer, admin, site } = deps;
   const maintenant = deps.maintenant ? deps.maintenant() : new Date();
@@ -119,6 +119,12 @@ export async function traiter(corps, deps) {
       return { statut: 200, corps: { ok: true, entreprise: e.entreprise_nom, documents: e.documents, prerempli: e.documents[0]?.prerempli || {}, caution: e.caution, courriel: `${u.slice(0, 2)}…@${d}`, korpo: e.korpo_signataire.nom } };
     }
 
+    // « Lue » : la personne a fait défiler le document jusqu'au bout.
+    if (action === 'lu') {
+      if (ouverte && !e.lue_le) await db.maj(e.id, { lue_le: maintenant.toISOString() }, ['envoyee', 'consultee']);
+      return { statut: 200, corps: { ok: true } };
+    }
+
     exiger(ouverte, 'Cette entente est déjà signée.', 409);
 
     if (action === 'code') {
@@ -163,6 +169,8 @@ export async function traiter(corps, deps) {
       exiger(signee, 'Cette entente vient d’être modifiée. Rechargez la page.', 409);
       // La fiche partenaire se crée toute seule. Un échec n'annule jamais la signature : le bouton manuel reste offert.
       try { await fichePartenaire(db, signee, maintenant); } catch (err) { console.error('fiche partenaire', err); }
+      // Alerte sur les appareils des administrateurs : elle aussi ne doit jamais annuler la signature
+      try { await deps.notifier?.(signee); } catch (err) { console.error('alerte signature', err); }
       const copie = copieSignee(signee);
       const piece = [{ filename: 'entente-signee.html', contenu: copie }];
       const msg = { subject: `Entente signée : Korpo Solutions et ${signee.entreprise_nom}`, html: `<p>L’entente est signée. La copie est jointe : ouvrez-la puis imprimez-la en PDF au besoin.</p>`, attachments: piece };

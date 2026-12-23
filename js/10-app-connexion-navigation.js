@@ -196,6 +196,7 @@
       if (menuNameEl) menuNameEl.textContent = profile.nom;
       if (menuEmailEl) menuEmailEl.textContent = profile.courriel;
       document.getElementById('header-avatar').textContent = profile.nom.slice(0, 2).toUpperCase();
+      document.getElementById('header-avatar').style.removeProperty('background-image'); // pas la photo du compte précédent
       syncAdminViewModeUI();
 
       document.body.classList.toggle('kx-setter', profile.role === 'setter');
@@ -471,8 +472,11 @@
       if (targetSectionId === 'tab-mes-ventes') applyMobilePersonalSplitLayout();
       if (tabId === 'tab-kpi') korpoSafe('renderKpiDashboard', () => renderKpiDashboard());
       if (tabId === 'tab-route') window.KorpoRoute?.render();
+      window.fermerFiche?.(); // une fiche ouverte ne suit pas d’une page à l’autre
+      setTimeout(() => window.rejouerChiffres?.(), 0); // les chiffres de la page roulent en arrivant
       if (tabId === 'tab-setter') korpoSafe('renderSetter', () => renderSetter());
       if (tabId === 'tab-admin-setters') korpoSafe('renderAdminSetters', () => renderAdminSetters());
+      if (tabId === 'tab-admin-equipe') korpoSafe('renderEquipeSetters', () => renderEquipeSetters());
       if (tabId === 'tab-admin-finances') korpoSafe('renderAdminFinances', () => renderAdminFinances());
       if (tabId === 'tab-admin-entreprises') korpoSafe('renderAdminEntreprises', () => renderAdminEntreprises());
       if (tabId === 'tab-admin-equipe') korpoSafe('renderAdminEntreprises', () => renderAdminEntreprises());

@@ -78,13 +78,43 @@
           + `<select data-statut="${esc(r.id)}" aria-label="Statut de ${esc(r.prospect)}">${Object.entries(STATUTS).map(([k, v]) => `<option value="${k}" ${k === r.statut ? 'selected' : ''}>${v}</option>`).join('')}</select></div>`).join('') || 'Aucun rendez-vous ce mois-ci.';
         $('sd-facture').innerHTML = Object.entries(factures).map(([id, f]) => `<div class="kx-st-ligne"><span><b>${esc(nomE(id))}</b><small>${f.lignes.length} rendez-vous facturable(s)</small></span><span><b>${argent(f.total)}</b> <button type="button" class="kx-st-petit" data-copier="${esc(id)}">Copier la liste</button></span></div>`).join('') || 'Rien à facturer ce mois-ci.';
         $('sd-paie').innerHTML = Object.entries(paies).map(([id, p]) => `<div class="kx-st-ligne"><span><b>${esc(nomS(id))}</b><small>${p.lignes.length} rendez-vous payé(s)</small></span><b>${argent(p.total)}</b></div>`).join('') || 'Rien à verser ce mois-ci.';
-        $('sd-setters').innerHTML = setters.map((s) => `<div class="kx-st-ligne"><span><b>${esc(s.nom)}</b><small>${esc(s.courriel)} · ${argent(s.prime_rdv)} par RDV booké · ${argent(s.prime_vente)} par RDV vendu</small></span><button type="button" class="kx-st-petit" data-actif="${esc(s.id)}">${s.actif ? 'Désactiver' : 'Réactiver'}</button></div>`).join('') || 'Aucun setter pour le moment.';
         const choix = [['', 'Aucune'], ['rdv', '25 $ par RDV booké'], ['vente', '100 $ par RDV vendu']];
         $('sd-offres').innerHTML = entreprises.map((e) => {
           const o = offres.find((x) => x.entreprise_id === e.id)?.offre || '';
           return `<div class="kx-st-ligne"><b>${esc(e.nom)}</b><select data-offre="${esc(e.id)}" aria-label="Offre de ${esc(e.nom)}">${choix.map(([k, v]) => `<option value="${k}" ${k === o ? 'selected' : ''}>${v}</option>`).join('')}</select></div>`;
         }).join('') || 'Aucune entreprise partenaire.';
       }
+
+      // Liste des setters, affichée dans la page Équipe avec les représentants.
+      async function renderEquipeSetters() {
+        if (currentProfile?.role !== 'admin') return;
+        setters = await lire(sb.from('setters').select('*').order('nom'));
+        $('sd-setters').innerHTML = setters.map((s) => `<div id="setter-card-${esc(s.id)}" class="korpo-entity-card bg-white rounded-3xl border border-slate-200/90 p-5 text-left">
+          <div><div><b>${esc(s.nom)}</b> <span class="kx-st-petit">Setter${s.actif ? '' : ' · désactivé'}</span><small style="display:block;opacity:.7">${esc(s.courriel)}</small></div></div>
+          <div class="kx-st-champs" style="margin-top:1rem">
+            <label>Nom<input data-champ="nom" value="${esc(s.nom)}"></label>
+            <label>Commission par RDV booké ($), offre à 25 $<input data-champ="prime_rdv" type="number" min="0" step="0.5" value="${esc(s.prime_rdv)}"></label>
+            <label>Commission par RDV vendu ($), offre à 100 $<input data-champ="prime_vente" type="number" min="0" step="0.5" value="${esc(s.prime_vente)}"></label>
+          </div>
+          <div><button type="button" class="kx-st-principal" data-enregistrer="${esc(s.id)}">Enregistrer le setter</button>
+          <button type="button" class="kx-st-petit" style="margin-top:.6rem" data-actif="${esc(s.id)}">${s.actif ? 'Désactiver son accès' : 'Réactiver son accès'}</button></div>
+        </div>`).join('') || '<p>Aucun setter pour le moment. Ajoutez-en un avec « Nouveau membre ».</p>';
+      }
+
+      $('eq-setters').addEventListener('click', async (e) => {
+        const { actif, enregistrer } = e.target.dataset;
+        if (actif) {
+          await lire(sb.from('setters').update({ actif: !setters.find((s) => s.id === actif).actif }).eq('id', actif));
+          return renderEquipeSetters();
+        }
+        if (!enregistrer) return;
+        const carte = $(`setter-card-${enregistrer}`), lu = (champ) => carte.querySelector(`[data-champ="${champ}"]`).value.trim();
+        if (!lu('nom') || !(Number(lu('prime_rdv')) >= 0) || !lu('prime_rdv') || !lu('prime_vente')) return toast('Remplissez le nom et les deux commissions.', 'error');
+        // Les rendez-vous passés gardent la commission qu'ils avaient.
+        await lire(sb.from('setters').update({ nom: lu('nom'), prime_rdv: Number(lu('prime_rdv')), prime_vente: Number(lu('prime_vente')) }).eq('id', enregistrer));
+        toast('Setter enregistré ✓');
+        renderEquipeSetters();
+      });
 
       const vue = $('tab-setter'), direction = $('tab-admin-setters');
       vue.addEventListener('click', async (e) => {
@@ -125,30 +155,16 @@
           direction.querySelectorAll('[data-panneau]').forEach((p) => { p.hidden = p.dataset.panneau !== onglet; });
           return;
         }
-        const { actif, copier } = e.target.dataset;
-        if (actif) {
-          await lire(sb.from('setters').update({ actif: !setters.find((s) => s.id === actif).actif }).eq('id', actif));
-          return renderAdminSetters();
-        }
+        const { copier } = e.target.dataset;
         if (!copier) return;
         const f = facturation(rdvs, $('sd-mois').value)[copier];
         const texte = `${entreprises.find((x) => x.id === copier)?.nom} — ${$('sd-mois').value}\n`
           + f.lignes.map((r) => `- ${r.prospect}, ${r.telephone}, rendez-vous du ${quand(r.rdv_le)}${r.statut === 'vendu' ? ' (vendu)' : ''} : ${argent(r.prix)}`).join('\n') + `\nTotal avant taxes : ${argent(f.total)}`;
         try { await navigator.clipboard.writeText(texte); toast('Liste copiée ✓'); } catch { prompt('Copiez la liste :', texte); }
       });
-      $('sd-ajout').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const courriel = $('sd-courriel').value.trim().toLowerCase();
-        const fiche = { nom: $('sd-nom').value.trim(), courriel, prime_rdv: Number($('sd-prime-rdv').value), prime_vente: Number($('sd-prime-vente').value) };
-        // Même courriel : on met à jour la fiche (les rendez-vous passés gardent leur commission).
-        const existant = setters.find((s) => s.courriel.toLowerCase() === courriel);
-        await lire(existant ? sb.from('setters').update(fiche).eq('id', existant.id) : sb.from('setters').insert(fiche));
-        e.target.reset();
-        toast('Setter enregistré ✓');
-        renderAdminSetters();
-      });
 
       window.renderSetter = renderSetter;
       window.renderAdminSetters = renderAdminSetters;
+      window.renderEquipeSetters = renderEquipeSetters;
       window.korpoSetters = { facturation, commissions, moisDe };
     })();

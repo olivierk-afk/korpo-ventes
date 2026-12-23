@@ -359,6 +359,7 @@
           const sid = String(m.id);
           if (window._knownChatSaleIds.has(sid)) return;
           window._knownChatSaleIds.add(sid);
+          if (currentProfile.role === 'setter') korpoSafe('renderSetter', () => renderSetter()); // un rendez-vous vient peut-être de passer à « Vendu »
           if (String(m.authorId) === String(currentProfile.id)) return;
           if (m.at && String(m.at) < freshCutoffIso) return;
           const sd = m.saleData || {};

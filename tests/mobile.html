@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Essai du téléphone simplifié</title>
+<style>
+body{margin:0;background:#e9e4d5;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;gap:.5rem;padding:.6rem}
+p{margin:0;font-size:.8rem;color:#55534c;text-align:center}
+.tel{border:8px solid #242426;border-radius:40px;overflow:hidden;background:#fff;box-shadow:0 20px 50px -20px #0007}
+iframe{display:block;border:0;width:390px;height:min(780px,calc(100vh - 70px))}
+</style></head><body>
+<h1 id="resume" style="font:700 16px system-ui;margin:0">Essai en cours…</h1><ul id="liste" style="font:13px system-ui"></ul>
+<div class="tel"><iframe id="app" title="Application"></iframe></div>
+<script>
+(async () => {
+  if (!['localhost', '127.0.0.1'].includes(location.hostname)) return;
+  const html = await (await fetch('../index.html', { cache: 'no-store' })).text();
+  const mois = (n) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - n); return d.toISOString().slice(0, 7); };
+  const reps = [['m', 'Marc Exemple', 'rep'], ['s', 'Samuel Exemple', 'rep'], ['a', 'Alex Exemple', 'rep'], ['d', 'Direction', 'admin']].map(([id, nom, role]) => ({ id, nom, role, courriel: id + '@essai.test' }));
+  const entreprises = ['Toitex', 'MaClim', 'Nordik'].map((nom, i) => ({ id: 'e' + i, nom, depot_requis: true }));
+  const noms = ['Jean Tremblay', 'Julie Côté', 'Luc Desrosiers', 'Anne Gagnon', 'Paul Roy', 'Marie Bouchard'];
+  const clients = noms.map((nom, i) => ({ id: 'c' + i, nom, entreprise_id: 'e' + (i % 3) }));
+  const ventes = [];
+  reps.slice(0, 3).forEach((r, ri) => [0, 0, 0, 0, 1, 1, 2, 2, 2, 3, 4, 5].forEach((m, i) => {
+    const valeur = 6000 + ((i * 3700 + ri * 2900) % 21000), d = mois(m) + '-' + String(3 + (i * 5) % 19).padStart(2, '0');
+    ventes.push({ id: r.id + i, representant_id: r.id, entreprise_id: 'e' + (i % 3), client_id: 'c' + (i % 6), valeur, date_vente: d, mois_commission: mois(m), created_at: d,
+      statut_depot: i % 4 ? 'depot_recu' : 'a_confirmer', statut_paiement: m > 1 ? 'paye' : 'non_paye', taux_rep_applique: 0.1, taux_olivier_applique: 0.04, commission_rep: valeur * 0.1, commission_olivier: valeur * 0.04, note: '' });
+  }));
+  const db = { representants: reps, entreprises, clients, ventes,
+    taux_commission: entreprises.map((e, i) => ({ id: 't' + i, representant_id: 'm', entreprise_id: e.id, client_id: null, taux: 0.1, taux_olivier: 0.04 })) };
+  db.vue_ventes_representant = ventes.map((v) => ({ ...v, entreprise_nom: entreprises.find((e) => e.id === v.entreprise_id).nom, client_nom: clients.find((c) => c.id === v.client_id).nom }));
+  // Photos d'essai (dessinées ici) pour vérifier chaque bulle
+  const portrait = (couleur) => { const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'); x.fillStyle = couleur; x.fillRect(0, 0, 96, 96); x.fillStyle = '#fff'; x.beginPath(); x.arc(48, 36, 18, 0, 7); x.arc(48, 96, 34, 0, 7); x.fill(); return c.toDataURL('image/png'); };
+  db.korpo_store = [['m', '#c2410c'], ['s', '0f766e'], ['a', '#4338ca']].map(([id, couleur]) => ({ store: 'profile_photo', item_key: id, owner: id === 'm' ? 'u' : id, value: portrait(couleur.startsWith('#') ? couleur : '#' + couleur) }));
+  const requete = (table) => {
+    let lignes = (db[table] || []).slice(), une = false;
+    const q = new Proxy({}, { get: (_, k) => k === 'then'
+      ? (ok, non) => Promise.resolve({ data: une ? lignes[0] || null : lignes, error: null }).then(ok, non)
+      : (...x) => { if (k === 'eq') lignes = lignes.filter((l) => String(l[x[0]]) === String(x[1])); if (k === 'ilike') lignes = lignes.filter((l) => String(l[x[0]]).toLowerCase() === String(x[1]).toLowerCase()); if (k === 'range') lignes = lignes.slice(x[0], x[1] + 1); if (k === 'single' || k === 'maybeSingle') une = true; return q; } });
+    return q;
+  };
+  const canal = { on: () => canal, subscribe: () => canal, send: async () => {}, unsubscribe: async () => {} };
+  const user = { id: 'u', email: 'm@essai.test' };
+  window.__base = {
+    from: requete, rpc: (fn) => requete(fn === 'korpo_ventes_equipe' ? 'ventes' : 'vide'), channel: () => canal, removeChannel: async () => {},
+    functions: { invoke: async () => ({ data: { ok: true }, error: null }) },
+    storage: { from: () => ({ createSignedUrl: async () => ({ data: null }), createSignedUrls: async () => ({ data: [] }), upload: async () => ({ error: null }), list: async () => ({ data: [] }), remove: async () => ({}) }) },
+    auth: { getSession: async () => ({ data: { session: { user } } }), getUser: async () => ({ data: { user } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), signOut: async () => ({}) }
+  };
+  const debut = '<base href="' + new URL('../', location.href).href + '"><script>window.__erreurs=[];addEventListener("error",e=>{if(e.message)__erreurs.push(e.message)});const ce=console.error;console.error=(...a)=>{__erreurs.push(a.map(x=>x&&x.message||String(x)).join(" "));ce(...a)};localStorage.removeItem("korpo_cached_profiles_v1");localStorage.removeItem("korpo_admin_view_mode_v1");localStorage.setItem("korpo_theme_v1","light");window.supabase={createClient:()=>parent.__base};<\/script>';
+  const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const cadre = document.getElementById('app');
+  cadre.srcdoc = html.replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase[^"]*"><\/script>/, '').replace(/<head>/i, '<head>' + debut);
+  await new Promise((ok) => (cadre.onload = ok));
+  await new Promise((ok) => setTimeout(ok, 2500));
+  const w = cadre.contentWindow, d = w.document;
+  [...d.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Passer')?.click();
+
+  // ?voir : ouvre seulement l'application, sans lancer les contrôles
+  if (location.search.includes('voir')) { document.getElementById('resume').textContent = 'Aperçu — données inventées'; return; }
+  // ---------- Contrôles ----------
+  const resume = document.getElementById('resume');
+  let echecs = 0;
+  const note = (ok, texte) => {
+    if (!ok) echecs++;
+    const li = document.createElement('li');
+    li.textContent = (ok ? '✓ ' : '✗ ') + texte; li.className = ok ? 'ok' : 'ko';
+    document.getElementById('liste').appendChild(li);
+  };
+  const $ = (id) => d.getElementById(id);
+  const vu = (el) => !!el && el.checkVisibility();
+  const nav = (tab) => d.querySelector(`#mb-nav [data-tab="${tab}"]`);
+  note(d.body.classList.contains('kx-mob'), 'vue téléphone activée');
+  note(vu($('mb-nav')) && !vu($('mobile-bottom-nav-grid')), 'une seule barre du bas');
+  note(vu($('mb-objectif')) && $('mb-objectif').textContent.includes('Vendu'), 'accueil : carte d’objectif');
+  note(!vu($('kx-hype')) && !vu($('kx-rdv')), 'accueil : ancien bandeau masqué');
+  nav('tab-mes-ventes').click(); await pause(700);
+  note(vu($('mb-ventes')) && $('mb-ventes').querySelectorAll('[data-vente]').length > 0, 'ventes : liste');
+  $('mb-ventes').querySelector('[data-filtre="payees"]').click();
+  note([...$('mb-ventes').querySelectorAll('.mb-ligne i')].every((i) => i.textContent === 'payée'), 'ventes : filtre Payées');
+  $('mb-ventes').querySelector('[data-filtre="toutes"]').click();
+  $('mb-ventes').querySelector('[data-vente]').click(); await pause(600);
+  note(vu($('form-new-vente')) && !!$('vente-edit-id').value && $('mb-plus').open, 'toucher une vente ouvre sa modification');
+  w.closeSaleDrawer?.(); $('sale-drawer-backdrop').classList.add('hidden');
+  d.getElementById('mb-plus-vente').click(); await pause(700);
+  note(vu($('vente-client-nom')) && vu($('vente-valeur')) && vu($('vente-statut-depot')) && !vu($('vente-date')), 'nouvelle vente : essentiel visible, le reste replié');
+  w.closeSaleDrawer?.(); $('sale-drawer-backdrop').classList.add('hidden');
+  $('mb-ventes').querySelector('[data-detail]').click(); await pause(300);
+  note(!vu($('mb-ventes')) && vu(d.querySelector('#tab-mes-ventes > .mb-retour')), 'ventes : « Voir tout le détail » puis retour');
+  nav('tab-classement').click(); await pause(800);
+  note(vu($('mb-perf')) && vu(d.querySelector('.mb-podium')) && d.querySelectorAll('.mb-cal button').length > 27, 'performance : podium et calendrier');
+  note(!vu(d.querySelector('#tab-classement > .mb-retour')), 'performance : vue simple sans bouton de retour');
+  nav('tab-overview').click(); await pause(500);
+  note(d.body.scrollWidth <= w.innerWidth, 'aucun débordement horizontal');
+  cadre.style.width = '1100px'; await pause(1200);
+  note(!d.body.classList.contains('kx-mob') && !vu($('mb-objectif')) && $('ov-calendar-card').parentElement.id === 'tab-overview', 'ordinateur : écrans inchangés');
+  cadre.style.width = ''; await pause(900);
+  nav('tab-mes-ventes').click(); await pause(900);
+  { const g = $('mb-courbe').getBoundingClientRect(); note([...$('mb-courbe').querySelectorAll('.kx-curve-zone')].every((z) => { const r = z.getBoundingClientRect(); return r.top >= g.top - 2 && r.bottom <= g.bottom + 2; }), 'ventes : le survol reste dans le graphique'); }
+  nav('tab-classement').click(); await pause(900);
+  note(d.querySelectorAll('.mb-cal button small').length > 0, 'calendrier : commission par jour');
+  note([...d.querySelectorAll('.mb-podium .face')].every((f) => f.style.background.includes('data:image')), 'podium : photos');
+  nav('tab-overview').click(); await pause(500);
+  { const larg = () => { const r = d.createRange(); r.selectNodeContents(d.querySelector('#mb-vendu strong')); return r.getBoundingClientRect().width; }; w.rejouerChiffres(); await pause(150); const pendant = larg(); await pause(1500); note(Math.abs(larg() - pendant) < 1, 'chiffres : aucun saut à la fin du roulement'); }
+  note($('mb-outils').querySelectorAll('button').length === 3 && new Set([...$('mb-outils').querySelectorAll('button')].map((b) => Math.round(b.getBoundingClientRect().top))).size === 1, 'accueil : trois outils sur une ligne');
+  $('mb-hamburger').click(); await pause(500);
+  { const lignes = [...d.querySelectorAll('#mb-menu > button, #mb-menu summary')].filter(vu).map((e) => e.textContent.trim()); note(lignes.length === 5, 'menu : ' + lignes.join(', '));
+    note(new Set([...d.querySelectorAll('#mb-menu > button, #mb-menu summary')].map((e) => w.getComputedStyle(e).font)).size === 1, 'menu : écriture uniforme'); }
+  d.querySelector('#mb-menu [data-a="theme"]').click(); await pause(500);
+  note(d.documentElement.classList.contains('dark'), 'menu : mode sombre fonctionne');
+  d.documentElement.classList.remove('dark');
+  note(!w.__erreurs.length, 'aucune erreur' + (w.__erreurs.length ? ' : ' + w.__erreurs.join(' | ') : ''));
+  resume.textContent = echecs ? `✗ ${echecs} problème(s)` : '✓ Tout passe';
+})();
+</script></body></html>

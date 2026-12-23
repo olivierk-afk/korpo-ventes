@@ -1,0 +1,455 @@
+// =========================================================================
+// TÉLÉPHONE, VUE VENDEUR : Accueil, Ventes, « + », Performance, Équipe
+// Aucun calcul ici : on réutilise ceux de l'application. Les écrans complets
+// restent accessibles par « Voir tout le détail ».
+// =========================================================================
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const media = window.matchMedia('(max-width: 767px)');
+  const actif = () => media.matches && !!currentProfile && currentProfile.role !== 'setter' && !isEffectiveAdminView();
+  const mesVentes = () => (state.mesVentes || []).filter((v) => currentProfile.role !== 'admin' || String(v.representant_id) === String(currentProfile.id));
+  const monNom = () => resolveKpiRepName(currentProfile.nom || '') || currentProfile.nom;
+  const somme = (liste, cle) => liste.reduce((s, v) => s + Number(v[cle] || 0), 0);
+  const client = (v) => v.client_nom || state.clients.find((c) => String(c.id) === String(v.client_id))?.nom || 'Client';
+  const compagnie = (v) => v.entreprise_nom || state.entreprises.find((e) => String(e.id) === String(v.entreprise_id))?.nom || 'Autre';
+  const COURT = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+  let filtre = 'toutes';
+
+  // ---------- Barre du bas ----------
+  function barre() {
+    const nav = $('mobile-bottom-nav');
+    if (!nav || $('mb-nav')) return;
+    const bouton = (attr, icone, nom, plus = '') => `<button type="button" ${attr} class="nav-btn relative flex flex-col items-center justify-center py-1.5 text-[11px] font-bold">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icone}</svg><span>${nom}</span>${plus}</button>`;
+    const grille = document.createElement('div');
+    grille.id = 'mb-nav';
+    grille.className = 'grid grid-cols-5 gap-1 max-w-lg mx-auto';
+    grille.innerHTML = bouton('data-tab="tab-overview"', '<path d="M3 11.5 12 4l9 7.5M6 10v10h12V10"/>', 'Accueil')
+      + bouton('data-tab="tab-mes-ventes"', '<path d="M12 3v18M16.5 7.5c-.8-1.3-2.4-2-4.5-2-2.6 0-4.3 1.2-4.3 3.1 0 4.400 9 2.200 9 6.600 0 2-1.900 3.300-4.700 3.300-2.300 0-4.100-.9-4.900-2.400"/>', 'Ventes')
+      + '<button type="button" id="mb-plus-vente" aria-label="Déclarer une vente" class="kx-plus">+</button>'
+      + bouton('data-tab="tab-classement"', '<path d="M5 20v-7M12 20V5M19 20v-10"/>', 'Performance')
+      + bouton('data-chat', '<path d="M21 11.500c0 4.100-4 7.500-9 7.500-1.200 0-2.400-.2-3.400-.6L4 20l1.300-3.600C3.900 15 3 13.300 3 11.500 3 7.400 7 4 12 4s9 3.400 9 7.500Z"/>', 'Équipe', '<span class="chat-unread-badge kx-nav-badge hidden">0</span>');
+    grille.onclick = (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      closeMobileNavPopup();
+      if (b.hasAttribute('data-chat')) { openTeamChatModal(); return; }
+      closeTeamChatModal();
+      if (b.id === 'mb-plus-vente') { openNewSaleDrawer(); return; }
+      switchTab(b.dataset.tab);
+    };
+    nav.appendChild(grille);
+    const badge = document.querySelector('#mobile-bottom-nav-grid .chat-unread-badge');
+    const miroir = grille.querySelector('.chat-unread-badge');
+    if (badge) { miroir.textContent = badge.textContent; miroir.className = badge.className; }
+  }
+
+  // ---------- Menu ☰ : cinq lignes au même format (l'entête de l'application est replié) ----------
+  const icone = (trace) => `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${trace}</svg>`;
+  const ICONES = {
+    cloche: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"/>',
+    lune: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.500Z"/>',
+    aide: '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.700.300-1 .900-1 1.700M12 17h.01"/>',
+    compte: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.500-4 4.500-6 8-6s6.500 2 8 6"/>',
+    vue: '<path d="M7 7h12l-3-3M17 17H5l3 3"/>',
+    sortie: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>',
+    trajet: '<path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.500"/>',
+    loupe: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.500-3.500"/>',
+    telephone: '<path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>'
+  };
+  // Les boutons d'origine font le travail : on les déclenche
+  const original = {
+    push: () => document.querySelector('#user-menu-dropdown [onclick*="toggleMentionPushNotifications"]'),
+    guide: () => document.querySelector('#user-menu-dropdown [onclick*="KorpoGuide"]'),
+    glossaire: () => document.querySelector('#user-menu-dropdown [onclick*="openGlossaryModal"]')
+  };
+  function remplirMenu() {
+    const liens = $('mb-menu');
+    if (!liens) return;
+    const ligne = (action, image, nom) => `<button type="button" data-a="${action}">${image ? icone(ICONES[image]) : ''}<span>${nom}</span></button>`;
+    const groupe = (image, nom, contenu) => `<details><summary>${icone(ICONES[image])}<span>${nom}</span></summary>${contenu}</details>`;
+    const faceId = ['btn-passkey-add', 'btn-passkey-remove'].filter((id) => $(id) && !$(id).classList.contains('hidden'))
+      .map((id) => ligne(id, '', esc($(id).textContent.trim()))).join('');
+    const push = /inactif/i.test($('menu-push-badge')?.textContent || '') ? 'Activer les notifications' : 'Notifications du téléphone : actives';
+    liens.innerHTML = ligne('btn-admin-notif', 'cloche', 'Notifications')
+      + ligne('theme', 'lune', document.documentElement.classList.contains('dark') ? 'Mode clair' : 'Mode sombre')
+      + groupe('aide', 'Aide', ligne('guide', '', 'Guide de démarrage') + ligne('glossaire', '', 'Glossaire'))
+      + groupe('compte', 'Mon compte', ligne('push', '', push) + faceId + ligne('btn-open-pwd', '', 'Mot de passe'))
+      + (currentProfile?.role === 'admin' ? ligne('vue', 'vue', 'Passer en vue Admin') : '')
+      + ligne('btn-logout', 'sortie', 'Déconnexion');
+  }
+  function menu() {
+    $('korpo-topbar')?.parentElement.classList.add('mb-entete');
+    const entete = $('menu-user-name')?.parentElement;
+    if (entete && !$('mb-menu')) {
+      const liens = document.createElement('div');
+      liens.id = 'mb-menu';
+      liens.onclick = (e) => {
+        const a = e.target.closest('button')?.dataset.a;
+        if (!a) return;
+        e.stopPropagation();
+        $('user-menu-dropdown')?.classList.add('hidden');
+        setTimeout(() => {
+          if (a === 'theme') toggleColorTheme();
+          else if (a === 'vue') toggleAdminViewMode();
+          else (original[a] ? original[a]() : $(a))?.click();
+        }, 0);
+      };
+      entete.after(liens);
+    }
+    const titre = document.querySelector('#tab-overview > .kx-title');
+    if (titre && !$('mb-hamburger')) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.id = 'mb-hamburger';
+      b.className = 'mb-rond';
+      b.setAttribute('aria-label', 'Menu');
+      b.textContent = '☰';
+      b.onclick = (e) => { e.stopPropagation(); remplirMenu(); $('btn-user-menu')?.click(); };
+      titre.appendChild(b);
+    }
+  }
+
+  // Le choix de période de l'accueil se loge dans la carte foncée (et retourne en haut sur ordinateur)
+  function placerPeriode(dansLaCarte) {
+    const periode = document.querySelector('.kx-ov-periode');
+    const cible = dansLaCarte ? $('mb-slot') : document.querySelector('#tab-overview > .kx-title');
+    if (periode && cible && periode.parentElement !== cible) cible.insertBefore(periode, dansLaCarte ? null : $('mb-hamburger'));
+  }
+
+  // Conteneur d'un écran simple, avec ses boutons vers l'écran complet
+  function ecran(id, section, avant) {
+    let box = $(id);
+    if (box) return box;
+    const parent = $(section);
+    if (!parent) return null;
+    box = document.createElement('div');
+    box.id = id;
+    box.className = 'mb';
+    if (avant) parent.insertBefore(box, parent.querySelector(avant));
+    else parent.appendChild(box);
+    return box;
+  }
+  const detail = (section) => `<button type="button" class="mb-detail" data-detail="${section}">Voir tout le détail</button>`;
+
+  function retour(section, choix) {
+    const parent = $(section);
+    if (!parent || parent.querySelector(':scope > .mb-retour')) return;
+    const barreRetour = document.createElement('div');
+    barreRetour.className = 'mb-retour';
+    barreRetour.innerHTML = '<button type="button" data-simple>← Vue simple</button>'
+      + choix.map(([p, n]) => `<button type="button" data-p="${p}">${n}</button>`).join('');
+    barreRetour.onclick = (e) => {
+      if (e.target.hasAttribute('data-simple')) { parent.classList.remove('mb-classique'); switchTab(section); }
+      else if (e.target.dataset.p) { switchTab(e.target.dataset.p); if (e.target.dataset.p === section) parent.classList.add('mb-classique'); }
+    };
+    parent.prepend(barreRetour);
+  }
+
+  // ---------- Accueil ----------
+  // Série : jours ouvrables de suite avec au moins un RDV noté (aujourd'hui vide ne la brise pas encore)
+  function serieRdv() {
+    const jours = new Set();
+    Object.entries(dailyRdvLogsStore || {}).forEach(([cle, e]) => {
+      const [jour, nom] = cle.split('__');
+      if (e && (Number(e.booke) > 0 || Number(e.rdv) > 0) && resolveKpiRepName(e.rep || nom || '') === resolveKpiRepName(monNom())) jours.add(jour);
+    });
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    let n = 0;
+    for (let i = 0; i < 90; i++, d.setDate(d.getDate() - 1)) {
+      if (jours.has(localYmd(d))) n++;
+      else if (i > 0 && d.getDay() !== 0 && d.getDay() !== 6) break;
+    }
+    return n;
+  }
+
+  const rang = () => {
+    const liste = computeRanking(overviewRankPeriod()).filter((r) => r.total > 0);
+    return { liste, moi: liste.findIndex((r) => resolveKpiRepName(r.nom) === resolveKpiRepName(monNom())) };
+  };
+
+  function ligne(v, court = false) {
+    const [mot, ton] = v.statut_paiement === 'paye' ? ['payée', 'vert'] : v.statut_depot === 'depot_recu' ? ['confirmée', 'vert'] : ['à confirmer', 'jaune'];
+    return `<button type="button" class="mb-ligne" data-vente="${esc(v.id)}">
+      <span>${esc(client(v))}<small>${esc(compagnie(v))}${court ? '' : ' · ' + formatDateCourte(v.date_vente)}</small></span>
+      <span class="droite"><b>${fmtMoney0(v.valeur)}</b><small>${court ? mot : `comm. ${fmtMoney0(v.commission_rep)} <i class="${ton}">${mot}</i>`}</small></span></button>`;
+  }
+  const formatDateCourte = (d) => {
+    const [, m, j] = String(d || '').slice(0, 10).split('-').map(Number);
+    return j ? `${j} ${COURT[m - 1].toLowerCase()}.` : '';
+  };
+
+  function accueil() {
+    const haut = ecran('mb-objectif', 'tab-overview', '.kx-grid');
+    const bas = ecran('mb-recentes', 'tab-overview');
+    if (!haut || !bas) return;
+    const periode = ovPeriode();
+    const ventes = mesVentes().filter((v) => matchesSalePeriod(v, periode, true));
+    const vendu = somme(ventes, 'valeur');
+    const objectif = ovSousMois() || periode.mode === 'all' ? 0
+      : overviewPeriodMonths().reduce((s, ym) => s + (getSalesTargetForRep(monNom(), ym) || 150000), 0);
+    const k = (n) => `${Math.round(n / 1000)} k`;
+    const paliers = [1, 2, 3].map((i) => objectif * i / 3);
+    const { liste, moi } = rang();
+    const ecart = moi > 0 ? `${fmtMoney0(liste[moi - 1].total - liste[moi].total)} du ${moi === 1 ? '1er' : moi + 'e'}` : moi === 0 ? 'en tête' : 'pas encore classé';
+    const serie = serieRdv();
+    if (!$('mb-slot')) haut.innerHTML = '<div class="mb-hero"><div class="mb-tete"><small id="mb-vendu-titre"></small><div id="mb-slot"></div></div><div id="mb-vendu"></div><div id="mb-chiffres" class="mb-chiffres"></div></div><div id="mb-outils" class="mb-outils"></div>';
+    $('mb-outils').innerHTML = [['tab-route', 'trajet', 'Trajet'], ['recherche', 'loupe', 'Rechercher un client'], ['rouge', 'telephone', 'Téléphone rouge']]
+      .map(([a, image, nom]) => `<button type="button" data-outil="${a}">${icone(ICONES[image])}<span>${nom}</span></button>`).join('');
+    placerPeriode(true);
+    const cloche = document.querySelector('#btn-admin-notif span');
+    $('mb-hamburger')?.classList.toggle('mb-alerte', !!cloche && !cloche.classList.contains('hidden'));
+    $('mb-vendu-titre').textContent = `Vendu ${overviewPeriodText().sur}`;
+    $('mb-vendu').innerHTML = `
+      <strong>${fmtMoney0(vendu)}</strong>
+      ${objectif ? `<div class="mb-jauge"><i style="width:${Math.min(100, vendu / objectif * 100)}%"></i></div>
+      <div class="mb-paliers">${paliers.map((p, i) => `<span class="${vendu >= p ? 'ok' : ''}">${vendu >= p ? '✓ ' : ''}${k(p)}${i === 2 ? ' 🏁' : ''}</span>`).join('')}</div>
+      <p>${vendu >= objectif ? '<b>Objectif atteint, bravo !</b> 🎉' : `Encore <b>${fmtMoney0(objectif - vendu)}</b> pour atteindre votre objectif`}</p>` : ''}`;
+    // La série ne s'affiche que lorsqu'elle existe : « 0 jour » ne motive personne
+    $('mb-chiffres').innerHTML = `${serie ? `<span>🔥 ${serie} jour${serie > 1 ? 's' : ''} de suite</span>` : ''}
+      <button type="button" data-va="tab-classement">${['🥇', '🥈', '🥉'][moi] || '🏅'} ${moi < 0 ? ecart : moi === 0 ? '1er au classement' : `${moi + 1}e · ${ecart}`}</button>`;
+
+    const attente = ventes.filter((v) => v.statut_depot !== 'depot_recu');
+    const jour = getTodayDailyRdvEntry(monNom());
+    const rdvNotes = Number(jour.booke) + Number(jour.rdv) > 0;
+    $('kx-todo').innerHTML = (attente.length ? `<div class="mb-faire"><span>Confirmer ${attente.length} dépôt${attente.length > 1 ? 's' : ''}<small>${attente.slice(0, 3).map((v) => esc(client(v))).join(', ')}${attente.length > 3 ? '…' : ''}</small></span><button type="button" data-va="depots">Voir</button></div>` : '')
+      + `<div class="mb-faire"><span>Noter mes RDV<small>${rdvNotes ? `${jour.booke} bookés · ${jour.rdv} réalisés` : 'rien de saisi aujourd’hui'}</small></span><button type="button" data-va="rdv">Noter</button></div>`;
+
+    const recentes = ventes.slice().sort((a, b) => String(b.date_vente).localeCompare(String(a.date_vente))).slice(0, 3);
+    bas.innerHTML = `<div class="mb-carte"><h3>Dernières ventes</h3>${recentes.map((v) => ligne(v, true)).join('') || '<p class="mb-vide">Aucune vente sur cette période.</p>'}</div>`;
+    $('ov-greeting-title').textContent = `Bonjour ${String(currentProfile.nom || '').trim().split(/\s+/)[0]}`;
+    const date = today.toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' });
+    $('ov-greeting-title').dataset.date = date.charAt(0).toUpperCase() + date.slice(1);
+  }
+
+  // ---------- Ventes ----------
+  function ventes() {
+    const box = ecran('mb-ventes', 'tab-mes-ventes');
+    if (!box) return;
+    retour('tab-mes-ventes', [['tab-mes-ventes', 'Mes ventes'], ['tab-mes-commissions', 'Commissions']]);
+    const periode = readPeriodFilterState('filter-rep');
+    const toutes = mesVentes();
+    const liste = toutes.filter((v) => matchesSalePeriod(v, periode, true))
+      .sort((a, b) => String(b.date_vente).localeCompare(String(a.date_vente)));
+    const aRecevoir = somme(toutes.filter((v) => v.statut_paiement !== 'paye'), 'commission_rep');
+    const recuMois = somme(toutes.filter((v) => v.statut_paiement === 'paye' && getSaleStatsMonth(v) === currentMonthStr), 'commission_rep');
+    const par = {};
+    liste.forEach((v) => { par[compagnie(v)] = (par[compagnie(v)] || 0) + Number(v.valeur || 0); });
+    const entreprises = Object.entries(par).sort((a, b) => b[1] - a[1]);
+    const vues = liste.filter((v) => filtre === 'toutes' || (filtre === 'payees' ? v.statut_paiement === 'paye' : v.statut_depot !== 'depot_recu'));
+    box.innerHTML = `
+      <div class="mb-hero">
+        <small>Commissions à recevoir</small>
+        <strong>${fmtMoney0(aRecevoir)}</strong>
+        <p>Déjà reçu ce mois-ci : <b>${fmtMoney0(recuMois)}</b></p>
+      </div>
+      <div class="mb-hero"><h3>Mes ventes, 6 mois</h3><div class="kx-months" id="mb-courbe"></div></div>
+      ${entreprises.length ? `<div class="mb-carte"><h3>Par entreprise</h3>${entreprises.map(([nom, total]) =>
+        `<div class="mb-barre"><span>${esc(nom)}</span><em><i style="width:${entreprises[0][1] ? total / entreprises[0][1] * 100 : 0}%"></i></em><b>${fmtMoney0(total)}</b></div>`).join('')}</div>` : ''}
+      <div class="mb-filtres">${[['toutes', 'Toutes'], ['attente', 'À confirmer'], ['payees', 'Payées']].map(([c, n]) =>
+        `<button type="button" data-filtre="${c}" class="${filtre === c ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <div class="mb-carte">${vues.map((v) => ligne(v)).join('') || '<p class="mb-vide">Aucune vente ici pour cette période.</p>'}</div>
+      ${detail('tab-mes-ventes')}`;
+    const [an, mm] = currentMonthStr.split('-').map(Number);
+    drawMonthsCurve($('mb-courbe'), Array.from({ length: 6 }, (_, i) => {
+      const ym = localYmd(new Date(an, mm - 6 + i, 1)).slice(0, 7);
+      const duMois = toutes.filter((v) => getSaleStatsMonth(v) === ym);
+      const parts = {};
+      duMois.forEach((v) => { parts[compagnie(v)] = (parts[compagnie(v)] || 0) + Number(v.valeur || 0); });
+      return { label: COURT[Number(ym.slice(5)) - 1], total: somme(duMois, 'valeur'), parts: Object.entries(parts).sort((a, b) => b[1] - a[1]) };
+    }));
+  }
+
+  // ---------- Performance ----------
+  let jourChoisi = '';
+  // Assez court pour tenir dans une case du calendrier
+  const montantCourt = (n) => n < 1000 ? `${Math.round(n)} $` : `${(n / 1000).toFixed(1).replace('.', ',')} k`;
+  function performance() {
+    const box = ecran('mb-perf', 'tab-classement');
+    if (!box) return;
+    retour('tab-classement', [['tab-classement', 'Classement'], ['tab-kpi', 'Mes KPI']]);
+    const periode = readPeriodFilterState('filter-rank');
+    const liste = computeRanking(periode).filter((r) => r.total > 0);
+    const moi = liste.findIndex((r) => resolveKpiRepName(r.nom) === resolveKpiRepName(monNom()));
+    const marche = (i) => {
+      const r = liste[i];
+      if (!r) return '<div></div>';
+      const initiales = String(r.nom).split(/\s+/).map((m) => m[0]).slice(0, 2).join('').toUpperCase();
+      return `<div>${i === 0 ? '<span class="couronne">👑</span>' : ''}<span class="face f${i + 1}" style="${photoRepCss(r.nom)}">${esc(initiales)}</span>
+        <b>${esc(String(r.nom).split(/\s+/)[0])}${i === moi ? ' (moi)' : ''}</b><small>${fmtMoney0(r.total)}</small><em class="m${i + 1}">${i + 1}</em></div>`;
+    };
+    const [an, mm] = currentMonthStr.split('-').map(Number);
+    const parJour = {};
+    mesVentes().forEach((v) => { const j = String(v.date_vente || '').slice(0, 10); (parJour[j] = parJour[j] || []).push(v); });
+    const cases = ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((j) => `<b>${j}</b>`).join('')
+      + '<span class="vide"></span>'.repeat((new Date(an, mm - 1, 1).getDay() + 6) % 7)
+      + Array.from({ length: new Date(an, mm, 0).getDate() }, (_, i) => {
+        const cle = `${currentMonthStr}-${String(i + 1).padStart(2, '0')}`;
+        const n = (parJour[cle] || []).length;
+        const comm = somme(parJour[cle] || [], 'commission_rep');
+        return `<button type="button" data-jour="${cle}" class="${n > 1 ? 'g' : n ? 'v' : ''}${cle > localYmd(today) ? ' x' : ''}">${i + 1}${comm > 0 ? `<small>${montantCourt(comm)}</small>` : ''}</button>`;
+      }).join('');
+    const choisi = parJour[jourChoisi] || [];
+    const rdv = (champ) => Number(kpiStore[currentMonthStr]?.reps?.[monNom()]?.[champ]?.cumul || 0);
+    const vendus = mesVentes().filter((v) => getSaleStatsMonth(v) === currentMonthStr).length;
+    box.innerHTML = `
+      <h1>Ma performance</h1>
+      <div class="mb-filtres">${[['this_month', 'Ce mois'], ['this_quarter', 'Trimestre'], ['this_year', 'Année']].map(([c, n]) =>
+        `<button type="button" data-rang="${c}" class="${periode.mode === c ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <div class="mb-carte"><h3>Podium</h3>${liste.length ? `<div class="mb-podium">${marche(1)}${marche(0)}${marche(2)}</div>
+        <p class="mb-vide">${moi > 0 ? `Une vente de ${fmtMoney0(liste[moi - 1].total - liste[moi].total)} et vous rejoignez ${esc(String(liste[moi - 1].nom).split(/\s+/)[0])}.`
+          : moi === 0 ? 'Vous êtes en tête 🎉' : 'Aucune vente de votre part sur cette période.'}</p>` : '<p class="mb-vide">Aucune vente : la première place est libre.</p>'}</div>
+      <div class="mb-carte"><h3>Mon mois</h3><div class="mb-cal">${cases}</div>
+        <p class="mb-vide">${jourChoisi ? `${formatDateCourte(jourChoisi)} : ${choisi.length} vente${choisi.length > 1 ? 's' : ''} · ${fmtMoney0(somme(choisi, 'valeur'))} · commission ${fmtMoney0(somme(choisi, 'commission_rep'))}` : `Commission du mois : ${fmtMoney0(somme(Object.entries(parJour).filter(([j]) => j.startsWith(currentMonthStr)).flatMap(([, l]) => l), 'commission_rep'))} · jaune : une vente · noir : deux et plus`}</p></div>
+      <div class="mb-carte"><h3>Mes rendez-vous</h3>
+        ${[['Bookés', rdv('Booké')], ['Réalisés', rdv('RDV Réalisé')], ['Vendus', rdv('RDV Réalisé') ? `${vendus} (${Math.round(vendus / rdv('RDV Réalisé') * 100)} %)` : vendus]]
+          .map(([n, v]) => `<div class="mb-faire"><span>${n}</span><b>${v}</b></div>`).join('')}</div>
+      ${detail('tab-classement')}`;
+  }
+
+  // ---------- Nouvelle vente : l'essentiel d'abord ----------
+  function formulaire() {
+    const form = $('form-new-vente');
+    if (!form) return;
+    let plus = $('mb-plus');
+    if (!plus) {
+      if (!actif()) return;
+      const bloc = (id) => { let el = $(id); while (el && el.parentElement !== form) el = el.parentElement; return el; };
+      const depot = $('vente-statut-depot')?.parentElement;
+      const dates = bloc('vente-date');
+      const preuve = bloc('drawer-proof-block');
+      if (!depot || !dates) return;
+      plus = document.createElement('details');
+      plus.id = 'mb-plus';
+      plus.innerHTML = '<summary>Plus de détails (date, note, preuve)</summary>';
+      form.insertBefore(plus, dates);
+      form.insertBefore(depot, plus);
+      plus.append(dates);
+      if (preuve) plus.append(preuve);
+    }
+    plus.open = !actif() || !!$('vente-edit-id')?.value;
+    if (actif()) {
+      puces('vente-entreprise');
+      puces('vente-statut-depot');
+      if (!$('vente-edit-id')?.value) $('drawer-title').textContent = 'Nouvelle vente';
+    }
+  }
+
+  // Les choix d'entreprise et de dépôt en gros boutons ; la liste d'origine reste la source
+  function puces(id) {
+    const liste = $(id);
+    if (!liste) return;
+    let zone = $('mb-puces-' + id);
+    if (!zone) {
+      zone = document.createElement('div');
+      zone.id = 'mb-puces-' + id;
+      zone.className = 'mb-puces';
+      zone.onclick = (e) => {
+        const b = e.target.closest('button');
+        if (!b || liste.disabled) return;
+        liste.value = b.dataset.v;
+        liste.dispatchEvent(new Event('change', { bubbles: true }));
+        puces(id);
+      };
+      liste.after(zone);
+      liste.classList.add('mb-liste');
+    }
+    const html = [...liste.options].filter((o) => o.value).map((o) =>
+      `<button type="button" data-v="${esc(o.value)}" class="${o.value === liste.value ? 'on' : ''}">${esc(o.textContent.replace(/^[^\p{L}\p{N}]+/u, ''))}</button>`).join('');
+    if (zone.dataset.html !== html) { zone.dataset.html = html; zone.innerHTML = html; }
+  }
+  // La dictée remplit les listes sans événement : on rafraîchit les boutons tant que le formulaire est ouvert
+  setInterval(() => {
+    if (actif() && !$('sale-drawer-backdrop')?.classList.contains('hidden')) { puces('vente-entreprise'); puces('vente-statut-depot'); }
+  }, 400);
+
+  // ---------- Branchement ----------
+  let etaitMobile = false;
+  function appliquer() {
+    const oui = actif();
+    document.body.classList.toggle('kx-mob', oui);
+    if (!oui) {
+      placerPeriode(false);
+      formulaire();
+      if (etaitMobile) { etaitMobile = false; korpoSafe('renderOverviewDashboard', () => renderOverviewDashboard()); }
+      return;
+    }
+    etaitMobile = true;
+    barre();
+    menu();
+    formulaire();
+    korpoSafe('mobile accueil', accueil);
+    korpoSafe('mobile ventes', ventes);
+    korpoSafe('mobile performance', performance);
+  }
+
+  const apres = (nom, fn) => {
+    const origine = window[nom];
+    if (typeof origine !== 'function') return;
+    window[nom] = function (...args) {
+      const retourne = origine.apply(this, args);
+      korpoSafe('mobile ' + nom, () => fn(...args));
+      return retourne;
+    };
+  };
+  apres('buildNavigation', appliquer);
+  apres('switchTab', (tab) => {
+    if (tab === 'tab-mes-commissions') $('tab-mes-ventes')?.classList.add('mb-classique');
+    else if (tab === 'tab-overview') ['tab-mes-ventes', 'tab-classement'].forEach((s) => $(s)?.classList.remove('mb-classique'));
+    appliquer();
+    document.querySelectorAll('#mb-nav [data-tab]').forEach((b) => {
+      const actifOnglet = b.dataset.tab === tab
+        || (b.dataset.tab === 'tab-mes-ventes' && tab === 'tab-mes-commissions')
+        || (b.dataset.tab === 'tab-classement' && tab === 'tab-kpi');
+      b.classList.toggle('bg-indigo-600', actifOnglet);
+    });
+  });
+  apres('renderOverviewDashboard', () => { if (actif()) accueil(); });
+  apres('renderMesVentes', () => { if (actif()) ventes(); });
+  apres('renderClassement', () => { if (actif()) performance(); });
+
+  apres('openTeamChatModal', () => {
+    document.body.classList.add('mb-chat');
+    document.querySelectorAll('#mb-nav button').forEach((b) => b.classList.toggle('bg-indigo-600', b.hasAttribute('data-chat')));
+  });
+  apres('closeTeamChatModal', () => {
+    document.body.classList.remove('mb-chat');
+    document.querySelector('#mb-nav [data-chat]')?.classList.remove('bg-indigo-600');
+  });
+
+  const ouvrirVente = window.openEditVenteDrawer;
+  window.openEditVenteDrawer = (...args) => { ouvrirVente(...args); formulaire(); };
+  const nouvelleVente = window.openNewSaleDrawer;
+  window.openNewSaleDrawer = (...args) => { const r = nouvelleVente(...args); formulaire(); return r; };
+
+  document.addEventListener('click', (e) => {
+    const vente = e.target.closest('.mb [data-vente]');
+    if (vente) { window.openEditVenteDrawer(state.ventes.find((v) => String(v.id) === vente.dataset.vente)?.id); return; }
+    const choix = e.target.closest('.mb [data-filtre]');
+    if (choix) { filtre = choix.dataset.filtre; ventes(); return; }
+    const voir = e.target.closest('.mb [data-detail]');
+    if (voir) { $(voir.dataset.detail)?.classList.add('mb-classique'); window.scrollTo(0, 0); return; }
+    const rangPeriode = e.target.closest('.mb [data-rang]');
+    if (rangPeriode) { $('filter-rank-period').value = rangPeriode.dataset.rang; renderClassement(); return; }
+    const jour = e.target.closest('.mb [data-jour]');
+    if (jour) { jourChoisi = jour.dataset.jour; performance(); return; }
+    const outil = e.target.closest('.mb [data-outil]')?.dataset.outil;
+    if (outil) {
+      if (outil === 'recherche') openGlobalClientSearch();
+      else if (outil === 'rouge') openRedPhoneRepModal();
+      else switchTab(outil);
+      return;
+    }
+    const va = e.target.closest('.mb [data-va], #kx-todo [data-va]');
+    if (!va) return;
+    if (va.dataset.va === 'rdv') { const r = $('kx-rdv'); r.classList.add('mb-ouvert'); r.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    else if (va.dataset.va === 'depots') { filtre = 'attente'; switchTab('tab-mes-ventes'); ventes(); }
+    else switchTab(va.dataset.va);
+  });
+  // Les sélecteurs de période gardent l'ancienne fonction : on redessine après eux
+  document.addEventListener('change', (e) => {
+    if (!/^filter-(rep|rank)-/.test(e.target.id || '') || !actif()) return;
+    setTimeout(() => { korpoSafe('mobile ventes', ventes); korpoSafe('mobile performance', performance); }, 0);
+  });
+  media.addEventListener('change', appliquer);
+})();

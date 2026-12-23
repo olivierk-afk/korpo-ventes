@@ -508,6 +508,17 @@
         courriel: document.getElementById('new-rep-email').value.trim().toLowerCase(),
         role: document.getElementById('new-rep-role').value
       };
+      if (payload.role === 'setter') {
+        const rdv = document.getElementById('new-rep-prime-rdv'), vente = document.getElementById('new-rep-prime-vente');
+        if (!rdv.value || !vente.value) return toast('Inscrivez les deux commissions du setter.', 'error');
+        const { error: refus } = await sb.from('setters').insert({ nom: payload.nom, courriel: payload.courriel, prime_rdv: Number(rdv.value), prime_vente: Number(vente.value) });
+        if (refus) return toast(refus.message, 'error');
+        e.target.reset();
+        document.getElementById('new-rep-primes').hidden = true;
+        document.getElementById('new-rep-setup-banner')?.classList.add('hidden');
+        toast(`${payload.nom} ajouté comme setter ✓ Créez son compte dans Supabase avec le même courriel.`);
+        return renderEquipeSetters();
+      }
       const { data: insertedRep, error } = await sb.from('representants').insert(payload).select().single();
       if (error) return toast(error.message, 'error');
       document.getElementById('new-rep-nom').value = '';
@@ -526,6 +537,10 @@
         }
         setupBanner.classList.remove('hidden');
       }
+    });
+
+    document.getElementById('new-rep-role')?.addEventListener('change', (e) => {
+      document.getElementById('new-rep-primes').hidden = e.target.value !== 'setter';
     });
 
     document.getElementById('btn-csv-export')?.addEventListener('click', () => {
