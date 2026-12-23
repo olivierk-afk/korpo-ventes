@@ -74,6 +74,7 @@
     const w = frame.contentWindow;
     for (let i = 0; i < 50 && !w._initialDataSynced; i++) await pause(200);
     note(!!w._initialDataSynced, role + ' : connexion et chargement des données');
+    note((window.__neq || []).includes('korpo_store:store:chat_media'), role + ' : les photos et vocaux du chat ne sont pas téléchargés à l’ouverture');
 
     // Une balise fermante en trop sort des pages de la zone principale : elles ne s'affichent plus
     const hors = [...w.document.querySelectorAll('section[id^="tab-"]')].filter(s => s.parentElement.tagName !== 'MAIN').map(s => s.id);
@@ -286,6 +287,7 @@ function fausseBase(role) {
       if (k === 'then') return (res, rej) => Promise.resolve({ data: une ? lignes[0] || null : lignes, error: null }).then(res, rej);
       return (...args) => {
         if (k === 'eq') lignes = lignes.filter(l => String(l[args[0]]) === String(args[1]));
+        if (k === 'neq') { lignes = lignes.filter(l => String(l[args[0]]) !== String(args[1])); (window.__neq = window.__neq || []).push(table + ':' + args[0] + ':' + args[1]); }
         if (k === 'ilike') lignes = lignes.filter(l => String(l[args[0]]).toLowerCase() === String(args[1]).toLowerCase());
         if (k === 'range') lignes = lignes.slice(args[0], args[1] + 1);
         if (k === 'single' || k === 'maybeSingle') une = true;

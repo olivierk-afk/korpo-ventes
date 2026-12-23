@@ -413,7 +413,11 @@
       }
 
       if (!chatPollingTimer) {
+        // Chaque relecture télécharge tout le chat : souvent quand il est ouvert, rarement sinon, jamais en arrière-plan
+        let derniere = Date.now();
         chatPollingTimer = setInterval(() => {
+          if (document.hidden || Date.now() - derniere < (activeChatTabOpen ? 4000 : 30000)) return;
+          derniere = Date.now();
           if (!chatRealtimeChannel) subscribeToTeamChatRealtime();
           refreshTeamChatMessages(activeChatTabOpen);
         }, 4000);

@@ -118,7 +118,8 @@
       const debut = Date.now();
       await kvFlush();
       let rows;
-      try { rows = await fetchAllRows(() => sb.from(KV_TABLE).select('store,item_key,owner,value')); }
+      try { // Les photos et vocaux du chat (plusieurs Mo) se lisent un à un, à l'affichage : jamais ici
+      rows = await fetchAllRows(() => sb.from(KV_TABLE).select('store,item_key,owner,value').neq('store', 'chat_media')); }
       catch (e) { console.warn('Table korpo_store indisponible (migration SQL non exécutée ?) :', e && e.message); return false; }
       kvState.ready = false;
       const flag = `korpo_kv_migrated_${kvState.uid}`;

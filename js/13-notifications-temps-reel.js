@@ -347,7 +347,7 @@
 
       // Filet de sécurité toutes les 15 s (le temps réel fait l'essentiel) + dès le retour sur l'onglet
       if (!adminPollingTimer) {
-        adminPollingTimer = setInterval(checkNewPendingSalesNow, 15000);
+        adminPollingTimer = setInterval(() => { if (!document.hidden) checkNewPendingSalesNow(); }, 15000);
       }
       if (!adminVisibilityBound) {
         adminVisibilityBound = true;
