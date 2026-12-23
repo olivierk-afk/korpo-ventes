@@ -6,10 +6,10 @@
   const CIBLES = 'main strong, main b, main span, main .tabular-nums,main .text-xl, main .text-2xl, main .text-3xl, '
     + '#ov-kpi-comm, #kx-todo-count, #ov-rdv-booke-val, #ov-rdv-realise-val, #kx-admin-kpis strong, #kx-quest-text b';
   const MONTANT = /^[\s+\-−~≈]*\d[\d\s,.\/]*[\s$%kKM]*$/;
-  // Assez lent pour être vu, et après l'apparition de la page
-  const DUREE = 1200, ATTENTE = 180, DECALAGE = 70;
-  const TOTAL = DUREE + ATTENTE + 8 * DECALAGE;
-  const EASING = 'cubic-bezier(.35,.05,.2,1)';
+  // Sobre : un mouvement court, sans attente, réservé aux gros chiffres, et rien au lancement
+  const DUREE = 550, TAILLE_MIN = 18, LANCEMENT = 1500;
+  const EASING = 'cubic-bezier(.25,.8,.3,1)';
+  let ouverture = 0; // moment où l'écran de chargement a disparu
   // Par emplacement et non par élément : un bloc redessiné au complet ne repart pas de zéro
   const vus = new Map();
   const calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -26,22 +26,20 @@
     chars.forEach((c, i) => {
       const rang = chars.length - 1 - i;
       const de = /\d/.test(ancien[rang] || '') ? Number(ancien[rang]) : 0;
-      // À l'arrivée sur une page, tous les chiffres roulent ; ensuite, seulement ceux qui changent
-      if (!/\d/.test(c) || (etat.avant && Number(c) === de)) { morceaux.append(c); return; }
+      if (!/\d/.test(c) || Number(c) === de) { morceaux.append(c); return; }
       const s = document.createElement('span');
       s.className = 'nf';
       s.textContent = c;
       morceaux.append(s);
-      rouleaux.push({ s, de, a: Number(c), delai: ATTENTE + Math.min(rang, 8) * DECALAGE });
+      rouleaux.push({ s, de, a: Number(c) });
     });
     if (!rouleaux.length) { etat.t0 = 0; return; }
     el.textContent = '';
     el.append(morceaux);
-    const animations = rouleaux.map(({ s, de, a, delai }) => {
+    const animations = rouleaux.map(({ s, de, a }) => {
       const anim = s.animate(
-        // La colonne compte deux fois 0 à 9 : chaque chiffre fait au moins une partie d'un tour complet
-        [{ transform: `translateY(${de * -5}%)` }, { transform: `translateY(${(10 + a) * -5}%)` }],
-        { duration: DUREE, delay: delai, easing: EASING, fill: 'both', pseudoElement: '::before' });
+        [{ transform: `translateY(${de * -5}%)` }, { transform: `translateY(${a * -5}%)` }],
+        { duration: DUREE, easing: EASING, fill: 'both', pseudoElement: '::before' });
       anim.currentTime = ecoule;
       return anim;
     });
@@ -60,18 +58,19 @@
     if (!MONTANT.test(texte)) return;
     // Pas à l'écran (autre page) : on ne retient rien, il roulera quand on y arrivera
     if (!el.getClientRects().length) { vus.delete(cle); return; }
+    if (parseFloat(getComputedStyle(el).fontSize) < TAILLE_MIN) return; // les petits montants restent fixes
     let etat = vus.get(cle);
     if (etat && etat.texte === texte) {
       el.style.fontVariantNumeric = 'tabular-nums';
       // Même montant réécrit pendant le mouvement : on reprend là où il était rendu
-      if (etat.t0 && performance.now() - etat.t0 < TOTAL) rouler(el, etat);
+      if (etat.t0 && performance.now() - etat.t0 < DUREE) rouler(el, etat);
       return;
     }
     // Chiffres de même largeur avant, pendant et après : sinon le montant saute à la fin du roulement
     el.style.fontVariantNumeric = 'tabular-nums';
     etat = { texte, avant: etat ? etat.texte : '', t0: 0 };
     vus.set(cle, etat);
-    if (!el.animate || calme() || document.hidden) return;
+    if (!el.animate || calme() || document.hidden || performance.now() - ouverture < LANCEMENT) return;
     etat.t0 = performance.now();
     rouler(el, etat);
   }
@@ -80,6 +79,7 @@
   const passer = () => {
     prevu = false;
     if (cache()) return; // rien à montrer sous l'écran de chargement
+    ouverture ||= performance.now();
     // Ni les rouleaux eux-mêmes, ni les pastilles, ni les numéros de jour du calendrier ; repères comptés par page
     const rangs = new Map();
     document.querySelectorAll(CIBLES).forEach((el) => {
