@@ -1079,9 +1079,10 @@
         return hasActivity;
       });
       const entNodeForReps = isEntFiltered ? mObj.entreprises?.[entFilter] : null;
-      const compareRows = allReps.map(rn => {
+      // Un représentant par ligne, du plus gros volume au plus petit : même liste sur téléphone et ordinateur
+      const lignes = allReps.map(rn => {
         const r = mObj.reps[rn];
-        if (!r) return '';
+        if (!r) return null;
         const b = r['Booké']?.cumul || 0;
         const rea = r['RDV Réalisé']?.cumul || 0;
         const repEntSales = isEntFiltered
@@ -1094,8 +1095,6 @@
           ? repEntSales.filter(v => (v.note || '').toUpperCase().includes('[SUIVI]')).length
           : (r['Ventes SUIVI']?.cumul || 0);
         const vTot = vOts + vSui;
-        const cl = rea > 0 ? ((vTot / rea) * 100) : 0;
-        const clObj = r['% Close']?.objectif || 35;
         const dol = isEntFiltered
           ? Math.max(Number(entNodeForReps?.reps?.[rn]?.cumul || 0), Math.round(repEntSales.reduce((s, v) => s + Number(v.valeur || 0), 0) * 100) / 100)
           : (r['Vente $']?.cumul || 0);
@@ -1104,134 +1103,30 @@
         const dolObj = isEntFiltered
           ? (isFullYearSel ? getCompanyAnnualObjective(entFilter, rn, rawRepEntObj) : rawRepEntObj)
           : (r['Vente $']?.objectif || 0);
-        const pctObj = dolObj > 0 ? Math.round((dol / dolObj) * 100) : 0;
-        const isSelected = repFilter === rn;
+        // La direction n'apparaît que si elle a elle-même de l'activité
+        const direction = state.representants.some(x => x.role === 'admin' && resolveKpiRepName(x.nom || '') === rn);
+        if (direction && !b && !rea && !vTot && !dol) return null;
+        return { rn, b, rea, vOts, vSui, vTot, dol, dolObj, cl: rea > 0 ? (vTot / rea) * 100 : 0, clObj: r['% Close']?.objectif || 35 };
+      }).filter(Boolean).sort((x, y) => y.dol - x.dol);
 
+      document.getElementById('kpi-team-liste').innerHTML = lignes.map((l, i) => {
+        const pct = l.dolObj > 0 ? Math.round((l.dol / l.dolObj) * 100) : 0;
         return `
-          <tr onclick="selectKpiRep('${escJs(rn)}')" class="cursor-pointer transition ${isSelected ? 'bg-indigo-50/70' : 'hover:bg-slate-50'}">
-            <td class="py-3.5 px-5">
-              <div class="flex items-center gap-3">
-                <span class="w-8 h-8 rounded-xl ${isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'} text-xs font-extrabold flex items-center justify-center" style="${photoRepCss(rn)}">${esc(rn.slice(0, 2).toUpperCase())}</span>
-                <div>
-                  <div class="font-bold text-slate-900 flex items-center gap-1.5"><span>${esc(rn)}</span>${isRepArchived(rn) ? `<span class="px-1.5 py-0.2 text-[9px] font-bold rounded bg-slate-100 text-slate-500">Archivé</span>` : ''}</div>
-                  <div class="text-[11px] text-slate-400">${isYear ? 'Voir mois par mois →' : 'Voir le détail du mois →'}</div>
-                </div>
-              </div>
-            </td>
-            <td class="py-3.5 px-4 text-center tabular-nums">
-              <span class="font-bold text-slate-900">${esc(rea)}</span>
-              <span class="text-xs text-slate-400"> / ${esc(b)}</span>
-            </td>
-            <td class="py-3.5 px-4 text-center tabular-nums">
-              <span class="font-bold text-slate-900">${esc(vTot)}</span>
-              <span class="text-[11px] text-slate-400 block">${esc(vOts)} OTS • ${esc(vSui)} Suivi</span>
-            </td>
-            <td class="py-3.5 px-4 text-center tabular-nums">
-              <span class="font-extrabold ${cl >= clObj ? 'text-emerald-600' : 'text-slate-800'}">${cl.toFixed(1)} %</span>
-              <span class="text-[11px] text-slate-400 block">cible ${clObj}%</span>
-            </td>
-            <td class="py-3.5 px-4 text-right tabular-nums">
-              <div class="font-extrabold text-slate-900">${fmtMoney0(dol)}</div>
-              <div class="text-[11px] text-slate-400">Obj : ${dolObj > 0 ? fmtMoney0(dolObj) : '—'}</div>
-            </td>
-            <td class="py-3.5 px-5 w-44">
-              <div class="flex items-center justify-between text-[11px] font-bold mb-1">
-                <span>${dolObj > 0 ? pctObj + ' %' : '—'}</span>
-                ${statusBadge(dol, dolObj)}
-              </div>
-              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                <div class="h-full ${progressColor(pctObj)} rounded-full" style="width: ${Math.min(100, pctObj)}%"></div>
-              </div>
-            </td>
-          </tr>
-        `;
+          <button type="button" onclick="selectKpiRep('${escJs(l.rn)}')" class="kx-perf${repFilter === l.rn ? ' on' : ''}">
+            <span class="kx-perf-haut">
+              <b class="kx-perf-rang">${i + 1}</b>
+              <span class="kx-perf-photo" style="${photoRepCss(l.rn)}">${esc(l.rn.slice(0, 2).toUpperCase())}</span>
+              <span class="kx-perf-nom">${esc(l.rn)}${isRepArchived(l.rn) ? ' <small>archivé</small>' : ''}</span>
+              <span class="kx-perf-volume"><b>${fmtMoney0(l.dol)}</b><small>${l.dolObj > 0 ? `${pct} % de ${fmtMoney0(l.dolObj)}` : 'sans objectif'}</small></span>
+            </span>
+            <span class="kx-perf-rail rounded-full"><i class="h-full rounded-full" style="width:${Math.min(100, pct)}%"></i></span>
+            <span class="kx-perf-chiffres">
+              <span><small>RDV réalisés</small><b>${esc(l.rea)} / ${esc(l.b)}</b></span>
+              <span><small>Ventes</small><b>${esc(l.vTot)}</b><em>${esc(l.vOts)} OTS · ${esc(l.vSui)} suivi</em></span>
+              <span><small>Closing</small><b class="${l.cl >= l.clObj ? 'bon' : ''}">${l.rea > 0 ? l.cl.toFixed(0) + ' %' : '—'}</b><em>cible ${esc(l.clObj)} %</em></span>
+            </span>
+          </button>`;
       }).join('');
-
-      document.getElementById('table-kpi-team-compare').innerHTML = `
-        <thead>
-          <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
-            <th class="py-3 px-5">🧑‍💼 Rep</th>
-            <th class="py-3 px-4 text-center">📅 RDV</th>
-            <th class="py-3 px-4 text-center">✍️ Ventes</th>
-            <th class="py-3 px-4 text-center">📈 % Close</th>
-            <th class="py-3 px-4 text-right">💵 Volume</th>
-            <th class="py-3 px-5">🎯 Objectif</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-100">${compareRows}</tbody>
-      `;
-
-      const mobileKpiCardsEl = document.getElementById('mobile-kpi-team-cards');
-      if (mobileKpiCardsEl) {
-        mobileKpiCardsEl.innerHTML = allReps.map(rn => {
-          const r = mObj.reps[rn];
-          if (!r) return '';
-          const b = r['Booké']?.cumul || 0;
-          const rea = r['RDV Réalisé']?.cumul || 0;
-          const repEntSales = isEntFiltered
-            ? entMatchedSales.filter(v => resolveKpiRepName(state.representants.find(x => String(x.id) === String(v.representant_id))?.nom || resolveSaleArchivedRepName(v) || v.rep_nom || '') === rn)
-            : [];
-          const vOts = isEntFiltered
-            ? repEntSales.filter(v => !(v.note || '').toUpperCase().includes('[SUIVI]')).length
-            : (r['Ventes OTS']?.cumul || 0);
-          const vSui = isEntFiltered
-            ? repEntSales.filter(v => (v.note || '').toUpperCase().includes('[SUIVI]')).length
-            : (r['Ventes SUIVI']?.cumul || 0);
-          const vTot = vOts + vSui;
-          const cl = rea > 0 ? ((vTot / rea) * 100) : 0;
-          const clObj = r['% Close']?.objectif || 35;
-          const dol = isEntFiltered
-            ? Math.max(Number(entNodeForReps?.reps?.[rn]?.cumul || 0), Math.round(repEntSales.reduce((s, v) => s + Number(v.valeur || 0), 0) * 100) / 100)
-            : (r['Vente $']?.cumul || 0);
-          const rawRepEntObj = Number(entNodeForReps?.reps?.[rn]?.objectif || 0);
-          const isFullYearSel = selVal && selVal.startsWith('YEAR_') && activeKpiMode !== 'this_week' && activeKpiMode !== 'custom_range' && activeKpiMode !== 'all';
-          const dolObj = isEntFiltered
-            ? (isFullYearSel ? getCompanyAnnualObjective(entFilter, rn, rawRepEntObj) : rawRepEntObj)
-            : (r['Vente $']?.objectif || 0);
-          const pctObj = dolObj > 0 ? Math.round((dol / dolObj) * 100) : 0;
-          const isSelected = repFilter === rn;
-          return `
-            <div onclick="selectKpiRep('${escJs(rn)}')" class="p-4 space-y-2.5 cursor-pointer transition ${isSelected ? 'bg-indigo-50/70' : 'bg-white active:bg-slate-50'}">
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2.5">
-                  <span class="w-8 h-8 rounded-xl ${isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700'} text-xs font-extrabold flex items-center justify-center" style="${photoRepCss(rn)}">${esc(rn.slice(0, 2).toUpperCase())}</span>
-                  <div>
-                    <div class="font-extrabold text-sm text-slate-900 flex items-center gap-1.5"><span>${esc(rn)}</span>${isRepArchived(rn) ? `<span class="px-1.5 py-0.2 text-[9px] font-bold rounded bg-slate-100 text-slate-500">Archivé</span>` : ''}</div>
-                    <div class="text-[11px] text-indigo-600 font-semibold">${isSelected ? 'Fermer le détail ↑' : 'Toucher pour le détail ↓'}</div>
-                  </div>
-                </div>
-                <div class="text-right tabular-nums">
-                  <div class="font-extrabold text-sm text-slate-900">${fmtMoney0(dol)}</div>
-                  <div class="text-[10px] text-slate-400">Obj : ${dolObj > 0 ? fmtMoney0(dolObj) : '—'}</div>
-                </div>
-              </div>
-              <div class="grid grid-cols-3 gap-2 bg-slate-50 rounded-xl p-2 text-center text-[11px] tabular-nums">
-                <div>
-                  <span class="text-slate-400 block text-[10px]">RDV Réa</span>
-                  <strong class="text-slate-800">${esc(rea)} / ${esc(b)}</strong>
-                </div>
-                <div>
-                  <span class="text-slate-400 block text-[10px]">Ventes</span>
-                  <strong class="text-slate-800">${esc(vTot)}</strong> <span class="text-[10px] text-slate-500">(${esc(vOts)}/${esc(vSui)})</span>
-                </div>
-                <div>
-                  <span class="text-slate-400 block text-[10px]">% Close</span>
-                  <strong class="${cl >= clObj ? 'text-emerald-600' : 'text-slate-800'}">${cl.toFixed(1)}%</strong>
-                </div>
-              </div>
-              <div class="space-y-1">
-                <div class="flex items-center justify-between text-[11px] font-bold">
-                  <span>Progression : ${dolObj > 0 ? pctObj + ' %' : '—'}</span>
-                  ${statusBadge(dol, dolObj)}
-                </div>
-                <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                  <div class="h-full ${progressColor(pctObj)} rounded-full" style="width: ${Math.min(100, pctObj)}%"></div>
-                </div>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
 
       // 3. Détail ciblé d'un représentant (Mois par mois sur vue annuelle, OU décomposition Base condensée + Ventes enregistrées sur vue mensuelle)
       const weeklyContainer = document.getElementById('kpi-rep-weekly-detail');

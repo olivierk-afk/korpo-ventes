@@ -172,9 +172,10 @@ export async function traiter(corps, deps) {
       // Alerte sur les appareils des administrateurs : elle aussi ne doit jamais annuler la signature
       try { await deps.notifier?.(signee); } catch (err) { console.error('alerte signature', err); }
       const copie = copieSignee(signee);
-      const piece = [{ filename: 'entente-signee.html', contenu: copie }];
-      const msg = { subject: `Entente signée : Korpo Solutions et ${signee.entreprise_nom}`, html: `<p>L’entente est signée. La copie est jointe : ouvrez-la puis imprimez-la en PDF au besoin.</p>`, attachments: piece };
-      const envois = await Promise.all([envoyer({ ...msg, to: signee.courriel }), envoyer({ ...msg, to: signee.korpo_signataire.courriel })]);
+      const msg = { subject: `Entente signée : Korpo Solutions et ${signee.entreprise_nom}`, html: `<p>L’entente est signée. La copie est jointe : ouvrez-la puis imprimez-la en PDF au besoin.</p>` };
+      const joindre = (contenu) => [{ filename: 'entente-signee.html', contenu }];
+      // Le client reçoit la copie sans les détails techniques ; Korpo garde la version avec la preuve.
+      const envois = await Promise.all([envoyer({ ...msg, to: signee.courriel, attachments: joindre(copie) }), envoyer({ ...msg, to: signee.korpo_signataire.courriel, attachments: joindre(copieSignee(signee, { preuve: true })) })]);
       return { statut: 200, corps: { ok: true, copie, courrielsPartis: envois.every(Boolean) } };
     }
 

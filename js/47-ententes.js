@@ -125,16 +125,16 @@ window.voirEntente = async (id) => {
   const e = ententesCache.find((x) => String(x.id) === String(id));
   if (!e) return;
   if (!e.signature) return toast('La copie signée de cette entente est introuvable.', 'error');
-  const { copieSignee } = await import(new URL('supabase/functions/ententes/texte.js?v=20261222en15', document.baseURI));
+  const { copieSignee } = await import(new URL('supabase/functions/ententes/texte.js?v=20261223en16', document.baseURI));
   const f = fenetreEntentes(`Entente signée · ${e.entreprise_nom}`, '<button type="button" class="kx-principal" data-imprimer>Imprimer / PDF</button><iframe title="Entente signée" sandbox="allow-same-origin allow-modals"></iframe>');
   const cadre = f.querySelector('iframe');
-  cadre.srcdoc = copieSignee(e);
+  cadre.srcdoc = copieSignee(e, { preuve: true });
   f.querySelector('[data-imprimer]').onclick = () => cadre.contentWindow.print();
 };
 
 // ---- Constructeur de documents : des blocs à assembler, avec aperçu en direct ----
 let atelier = null;
-const moduleTexte = () => import(new URL('supabase/functions/ententes/texte.js?v=20261222en15', document.baseURI));
+const moduleTexte = () => import(new URL('supabase/functions/ententes/texte.js?v=20261223en16', document.baseURI));
 const moduleIllus = () => import(new URL('supabase/functions/ententes/illustrations.js', document.baseURI));
 
 const NOMS_BLOCS = { couverture: 'Couverture', argument: 'Arguments à icônes', etapes: 'Étapes numérotées', chiffres: 'Chiffres clés', prix: 'Services et prix', infos: 'Informations importantes', texte: 'Texte', image: 'Image', choix: 'Choix du client' };

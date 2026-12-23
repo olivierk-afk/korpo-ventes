@@ -184,7 +184,8 @@ export function placerChamps(v, identite) {
 }
 
 // Copie signée : une page autonome, imprimable en PDF.
-export function copieSignee(e) {
+// preuve : détails techniques (IP, appareil, empreinte), réservés à Korpo ; jamais dans la copie du client.
+export function copieSignee(e, { preuve = false } = {}) {
   const s = e.signature, k = e.korpo_signataire, c = e.caution_signature;
   const quand = (d) => new Date(d).toLocaleString('fr-CA', { timeZone: 'America/Toronto', dateStyle: 'long', timeStyle: 'short' });
   const bloc = (titre, lignes, image) => `<div class="s"><b>${echapper(titre)}</b>${lignes.map((l) => `<div>${echapper(l)}</div>`).join('')}${image ? `<img alt="Signature" src="${echapper(image)}">` : ''}</div>`;
@@ -194,5 +195,5 @@ ${placerChoix(placerChamps(e.documents, s.identite), s.choix).map(documentHtml).
 ${bloc('Pour Korpo Solutions inc.', [k.nom, `Envoyée et signée le ${quand(k.date)}`])}
 ${bloc('Pour le client', [s.identite.entreprise, `NEQ ${s.identite.neq} · RBQ ${s.identite.rbq || 'non fournie'}`, s.identite.adresse, `${s.identite.nom}, ${s.identite.titre}`, `Signée le ${quand(s.date)} · courriel vérifié : ${e.courriel}`], s.image)}
 ${c ? bloc('Caution personnelle', [c.nom, c.adresse, `Signée le ${quand(c.date)}`], c.image) : ''}
-<p><small>Preuve : adresse IP ${echapper(s.ip)} · appareil ${echapper(s.agent)}<br>Empreinte SHA-256 : ${echapper(e.empreinte)}</small></p></html>`;
+${preuve ? `<p><small>Preuve : adresse IP ${echapper(s.ip)} · appareil ${echapper(s.agent)}<br>Empreinte SHA-256 : ${echapper(e.empreinte)}</small></p>` : ''}</html>`;
 }

@@ -560,8 +560,8 @@ html body .lg-submit:disabled { opacity: .65; transform: none; }
 
 /* ---------- Chat d’équipe façon WhatsApp ---------- */
 @media (min-width: 640px) {
-  html body #chat-modal-backdrop { justify-content: flex-end; padding: .75rem; }
-  html body #chat-modal-backdrop > .chat-shell { max-width: 30rem; height: calc(100dvh - 1.5rem); max-height: none; margin: 0; }
+  html body #chat-modal-backdrop { justify-content: center; padding: .75rem; }
+  html body #chat-modal-backdrop > .chat-shell { max-width: 40rem; height: min(860px, calc(100dvh - 1.5rem)); max-height: none; margin: auto 0; }
 }
 @media (max-width: 639px) {
   html body #chat-modal-backdrop { padding: 0; }
@@ -875,15 +875,15 @@ body.kx-fiche-ouverte { overflow: hidden; }
 
   /* Barre du bas : pilule sombre, « + » au centre */
   html body.kx-mob #mobile-bottom-nav { left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); padding: .4rem !important; border: 0 !important; border-radius: 999px; background: rgba(36,36,38,.93) !important; box-shadow: 0 12px 28px -12px rgba(0,0,0,.6); }
-  body.kx-mob #mb-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 66px minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 0; }
+  body.kx-nav5 #mb-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 66px minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 0; }
   /* Pastille de l'onglet choisi : bien arrondie et contenue dans la barre */
-  html body.kx-mob #mobile-bottom-nav #mb-nav button:not(.kx-plus) { width: 100%; min-width: 0; height: 50px; min-height: 0; margin: 0; padding: 0; border: 0 !important; border-radius: 999px !important; font-size: 10px; letter-spacing: -.01em; }
-  html body.kx-mob #mb-nav button { background: transparent !important; color: rgba(255,255,255,.6) !important; gap: .15rem; font-weight: 500; box-shadow: none !important; }
+  html body.kx-nav5 #mobile-bottom-nav #mb-nav button:not(.kx-plus) { width: 100%; min-width: 0; height: 50px; min-height: 0; margin: 0; padding: 0; border: 0 !important; border-radius: 999px !important; font-size: 10px; letter-spacing: -.01em; }
+  html body.kx-nav5 #mb-nav button { background: transparent !important; color: rgba(255,255,255,.6) !important; gap: .15rem; font-weight: 500; box-shadow: none !important; }
   /* Assez précis pour passer devant la règle générale de la barre : sinon jaune sur jaune en mode sombre */
-  html body.kx-mob #mobile-bottom-nav #mb-nav button.bg-indigo-600 { color: #ffd65a !important; background: rgba(255,255,255,.1) !important; }
-  html body.kx-mob #mb-nav button.kx-plus { width: 58px; height: 58px; margin: 0; background: #ffd65a !important; color: #242426 !important; box-shadow: none !important; }
-  html body.kx-mob #mb-nav .kx-nav-badge { background: #ff5a4f; color: #fff; right: .6rem; }
-  body.kx-mob.mb-chat #mobile-bottom-nav { z-index: 50; }
+  html body.kx-nav5 #mobile-bottom-nav #mb-nav button.bg-indigo-600 { color: #ffd65a !important; background: rgba(255,255,255,.1) !important; }
+  html body.kx-nav5 #mb-nav button.kx-plus { width: 58px; height: 58px; margin: 0; background: #ffd65a !important; color: #242426 !important; box-shadow: none !important; }
+  html body.kx-nav5 #mb-nav .kx-nav-badge { background: #ff5a4f; color: #fff; right: .6rem; }
+  body.kx-nav5.mb-chat #mobile-bottom-nav { z-index: 50; }
 
   /* Écrans */
   body.kx-mob .mb { display: flex; flex-direction: column; gap: .7rem; margin-bottom: .7rem; }
@@ -1334,3 +1334,36 @@ body.kx-rep dl > div:has(> #kpi-rep-ventes-mois-facturable) { display: none !imp
 /* Téléphone : téléphone rouge en rouge ; dans Commissions, le choix de période passe sous « Futures » */
 html body.kx-mob .mb-outils button[data-outil="rouge"] { color: #dc2626; }
 body.kx-mob #tab-mes-ventes.mb-classique #filter-rep-period ~ :not(#btn-rep-future-comm) { order: 1; }
+
+/* Direction sur téléphone : même barre que les représentants ; ses pages passent dans le menu du compte */
+body.kx-nav5 #mobile-bottom-nav-grid { display: none !important; }
+html body .kx-menu-direction { display: none; }
+html body.kx-nav5:not(.kx-mob) .kx-menu-direction { display: flex; }
+
+/* Comparatif des représentants : une ligne par personne, classée par volume */
+html body .kx-perf-liste { display: grid; gap: .6rem; padding: .75rem; }
+html body .kx-perf { display: grid; gap: .6rem; width: 100%; padding: .85rem 1rem; text-align: left; border: 1px solid var(--border); border-radius: 1.1rem; background: var(--bg-card); color: var(--text-primary, inherit); cursor: pointer; }
+html body .kx-perf.on { border-color: #ffd65a; box-shadow: 0 0 0 2px #ffd65a; }
+html body .kx-perf-haut { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+html body .kx-perf-rang { width: 1.1rem; font-size: .8rem; color: var(--text-secondary); }
+html body .kx-perf-photo { display: grid; place-items: center; flex: none; width: 2.2rem; height: 2.2rem; border-radius: 999px; background-color: var(--bg-muted); background-size: cover; font-size: .7rem; font-weight: 800; }
+html body .kx-perf-nom { flex: 1; min-width: 0; font-weight: 800; font-size: .9rem; }
+html body .kx-perf small, html body .kx-perf em { display: block; font-size: .7rem; font-style: normal; font-weight: 500; color: var(--text-secondary); }
+html body .kx-perf-nom small { display: inline; }
+html body .kx-perf-volume { text-align: right; font-variant-numeric: tabular-nums; }
+html body .kx-perf-volume > b { font-size: 1rem; }
+html body .kx-perf-rail { display: block; height: .45rem; overflow: hidden; background: var(--bg-muted); }
+html body .kx-perf-rail > i { display: block; }
+html body .kx-perf-chiffres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; font-variant-numeric: tabular-nums; }
+html body .kx-perf-chiffres b { font-size: .9rem; }
+html body .kx-perf-chiffres b.bon { color: #2f9e6b; }
+
+/* Ordinateur : un changement de page apparaît d'un coup, sans cartes qui montent une à une */
+@media (min-width: 1024px) {
+  html body main > section:not(.hidden) > *, html body main .kx-grid > .kx-card, html body main #kx-board li,
+  html body main .kx-stack b, html body main .kx-curve-plot svg, html body main .kx-curve-plot .point,
+  html body #tab-mes-ventes > div:not(.hidden), html body #tab-mes-ventes [data-mobile-group]:not(.hidden) { animation: none; }
+  html body main > section:not(.hidden) { animation: kx-ouvre .12s ease-out; }
+  .kx-glisse { transition-duration: .16s; }
+}
+@keyframes kx-ouvre { from { opacity: .4; } }

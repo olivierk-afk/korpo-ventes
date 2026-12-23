@@ -471,6 +471,10 @@
   function appliquer() {
     const oui = actif();
     document.body.classList.toggle('kx-mob', oui);
+    // La direction a la même barre du bas que les représentants
+    const avecBarre = media.matches && !!currentProfile && currentProfile.role !== 'setter';
+    document.body.classList.toggle('kx-nav5', avecBarre);
+    if (avecBarre) barre();
     if (!oui) {
       placerPeriode(false);
       formulaire();
@@ -478,7 +482,6 @@
       return;
     }
     etaitMobile = true;
-    barre();
     menu();
     formulaire();
     korpoSafe('mobile accueil', accueil);

@@ -154,7 +154,7 @@
     // Un représentant ne voit que ses chiffres : ni les collègues, ni les blocs de direction
     { w.switchTab('tab-kpi'); await pause(600);
       const d = w.document, vu = (s) => !!d.querySelector(s)?.checkVisibility();
-      const blocs = ['#kpi-select-rep', '#table-kpi-team-compare', '#kpi-entreprises-cards', '#kpi-client-objectives-section'].filter(vu);
+      const blocs = ['#kpi-select-rep', '#kpi-team-liste', '#kpi-entreprises-cards', '#kpi-client-objectives-section'].filter(vu);
       note(role === 'rep' ? !blocs.length && vu('#kpi-summary-cards') && !d.querySelector('[data-tab="tab-outils"].kx-rb') : blocs.length === 4, role + ' : page KPI' + (role === 'rep' ? ' limitée à ses chiffres' : ' complète')); }
 
     // Directeur : la tuile montre la part des représentants, le relevé suit la période, la dictée sépare compagnie et client

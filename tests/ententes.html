@@ -99,6 +99,9 @@ try {
   note(r.corps.ok && lignes[1].statut === 'signee' && /^[0-9a-f]{64}$/.test(lignes[1].empreinte), 'signature enregistrée avec son empreinte');
   note(alertes.length === 1, 'la signature prévient l’administrateur, même si l’alerte échoue ensuite');
   note(courriels.length === avant + 2 && courriels.at(-1).attachments[0].contenu.includes('Personne Essai'), 'copie signée envoyée aux deux parties');
+  const jointe = (c) => c.attachments[0].contenu;
+  note(!/adresse IP|SHA-256/.test(jointe(courriels.at(-2)) + r.corps.copie) && courriels.at(-2).to === 'client@essai.test' && /adresse IP/.test(jointe(courriels.at(-1))), 'les détails techniques restent chez Korpo');
+  note(!/adresse IP|SHA-256/.test((await public_({ action: 'ouvrir', jeton })).corps.copie), 'le lien du client n’affiche pas les détails techniques');
   note(!$('fini').hidden, 'la page confirme la signature');
   note((await public_({ action: 'signer', jeton, code, consentement: true })).statut === 409, 'impossible de signer deux fois');
   note((await traiter({ action: 'annuler', id: 'n2' }, deps(patron))).statut === 409, 'une entente signée ne s’annule pas');
