@@ -167,7 +167,13 @@
           .catch(() => {});
       }
 
-      if (profile) {
+      // Pas dans l'équipe de vente : peut-être un setter. Jamais mis en mémoire, pour qu'une désactivation agisse tout de suite.
+      if (!profile) {
+        const res = await sb.from('setters').select('*').ilike('courriel', String(user.email || '').replace(/[\%_]/g, '\\$&')).single();
+        if (res.data?.actif) { profile = { ...res.data, role: 'setter' }; error = null; }
+      }
+
+      if (profile && profile.role !== 'setter') {
         cachedProfilesMap[emailKey] = profile;
         try { localStorage.setItem('korpo_cached_profiles_v1', JSON.stringify(cachedProfilesMap)); } catch (e) {}
       }
@@ -191,6 +197,14 @@
       if (menuEmailEl) menuEmailEl.textContent = profile.courriel;
       document.getElementById('header-avatar').textContent = profile.nom.slice(0, 2).toUpperCase();
       syncAdminViewModeUI();
+
+      document.body.classList.toggle('kx-setter', profile.role === 'setter');
+      if (profile.role === 'setter') {
+        buildNavigation();
+        showScreen('screen-app');
+        hideStartupSplash(0);
+        return;
+      }
 
       const isAdminRole = profile.role === 'admin';
       ['btn-kpi-targets-toggle', 'btn-kpi-edit-toggle', 'btn-kpi-import-open', 'btn-kpi-export-csv', 'btn-kpi-rep-targets-inline', 'btn-kpi-client-targets-inline'].forEach(btnId => {
@@ -273,7 +287,8 @@
         { id: 'tab-admin-dashboard', icon: '📈', shortLabel: 'Direction', label: 'Tableau de bord', desc: 'Analytique, paie & courriels' },
         { id: 'tab-admin-finances', icon: '🏦', shortLabel: 'Finances', label: 'Finances Korpo', desc: 'Encaissements, dépenses & profit réel' },
         { id: 'tab-admin-entreprises', icon: '🏢', shortLabel: 'Partenaires', label: 'Entreprises partenaires', desc: 'Contrats, facturation & marges' },
-        { id: 'tab-admin-equipe', icon: '👥', shortLabel: 'Équipe', label: 'Reps & Équipe', desc: 'Profils, objectifs & paie' }
+        { id: 'tab-admin-equipe', icon: '👥', shortLabel: 'Équipe', label: 'Reps & Équipe', desc: 'Profils, objectifs & paie' },
+        { id: 'tab-admin-setters', icon: '📞', shortLabel: 'Setters', label: 'Setters', desc: 'Rendez-vous, offres & commissions' }
       ] : [];
 
       // 1. Barre basse mobile ergonomique (5 boutons max : Accueil, Ventes, Perf., Outils, Admin/Plus)
@@ -324,7 +339,7 @@
       if (desktopNav) {
         const pill = (id, label) => `<button type="button" data-tab="${id}" class="nav-btn kx-tab text-slate-300">${label}</button>`;
         const adminShort = { 'tab-admin-ventes': 'Toutes les ventes', 'tab-admin-dashboard': 'Tableau de bord' };
-        desktopNav.innerHTML = `<div class="kx-tabs">${
+        desktopNav.innerHTML = currentProfile?.role === 'setter' ? `<div class="kx-tabs">${pill('tab-setter', 'Mes rendez-vous')}</div>` : `<div class="kx-tabs">${
           [['tab-overview', 'Accueil'], ['tab-mes-ventes', 'Ventes'], ['tab-mes-commissions', 'Commissions'], ['tab-kpi', 'KPI'],
            ['tab-classement', 'Classement'], ['tab-outils', 'Outils'], ['tab-route', 'Trajet']].map(([id, l]) => pill(id, l)).join('')
         }</div>${adminItems.length ? `<details class="kx-admin"><summary>Admin ▾</summary><div>${
@@ -344,6 +359,7 @@
           switchTab(btn.dataset.tab);
         });
       });
+      if (currentProfile?.role === 'setter') { switchTab('tab-setter'); return; }
       switchTab('tab-overview');
       setTimeout(() => window.KorpoGuide?.maybeStart(), 900);
     }
@@ -455,6 +471,8 @@
       if (targetSectionId === 'tab-mes-ventes') applyMobilePersonalSplitLayout();
       if (tabId === 'tab-kpi') korpoSafe('renderKpiDashboard', () => renderKpiDashboard());
       if (tabId === 'tab-route') window.KorpoRoute?.render();
+      if (tabId === 'tab-setter') korpoSafe('renderSetter', () => renderSetter());
+      if (tabId === 'tab-admin-setters') korpoSafe('renderAdminSetters', () => renderAdminSetters());
       if (tabId === 'tab-admin-finances') korpoSafe('renderAdminFinances', () => renderAdminFinances());
       if (tabId === 'tab-admin-entreprises') korpoSafe('renderAdminEntreprises', () => renderAdminEntreprises());
       if (tabId === 'tab-admin-equipe') korpoSafe('renderAdminEntreprises', () => renderAdminEntreprises());

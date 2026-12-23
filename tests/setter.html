@@ -1,0 +1,127 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Essai des setters</title>
+<h1 id="resume">Essai en cours…</h1>
+<ul id="liste"></ul>
+<iframe id="app" style="width:100%;height:860px;border:1px solid #ccc"></iframe>
+<script>
+// Le vrai portail avec une FAUSSE base en mémoire : un setter, la direction, un représentant.
+// ?vue=setter ou ?vue=direction : ouvre seulement cette vue en plein écran (aperçu).
+(async function () {
+  const liste = document.getElementById('liste'), cadre = document.getElementById('app');
+  let rates = 0, n = 0;
+  const note = (ok, texte) => { console.log('ESSAI', ok ? 'ok' : 'KO', texte); if (!ok) rates++; liste.insertAdjacentHTML('beforeend', `<li class="${ok ? 'ok' : 'ko'}">${ok ? '✓' : '✗'} ${texte}</li>`); };
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  const html = await (await fetch('../index.html', { cache: 'no-store' })).text();
+  const il_y_a = (j) => new Date(Date.now() - j * 86400000).toISOString();
+  const R = (prospect, e, statut) => ({ id: 'd' + (++n), setter_id: 's1', entreprise_id: e, prospect, telephone: '514 555-01' + (10 + n), rdv_le: il_y_a(-2), note: '', statut, offre: e === 'e1' ? 'rdv' : 'vente', prix: e === 'e1' ? 25 : 100, prime: e === 'e1' ? 10 : 40, booke_le: il_y_a(0), vendu_le: statut === 'vendu' ? il_y_a(0) : null });
+  const base = {
+    representants: [{ id: 'a', nom: 'Direction Essai', courriel: 'patron@essai.test', role: 'admin' }, { id: 'r', nom: 'Rep Essai', courriel: 'rep@essai.test', role: 'rep' }],
+    entreprises: [{ id: 'e1', nom: 'Toitures Exemple' }, { id: 'e2', nom: '<img src=x onerror="window.__xss=1">' }],
+    setters: [{ id: 's1', nom: 'Sam Exemple', courriel: 'sam@essai.test', prime_rdv: 10, prime_vente: 40, actif: true }],
+    offres_setter: [{ entreprise_id: 'e1', offre: 'rdv' }, { entreprise_id: 'e2', offre: 'vente' }],
+    rdv_setter: [], clients: [], ventes: [], taux_commission: [],
+  };
+  let courriel = '';
+  // Comme la base : un setter ne lit rien de l'équipe de vente.
+  const estSetter = () => base.setters.some((s) => s.courriel === courriel);
+  const interdit = ['representants', 'entreprises', 'clients', 'ventes', 'taux_commission', 'korpo_store'];
+  function requete(table, fixe) {
+    let action = 'select', v, une = false, tranche; const filtres = [];
+    const q = new Proxy({}, { get: (_, k) => {
+      if (k === 'then') return (ok, ko) => {
+        const t = fixe || (base[table] ||= []), vise = (x) => filtres.every(([c, val]) => String(x[c]).toLowerCase() === String(val).toLowerCase());
+        if (action === 'insert') {
+          const l = { id: 'n' + (++n), actif: true, ...v };
+          if (table === 'rdv_setter') { const o = base.offres_setter.find((x) => x.entreprise_id === l.entreprise_id).offre, s = base.setters.find((x) => x.id === l.setter_id); Object.assign(l, { offre: o, prix: o === 'rdv' ? 25 : 100, prime: o === 'rdv' ? s.prime_rdv : s.prime_vente, statut: 'a_venir', booke_le: new Date().toISOString(), vendu_le: null }); }
+          t.unshift(l);
+        }
+        if (action === 'update') t.filter(vise).forEach((x) => { Object.assign(x, v); if (table === 'rdv_setter') x.vendu_le = x.statut === 'vendu' ? (x.vendu_le || new Date().toISOString()) : null; });
+        if (action === 'upsert' && table === 'offres_setter') { const x = t.find((y) => y.entreprise_id === v.entreprise_id); x ? Object.assign(x, v) : t.push({ ...v }); }
+        if (action === 'delete') base[table] = t.filter((x) => !vise(x));
+        let lignes = estSetter() && interdit.includes(table) ? [] : (action === 'select' ? t.filter(vise) : t);
+        if (tranche) lignes = lignes.slice(tranche[0], tranche[1] + 1);
+        return Promise.resolve({ data: structuredClone(une ? lignes[0] || null : lignes), error: null }).then(ok, ko);
+      };
+      return (...a) => {
+        if (k === 'eq' || k === 'ilike') filtres.push([a[0], a[1]]);
+        if (k === 'range') tranche = a;
+        if (k === 'single' || k === 'maybeSingle') une = true;
+        if (['insert', 'update', 'upsert', 'delete'].includes(k)) { action = k; v = a[0]; }
+        return q;
+      };
+    } });
+    return q;
+  }
+  const canal = { on: () => canal, subscribe: () => canal, send: async () => {}, track: async () => {}, unsubscribe: async () => {}, presenceState: () => ({}) };
+  window.__base = {
+    from: (t) => requete(t),
+    rpc: (fn) => requete('rpc', fn === 'korpo_entreprises_setter' ? base.offres_setter.map((o) => ({ ...base.entreprises.find((e) => e.id === o.entreprise_id), offre: o.offre })) : []),
+    channel: () => canal, removeChannel: async () => {}, functions: { invoke: async () => ({ data: { ok: true }, error: null }) },
+    storage: { from: () => ({ createSignedUrl: async () => ({ data: null }), createSignedUrls: async () => ({ data: [] }), upload: async () => ({ error: null }), list: async () => ({ data: [] }), remove: async () => ({}) }) },
+    auth: { getSession: async () => ({ data: { session: { user: { id: 'u-' + courriel, email: courriel } } } }), getUser: async () => ({ data: { user: { id: 'u-' + courriel, email: courriel } } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), signOut: async () => ({}) },
+  };
+  let erreurs = [];
+  async function ouvrir(qui) {
+    courriel = qui; erreurs = []; window.__erreurs = erreurs;
+    const prelude = '<base href="' + new URL('../', location.href).href + '"><script>localStorage.removeItem("korpo_cached_profiles_v1");localStorage.removeItem("korpo_admin_view_mode_v1");window.supabase={createClient:()=>parent.__base};addEventListener("error",e=>{if(e.message)parent.__erreurs.push(e.message)},true);addEventListener("unhandledrejection",e=>parent.__erreurs.push(String(e.reason&&e.reason.message||e.reason)));<\/script>';
+    cadre.srcdoc = html.replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase[^"]*"><\/script>/, '').replace(/<head>/i, '<head>' + prelude) + `<!-- ${++n} -->`;
+    await new Promise((ok) => (cadre.onload = ok));
+    await pause(2500);
+    return cadre.contentWindow;
+  }
+  const vue = new URLSearchParams(location.search).get('vue');
+  if (vue) {
+    base.rdv_setter = [R('Julie Exemple', 'e1', 'a_venir'), R('Marc Exemple', 'e1', 'tenu'), R('Anne Exemple', 'e2', 'vendu')];
+    base.entreprises[1].nom = 'Thermopompes Exemple';
+    cadre.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;border:0;background:#fff';
+    const w = await ouvrir(vue === 'setter' ? 'sam@essai.test' : 'patron@essai.test');
+    [...w.document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Passer')?.click();
+    if (vue !== 'setter') w.switchTab('tab-admin-setters');
+    w.scrollTo(0, 0);
+    return;
+  }
+
+  let w = await ouvrir('sam@essai.test');
+  const $ = (id) => w.document.getElementById(id);
+  const visible = (id) => !!$(id) && $(id).offsetParent !== null;
+  const visibles = () => [...w.document.querySelectorAll('main > section')].filter((s) => !s.classList.contains('hidden')).map((s) => s.id).join();
+  note(visibles() === 'tab-setter' && visible('st-rdv'), 'setter : même portail, il arrive sur sa page');
+  note([...w.document.querySelectorAll('#desktop-sidebar-nav .nav-btn')].map((b) => b.dataset.tab).join() === 'tab-setter' && !visible('btn-header-chat') && !visible('mobile-bottom-nav-grid') && !visible('btn-refresh'), 'setter : aucun autre onglet, ni chat, ni menu de vente');
+  const booker = async (nom) => { $('st-prospect').value = nom; $('st-tel').value = '514 000-0000'; $('st-quand').value = new Date().toISOString().slice(0, 10) + 'T10:00'; $('st-rdv').requestSubmit(); await pause(250); };
+  await booker('Sans entreprise');
+  note(!base.rdv_setter.length, 'setter : impossible de booker sans choisir l’entreprise');
+  w.document.querySelector('#st-entreprises [data-id="e1"]').click(); await pause(200);
+  await booker('Prospect A'); await booker('Prospect B');
+  w.document.querySelector('#st-entreprises [data-id="e2"]').click(); await pause(200);
+  await booker('Prospect C');
+  note([...w.document.querySelectorAll('#st-entreprises b')].map((b) => b.textContent).join() === '2,1', 'setter : compte du jour par entreprise (2 et 1)');
+  note($('st-chiffres').textContent.includes('20 $ma commission'), 'setter : commission 2 × 10 $, rien sur le rendez-vous « vente » non vendu');
+  note(!w.__xss && !erreurs.length, 'setter : aucune erreur, aucun code injecté' + (erreurs.length ? ' : ' + erreurs.join(' | ') : ''));
+
+  w = await ouvrir('patron@essai.test');
+  w.switchTab('tab-admin-setters'); await pause(600);
+  note(!!w.document.querySelector('.nav-btn[data-tab="tab-admin-setters"]') && visibles() === 'tab-admin-setters', 'direction : onglet Setters dans le menu Admin');
+  note($('sd-chiffres').textContent.includes('50 $à facturer'), 'direction : 50 $ à facturer (2 rendez-vous à 25 $)');
+  const statut = [...w.document.querySelectorAll('[data-statut]')].find((s) => s.closest('.kx-st-ligne').textContent.includes('Prospect C'));
+  statut.value = 'vendu'; statut.dispatchEvent(new w.Event('change', { bubbles: true })); await pause(500);
+  const t = $('sd-chiffres').textContent;
+  note(t.includes('150 $à facturer') && t.includes('60 $à verser') && t.includes('90 $reste à Korpo'), 'direction : vendu, 150 $ à facturer, 60 $ à verser, 90 $ à Korpo');
+  note(w.korpoSetters.facturation([{ ...R('x', 'e2', 'vendu'), booke_le: '2020-01-15T12:00:00Z' }], '2020-01').e2 === undefined, 'un rendez-vous « vente » se facture le mois de la vente');
+  w.document.querySelector('[data-onglet="offres"]').click();
+  note(visible('sd-offres') && !visible('sd-rdv') && $('sd-offres').querySelectorAll('select').length === 2, 'direction : choix de l’offre par entreprise');
+  $('sd-nom').value = 'Alex Exemple'; $('sd-courriel').value = 'Alex@Essai.test'; $('sd-prime-rdv').value = '12'; $('sd-prime-vente').value = '50';
+  $('sd-ajout').requestSubmit(); await pause(400);
+  note(base.setters.length === 2 && base.setters.some((s) => s.courriel === 'alex@essai.test'), 'direction : ajout d’un setter');
+  note(!w.__xss && !erreurs.length, 'direction : aucune erreur' + (erreurs.length ? ' : ' + erreurs.join(' | ') : ''));
+
+  w = await ouvrir('rep@essai.test');
+  note(visibles() !== 'tab-setter' && !!visibles() && !w.document.body.classList.contains('kx-setter') && !w.document.querySelector('.nav-btn[data-tab="tab-admin-setters"]'), 'représentant : son portail habituel, sans les setters');
+  base.setters.find((s) => s.id === 's1').actif = false;
+  w = await ouvrir('sam@essai.test');
+  note(!$('screen-login').classList.contains('hidden') && $('screen-app').classList.contains('hidden'), 'setter désactivé : connexion refusée');
+
+  document.getElementById('resume').textContent = rates ? `✗ ${rates} problème(s)` : '✓ Tout passe';
+})();
+</script>

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<title>Signature de l'entente | Korpo Solutions</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"><title>Signature de l'entente | Korpo Solutions</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font: 16px/1.6 system-ui, sans-serif; background: #f6f2e8; color: #242426; }
@@ -25,10 +25,43 @@
   button:disabled { opacity: .5; cursor: default; }
   #message { position: sticky; bottom: 8px; background: #242426; color: #fff; border-radius: 16px; padding: 12px 16px; }
   [hidden] { display: none !important; }
+  input.champ-doc { width: auto; font: inherit; font-size: 16px; font-weight: 700; color: #242426; background: #fff1bd; border: 0; border-bottom: 2px solid #c79a12; border-radius: 8px 8px 0 0; padding: 2px 8px; margin: 2px 0; max-width: 100%; }
+  input.champ-doc:not(:placeholder-shown) { background: #e8f4e6; border-color: #3f8f46; }
+  .actif { outline: 3px solid #242426; outline-offset: 2px; }
+  #guide { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(14px, env(safe-area-inset-bottom)); z-index: 20; background: #242426; color: #fff; box-shadow: 0 8px 26px rgba(0,0,0,.3); white-space: nowrap; }
+  #guide small { color: #ffd65a; margin-left: 8px; font-weight: 700; }
+  /* Même langage que le portail */
+  body { font-family: Outfit, system-ui, sans-serif; background: linear-gradient(115deg, #ececea 0%, #f6f2e4 45%, #fbe9a9 100%) fixed; min-height: 100vh; }
+  header { position: sticky; top: 10px; z-index: 15; max-width: 788px; margin: 10px auto 0; width: calc(100% - 24px); display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 8px 8px 10px; border-radius: 999px; background: rgba(255,255,255,.72); border: 1px solid #fff; color: #242426; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 10px 30px -18px rgba(36,36,38,.45); overflow: hidden; }
+  header .marque { display: flex; align-items: center; gap: 10px; } header img { width: 36px; height: 36px; border-radius: 50%; }
+  header span { color: #242426; font-weight: 400; } header em { font-style: normal; font-size: .74rem; font-weight: 600; background: #242426; color: #ffd65a; border-radius: 999px; padding: 7px 14px; }
+  header::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: calc(var(--avance, 0) * 100%); background: #ffd65a; transition: width .45s ease; }
+  main { max-width: 820px; }
+  .carte { border-radius: 32px; padding: 28px 24px; background: rgba(255,255,255,.82); border: 1px solid #fff; box-shadow: 0 18px 40px -26px rgba(36,36,38,.3); }
+  #documents .carte { background: none; border: 0; box-shadow: none; padding: 0; }
+  #contenu > .carte:first-child { background: none; border: 0; box-shadow: none; padding: 22px 6px 14px; }
+  h1 { font-size: clamp(1.7rem, 5vw, 2.5rem); font-weight: 300; letter-spacing: -.035em; line-height: 1.1; }
+  #intro { color: #66635a; max-width: 60ch; margin: .6em 0 0; font-size: .95rem; }
+  h2 { font-weight: 600; letter-spacing: -.02em; }
+  input[type=text]:focus { border-color: #242426; box-shadow: 0 0 0 4px rgba(255,214,90,.55); outline: 0; }
+  input[type=checkbox] { accent-color: #242426; }
+  canvas { border: 1px solid #e4dec9; border-radius: 22px; }
+  button.large { padding: 16px; font-size: 1.05rem; }
+  button:not(.leger):not(:disabled) { transition: transform .15s; } button:not(.leger):not(:disabled):active { transform: scale(.97); }
+  #guide:active { transform: translateX(-50%) scale(.97) !important; }
+  #guide { padding: 14px 24px; }
+  #fini { text-align: center; padding: 48px 28px; }
+  @media (max-width: 520px) { .carte { padding: 22px 18px; border-radius: 28px; } header em { display: none; } }
+  @media (prefers-reduced-motion: no-preference) {
+    #contenu > * { animation: monter .55s ease both; } #documents { animation-delay: .08s; }
+    @keyframes monter { from { opacity: 0; transform: translateY(14px); } }
+  }
+  main { padding-bottom: 90px; }
+  #message { bottom: 76px; }
 </style>
 </head>
 <body>
-<header>Korpo <span>Solutions</span></header>
+<header><div class="marque"><img src="img/logo-portail.png" alt="">Korpo <span>Solutions</span></div><em>Signature sécurisée</em></header>
 <main>
   <div class="carte" id="chargement">Chargement des documents…</div>
   <div id="contenu" hidden>
@@ -39,7 +72,7 @@
         <h2>Votre entreprise</h2>
         <label for="f-entreprise">Nom légal de l'entreprise</label><input type="text" id="f-entreprise" autocomplete="organization">
         <label for="f-neq">NEQ</label><input type="text" id="f-neq" inputmode="numeric">
-        <label for="f-rbq">Licence RBQ (si vous en avez une)</label><input type="text" id="f-rbq">
+        <label for="f-rbq">Licence RBQ (ou « aucune »)</label><input type="text" id="f-rbq">
         <label for="f-adresse">Adresse</label><input type="text" id="f-adresse" autocomplete="street-address">
         <label for="f-nom">Votre nom complet</label><input type="text" id="f-nom" autocomplete="name">
         <label for="f-titre">Votre titre</label><input type="text" id="f-titre" autocomplete="organization-title">
@@ -66,7 +99,8 @@
   </div>
   <div class="carte" id="fini" hidden><h1>Entente signée ✓</h1><p id="fini-texte"></p><button type="button" id="telecharger">Télécharger ma copie</button></div>
   <p id="message" role="status" hidden></p>
+  <button type="button" id="guide" hidden></button>
 </main>
-<script type="module" src="signer.js?v=20261222en2"></script>
+<script type="module" src="signer.js?v=20261222en13"></script>
 </body>
 </html>

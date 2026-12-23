@@ -27,38 +27,73 @@ function fenetreEntentes(titre, html) {
 
 const STATUTS_ENTENTE = { envoyee: 'Envoyée', consultee: 'Consultée', signee: 'Signée ✓', annulee: 'Annulée' };
 
+// Vos conditions, avec leurs valeurs par défaut. Le client remplit lui-même son NEQ, son adresse, etc. à la signature.
+const CHAMPS_ENTENTE = [
+  ['services', 'Produits et services visés', 'Tous les travaux et produits offerts par le Client'], ['territoire', 'Territoire', 'Tous les secteurs desservis par le Client'], ['exclusions', 'Exclusions', 'Aucune'],
+];
+
+// Sans entreprise (entId vide) : entente préparée pour un prospect, avant toute fiche partenaire.
 window.openEntentes = async (entId) => {
-  const ent = state.entreprises.find((e) => String(e.id) === String(entId));
-  if (!ent) return;
-  const { data, error } = await sb.from('ententes').select('*').eq('entreprise_id', ent.id).order('cree_le', { ascending: false });
+  const ent = entId ? state.entreprises.find((e) => String(e.id) === String(entId)) : null;
+  if (entId && !ent) return;
+  entId = ent ? ent.id : '';
+  const { data, error } = await sb.from('ententes').select('*').order('cree_le', { ascending: false });
   if (error) return toast('Les ententes ne sont pas encore activées dans la base de données.', 'error');
-  ententesCache = data || [];
-  const courriel = getPartnerProfilesStore()[ent.nom]?.billingEmail || '';
+  const nomDe = (e) => String(e.nom || e.entreprise_nom || '').trim().toLowerCase();
+  // Une entente signée par un prospect reste rattachée à sa fiche par le nom.
+  ententesCache = (data || []).filter((e) => !ent || String(e.entreprise_id) === String(ent.id) || (!e.entreprise_id && nomDe(e) === nomDe(ent)));
+  const courriel = ent ? getPartnerProfilesStore()[ent.nom]?.billingEmail || '' : '';
+  const aFiche = (e) => e.entreprise_id || state.entreprises.some((x) => nomDe(x) === nomDe(e));
   const liste = ententesCache.map((e) => `<li>
-      <span><strong>${STATUTS_ENTENTE[e.statut] || esc(e.statut)}</strong> · ${esc(e.courriel)} · ${esc(String(e.signee_le || e.cree_le || '').slice(0, 10))}</span>
+      <span><strong>${STATUTS_ENTENTE[e.statut] || esc(e.statut)}</strong>${ent ? '' : ` · ${esc(e.entreprise_nom)}`} · ${esc(e.courriel)} · ${esc(String(e.signee_le || e.cree_le || '').slice(0, 10))}${e.signature?.choix?.length ? `<br>Choix : ${esc(e.signature.choix.flatMap((c) => c.options).join(', '))}` : ''}</span>
       ${e.statut === 'signee' ? `<button type="button" onclick="voirEntente('${escJs(e.id)}')">Voir / imprimer</button>` : ''}
+      ${!ent && e.statut === 'signee' && !aFiche(e) ? `<button type="button" onclick="creerPartenaireDepuisEntente('${escJs(e.id)}')">Créer l’entreprise partenaire</button>` : ''}
       ${e.statut === 'envoyee' || e.statut === 'consultee' ? `<button type="button" onclick="annulerEntente('${escJs(e.id)}','${escJs(entId)}')">Annuler</button>` : ''}
     </li>`).join('');
-  fenetreEntentes(`Ententes · ${ent.nom}`, `
+  fenetreEntentes(ent ? `Ententes · ${ent.nom}` : 'Nouvelle entente', `
+    ${ent ? '' : '<p>La fiche partenaire se crée toute seule quand l’entente est signée.</p><label for="ent-nom">Nom de l’entreprise</label><input id="ent-nom" type="text" maxlength="120">'}
     <label for="ent-courriel">Courriel de la personne qui signe</label>
     <input id="ent-courriel" type="email" value="${esc(courriel)}" placeholder="direction@compagnie.ca">
     <label for="ent-commission">Commission (%)</label>
-    <input id="ent-commission" type="number" min="0.1" max="100" step="0.1" value="10">
-    <label class="kx-coche"><input id="ent-caution" type="checkbox"> Demander une caution personnelle</label>
+    <input id="ent-commission" type="number" min="0.1" max="100" step="0.1" placeholder="À inscrire" required>
+    <label for="ent-frais">Frais de gestion par mois ($)</label>
+    <input id="ent-frais" type="number" min="500" max="1000" step="25" value="500" placeholder="Entre 500 et 1 000" required>
+    <label class="kx-coche"><input id="ent-caution" type="checkbox" checked> Demander une caution personnelle</label>
+    <details class="kx-details"><summary>Services, territoire et exclusions</summary>
+      ${CHAMPS_ENTENTE.map(([k, etiquette, defaut]) => `<label for="ent-${k}">${etiquette}</label><input id="ent-${k}" type="text" value="${esc(defaut)}">`).join('')}
+    </details>
     <button type="button" id="ent-envoyer" class="kx-principal" onclick="envoyerEntente('${escJs(entId)}')">Envoyer les documents à signer</button>
     <button type="button" class="kx-lien" onclick="modifierDocumentsEntente('${escJs(entId)}')">Modifier mes documents</button>
-    <ul class="kx-ententes">${liste || '<li>Aucun envoi pour cette entreprise.</li>'}</ul>`);
+    <ul class="kx-ententes">${liste || '<li>Aucun envoi pour le moment.</li>'}</ul>`);
 };
 
 window.envoyerEntente = async (entId) => {
+  if (!(Number(document.getElementById('ent-commission').value) > 0)) { document.getElementById('ent-commission').focus(); return toast('Inscrivez le taux de commission.', 'error'); }
+  const frais = Number(document.getElementById('ent-frais').value);
+  if (!(frais >= 500 && frais <= 1000)) { document.getElementById('ent-frais').focus(); return toast('Inscrivez des frais de gestion entre 500 $ et 1 000 $.', 'error'); }
   const bouton = document.getElementById('ent-envoyer');
   const courriel = document.getElementById('ent-courriel').value.trim();
   bouton.disabled = true;
-  const r = await appelEntentes({ action: 'envoyer', entrepriseId: entId, courriel, commission: Number(document.getElementById('ent-commission').value), caution: document.getElementById('ent-caution').checked });
+  const infos = Object.fromEntries(CHAMPS_ENTENTE.map(([k]) => [k, document.getElementById('ent-' + k).value.trim()]));
+  const r = await appelEntentes({ action: 'envoyer', entrepriseId: entId || null, entrepriseNom: document.getElementById('ent-nom')?.value.trim(), infos, frais, courriel, commission: Number(document.getElementById('ent-commission').value), caution: document.getElementById('ent-caution').checked });
   bouton.disabled = false;
   if (!r?.ok) return toast(r?.erreur || 'Envoi impossible.', 'error');
   toast(`Documents envoyés à ${courriel} ✓`);
   window.openEntentes(entId);
+};
+
+// Après la signature : remplit le formulaire de nouvelle entreprise, à confirmer par vous.
+window.creerPartenaireDepuisEntente = (id) => {
+  const e = ententesCache.find((x) => String(x.id) === String(id));
+  if (!e) return;
+  document.getElementById('entente-modal').close();
+  const poser = (champ, v) => { const el = document.getElementById(champ); if (el) el.value = v; };
+  poser('new-entreprise-nom', e.entreprise_nom);
+  poser('new-entreprise-email', e.courriel);
+  const coche = document.getElementById('new-entreprise-ententes');
+  if (coche) coche.checked = false;
+  document.getElementById('form-new-entreprise')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  toast('Vérifiez la fiche, puis enregistrez l’entreprise.');
 };
 
 window.annulerEntente = async (id, entId) => {
@@ -70,7 +105,7 @@ window.annulerEntente = async (id, entId) => {
 window.voirEntente = async (id) => {
   const e = ententesCache.find((x) => String(x.id) === String(id));
   if (!e) return;
-  const { copieSignee } = await import(new URL('supabase/functions/ententes/texte.js?v=20261222en2', document.baseURI));
+  const { copieSignee } = await import(new URL('supabase/functions/ententes/texte.js?v=20261222en13', document.baseURI));
   const f = fenetreEntentes(`Entente signée · ${e.entreprise_nom}`, '<button type="button" class="kx-principal" data-imprimer>Imprimer / PDF</button><iframe title="Entente signée" sandbox="allow-same-origin allow-modals"></iframe>');
   const cadre = f.querySelector('iframe');
   cadre.srcdoc = copieSignee(e);
@@ -79,10 +114,10 @@ window.voirEntente = async (id) => {
 
 // ---- Constructeur de documents : des blocs à assembler, avec aperçu en direct ----
 let atelier = null;
-const moduleTexte = () => import(new URL('supabase/functions/ententes/texte.js?v=20261222en2', document.baseURI));
+const moduleTexte = () => import(new URL('supabase/functions/ententes/texte.js?v=20261222en13', document.baseURI));
 const moduleIllus = () => import(new URL('supabase/functions/ententes/illustrations.js', document.baseURI));
 
-const NOMS_BLOCS = { couverture: 'Couverture', argument: 'Arguments à icônes', etapes: 'Étapes numérotées', chiffres: 'Chiffres clés', prix: 'Services et prix', infos: 'Informations importantes', texte: 'Texte', image: 'Image' };
+const NOMS_BLOCS = { couverture: 'Couverture', argument: 'Arguments à icônes', etapes: 'Étapes numérotées', chiffres: 'Chiffres clés', prix: 'Services et prix', infos: 'Informations importantes', texte: 'Texte', image: 'Image', choix: 'Choix du client' };
 const NOUVEAUX_BLOCS = {
   couverture: () => ({ type: 'couverture', titre: 'Vos ventes,', accent: 'sur la route.', sousTitre: 'Partenariat de vente', pour: 'Préparé pour : {{entreprise}}', contact: 'korposolutions.com\n{{date}}', image: 'illu:equipe' }),
   argument: () => ({ type: 'argument', titre: 'Une équipe terrain', accent: 'pour vos projets.', texte: 'Nous rencontrons vos futurs clients, directement chez eux et sur vos chantiers.', items: [
@@ -97,6 +132,7 @@ const NOUVEAUX_BLOCS = {
     { titre: 'Sur la route', texte: 'Les rencontres commencent et vous suivez les ventes.' }] }),
   chiffres: () => ({ type: 'chiffres', titre: 'Des conditions', accent: 'claires.', texte: 'L’essentiel de l’entente en un coup d’œil.', items: [
     { titre: '{{commission}} %', texte: 'de commission sur les ventes' },
+    { titre: '{{frais}} $', texte: 'de frais de gestion par mois' },
     { titre: '15 jours', texte: 'pour régler la facture' },
     { titre: '30 jours', texte: 'de préavis pour mettre fin' }] }),
   prix: () => ({ type: 'prix', titre: 'Services', accent: 'et tarifs.', taxes: false, note: '', lignes: [
@@ -105,6 +141,10 @@ const NOUVEAUX_BLOCS = {
     { desc: 'Commission sur les ventes conclues', qte: '1', prix: '{{commission}} % avant taxes' }] }),
   infos: () => ({ type: 'infos', titre: 'Informations', accent: 'importantes.', texte: '### Facturation\nLes commissions sont facturées chaque mois et payables dans les 15 jours.\n### Paiement\nVirement bancaire ou chèque.\n### Extras\n[À préciser]' }),
   texte: () => ({ type: 'texte', texte: '## Titre\nVotre texte.' }),
+  choix: () => ({ type: 'choix', titre: 'Votre', accent: 'offre de service.', plusieurs: true, options: [
+    { nom: 'Représentation sur la route', prix: '{{commission}} % + {{frais}} $/mois', desc: 'Un représentant rencontre vos clients et conclut les ventes.' },
+    { nom: 'Prise de rendez-vous', prix: '25 $ par rendez-vous', desc: 'Payé pour chaque rendez-vous booké.' },
+    { nom: 'Rendez-vous vendu', prix: '100 $ par rendez-vous vendu', desc: 'Payé seulement si le rendez-vous se vend.' }] }),
   image: () => ({ type: 'image', image: 'illu:toiture', legende: '' }),
 };
 const modeleKorpo = () => ({
@@ -114,8 +154,13 @@ const modeleKorpo = () => ({
 
 const lignesEnTexte = (l) => (l || []).map((x) => [x.desc, x.qte, x.prix].join(' | ')).join('\n');
 const texteEnLignes = (t) => String(t).split('\n').filter((x) => x.trim()).map((x) => { const [desc = '', qte = '1', ...prix] = x.split('|').map((y) => y.trim()); return { desc, qte, prix: prix.join(' | ') }; });
+const optionsEnTexte = (l) => (l || []).map((x) => [x.nom, x.prix, x.desc].join(' | ')).join('\n');
+const texteEnOptions = (t) => String(t).split('\n').filter((x) => x.trim()).map((x) => { const [nom = '', prix = '', ...desc] = x.split('|').map((y) => y.trim()); return { nom, prix, desc: desc.join(' | ') }; });
 const itemsEnTexte = (l) => (l || []).map((x) => `${x.titre} | ${x.texte}`).join('\n');
 const texteEnItems = (t) => String(t).split('\n').filter((x) => x.trim()).map((x) => { const [titre = '', ...texte] = x.split('|').map((y) => y.trim()); return { titre, texte: texte.join(' | ') }; });
+// Chiffres clés : une 3e colonne peut lier le chiffre à une option (« Si le client choisit »).
+const chiffresEnTexte = (l) => (l || []).map((x) => [x.titre, x.texte, x.siOption].filter((y) => y !== undefined && y !== '').join(' | ')).join('\n');
+const texteEnChiffres = (t) => String(t).split('\n').filter((x) => x.trim()).map((x) => { const [titre = '', texte = '', siOption] = x.split('|').map((y) => y.trim()); return siOption ? { titre, texte, siOption } : { titre, texte }; });
 
 function champsBloc(b, i, illus) {
   const zone = (cle, etiquette, lignes, valeur = b[cle]) => `<label>${etiquette}<textarea rows="${lignes}" data-cle="${cle}">${esc(valeur || '')}</textarea></label>`;
@@ -128,12 +173,22 @@ function champsBloc(b, i, illus) {
     <label class="kx-lien">Mettre ma propre photo<input type="file" accept="image/*" data-photo hidden></label>`;
   if (b.type === 'couverture') return titres() + court('sousTitre', 'Étiquette') + court('pour', 'Préparé pour') + zone('contact', 'Coordonnées', 2) + image();
   if (b.type === 'image') return image() + court('legende', 'Légende');
-  if (b.type === 'argument' || b.type === 'chiffres') return titres() + zone('texte', 'Introduction', 2) + zone('items', b.type === 'chiffres' ? 'Une ligne par chiffre : chiffre | libellé' : 'Une ligne par argument : titre | description', 5, itemsEnTexte(b.items));
+  if (b.type === 'argument' || b.type === 'chiffres') return titres() + zone('texte', 'Introduction', 2) + zone('items', b.type === 'chiffres' ? 'Une ligne par chiffre : chiffre | libellé | option liée (facultatif)' : 'Une ligne par argument : titre | description', 6, b.type === 'chiffres' ? chiffresEnTexte(b.items) : itemsEnTexte(b.items));
   if (b.type === 'etapes') return titres() + zone('items', 'Une ligne par étape : titre | description', 5, itemsEnTexte(b.items));
   if (b.type === 'infos') return titres() + zone('texte', 'Texte en colonnes (### sous-titre)', 8);
+  if (b.type === 'choix') return titres() + zone('options', 'Une ligne par option : nom | prix | description', 5, optionsEnTexte(b.options))
+    + `<label class="kx-coche"><input type="checkbox" data-cle="plusieurs" ${b.plusieurs ? 'checked' : ''}> Le client peut en choisir plusieurs</label>`;
   if (b.type === 'prix') return titres() + zone('lignes', 'Une ligne par service : description | quantité | prix', 4, lignesEnTexte(b.lignes))
     + `<label class="kx-coche"><input type="checkbox" data-cle="taxes" ${b.taxes ? 'checked' : ''}> Ajouter la TPS et la TVQ</label>` + zone('note', 'Note sous les prix', 2);
-  return zone('texte', 'Texte (# titre, - puce, **gras**)', 8);
+  return zone('texte', 'Texte (# titre, - puce, **gras**)', 8) + `<label class="kx-coche"><input type="checkbox" data-cle="siCaution" ${b.siCaution ? 'checked' : ''}> Envoyer ce bloc seulement si une caution est demandée</label>`;
+}
+
+// « Ce bloc seulement si le client choisit… » : offert dès que le document contient des choix.
+function champCondition(d, b) {
+  const noms = d.blocs.filter((x) => x.type === 'choix').flatMap((x) => (x.options || []).map((o) => o.nom));
+  if (b.type === 'choix' || (!noms.length && !b.siOption)) return '';
+  if (b.siOption && !noms.includes(b.siOption)) noms.push(b.siOption);
+  return `<label>Afficher ce bloc<select data-cle="siOption"><option value="">Toujours</option>${noms.map((n) => `<option value="${esc(n)}" ${b.siOption === n ? 'selected' : ''}>Si le client choisit : ${esc(n)}</option>`).join('')}</select></label>`;
 }
 
 async function apercuAtelier() {
@@ -142,7 +197,7 @@ async function apercuAtelier() {
   const { documentHtml, STYLE_DOC } = await moduleTexte();
   const position = cadre.contentWindow?.scrollY || 0;
   cadre.onload = () => cadre.contentWindow.scrollTo(0, position);
-  cadre.srcdoc = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:14px}${STYLE_DOC}</style>${documentHtml(atelier.docs[atelier.courant])}`;
+  cadre.srcdoc = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"><style>body{margin:0;padding:14px}${STYLE_DOC}</style>${documentHtml(atelier.docs[atelier.courant])}`;
 }
 
 async function dessinerAtelier() {
@@ -155,9 +210,9 @@ async function dessinerAtelier() {
         <label>Nom du document<input type="text" id="at-nom" value="${esc(d.nom)}"></label>
         ${d.blocs.map((b, i) => `<fieldset data-i="${i}"><div class="kx-bloc-tete"><strong>${NOMS_BLOCS[b.type] || 'Bloc'}</strong><span>
             <button type="button" data-monter aria-label="Monter">↑</button><button type="button" data-descendre aria-label="Descendre">↓</button><button type="button" data-retirer aria-label="Retirer">✕</button></span></div>
-          ${champsBloc(b, i, ILLUSTRATIONS)}</fieldset>`).join('')}
+          ${champsBloc(b, i, ILLUSTRATIONS)}${champCondition(d, b)}</fieldset>`).join('')}
         <div class="kx-ajouts">${Object.entries(NOMS_BLOCS).map(([k, v]) => `<button type="button" data-ajouter="${k}">+ ${v}</button>`).join('')}</div>
-        <p>Champs remplis à l'envoi : {{entreprise}}, {{date}}, {{commission}}, {{courriel}}. Un texte entre [crochets] bloque l'envoi.</p>
+        <p>Champs remplis à l'envoi : {{entreprise}}, {{date}}, {{commission}}, {{frais}}, {{courriel}}, {{neq}}, {{rbq}}, {{adresse}}, {{contact}}, {{titre}}, {{services}}, {{territoire}}, {{exclusions}}. Un texte entre [crochets] bloque l'envoi.</p>
         <button type="button" class="kx-principal" id="at-enregistrer">Enregistrer</button>
         <button type="button" class="kx-lien" id="at-supprimer">Supprimer ce document</button>
       </div>
@@ -182,7 +237,7 @@ async function dessinerAtelier() {
       champ.oninput = () => {
         const cle = champ.dataset.cle;
         if (cle === 'image' && champ.value === 'photo') return;
-        bloc[cle] = cle === 'taxes' ? champ.checked : cle === 'lignes' ? texteEnLignes(champ.value) : cle === 'items' ? texteEnItems(champ.value) : champ.value;
+        bloc[cle] = cle === 'taxes' || cle === 'siCaution' || cle === 'plusieurs' ? champ.checked : cle === 'lignes' ? texteEnLignes(champ.value) : cle === 'items' ? (bloc.type === 'chiffres' ? texteEnChiffres : texteEnItems)(champ.value) : cle === 'options' ? texteEnOptions(champ.value) : champ.value;
         clearTimeout(atelier.minuterie);
         atelier.minuterie = setTimeout(apercuAtelier, 300);
       };

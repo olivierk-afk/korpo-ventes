@@ -63,7 +63,7 @@
     window.__fausseBase = fausseBase(role);
     window.__erreurs = erreurs;
     const prelude = '<base href="' + new URL('../', location.href).href + '">' +
-      '<script>localStorage.removeItem("korpo_cached_profiles_v1");window.supabase={createClient:()=>parent.__fausseBase};' +
+      '<script>localStorage.removeItem("korpo_cached_profiles_v1");localStorage.removeItem("korpo_admin_view_mode_v1");window.supabase={createClient:()=>parent.__fausseBase};' +
       'addEventListener("error",e=>{if(e.message)parent.__erreurs.push(e.message);else if(e.target&&e.target.tagName==="SCRIPT")parent.__erreurs.push("chargement : "+e.target.src)},true);' +
       'addEventListener("unhandledrejection",e=>parent.__erreurs.push(String(e.reason&&e.reason.message||e.reason)));' +
       'const ce=console.error;console.error=(...a)=>{parent.__erreurs.push(a.map(x=>x&&x.message||String(x)).join(" "));ce(...a)};<\/script>';
@@ -132,6 +132,8 @@
       w.switchTab('tab-admin-entreprises');
       await pause(800);
       note(!!w.document.querySelector('[onclick^="openEntentes("]'), 'admin : bouton « Ententes » sur la fiche entreprise');
+      await w.openEntentes();
+      note(!!w.document.querySelector('#entente-modal #ent-nom') && w.document.getElementById('ent-territoire').value.startsWith('Tous') && !!w.document.getElementById('btn-nouvelle-entente'), 'admin : nouvelle entente sans créer d’entreprise, champs pré-remplis');
       await w.openEntentes('e1');
       await w.modifierDocumentsEntente('e1');
       await pause(900);

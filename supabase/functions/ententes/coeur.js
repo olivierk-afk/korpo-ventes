@@ -1,5 +1,5 @@
 // Règles des ententes, sans dépendance au serveur : testées dans tests/ententes.html.
-import { copieSignee, echapper } from './texte.js';
+import { copieSignee, echapper, blocsChoix } from './texte.js';
 
 const JOUR = 86400000;
 const hexa = (b) => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
@@ -9,9 +9,24 @@ const code6 = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 10000
 
 class Refus extends Error { constructor(m, statut = 400) { super(m); this.statut = statut; } }
 const exiger = (ok, m, statut) => { if (!ok) throw new Refus(m, statut); };
-const champ = (v, nom, max = 200) => { const t = String(v ?? '').trim(); exiger(t && t.length <= max, `Champ à remplir : ${nom}.`); return t; };
+const champ = (v, nom, max = 200) => { const t = String(v ?? '').replace(/[⟦⟧]/g, '').replace(/\s+/g, ' ').trim(); exiger(t && t.length <= max, `Champ à remplir : ${nom}.`); return t; };
 const image = (v) => { const t = String(v || ''); exiger(t.length > 500 && t.length < 300000 && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(t), 'Signature manquante ou illisible.'); return t; };
 export const courrielValide = (c) => /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]{2,}$/.test(c);
+// Crée l'entreprise si elle n'existe pas, puis remplit sa fiche sans écraser ce qui y est déjà.
+async function fichePartenaire(db, entente, maintenant) {
+  const s = entente.signature, i = s.identite, voulu = String(entente.entreprise_nom).trim();
+  const meme = (x) => String(x.nom).trim().toLowerCase() === voulu.toLowerCase();
+  const fiche = (await db.entreprises()).find((x) => (entente.entreprise_id ? String(x.id) === String(entente.entreprise_id) : meme(x))) || await db.ajouterEntreprise(voulu);
+  if (!entente.entreprise_id) await db.maj(entente.id, { entreprise_id: fiche.id }, ['signee']);
+  const notes = [`Entente signée le ${maintenant.toLocaleDateString('fr-CA', { timeZone: 'America/Toronto' })}`, `Nom légal : ${i.entreprise}`, `NEQ : ${i.neq}`, `RBQ : ${i.rbq}`,
+    `Adresse : ${i.adresse}`, `Signataire : ${i.nom}, ${i.titre}`, ...(s.choix || []).map((c) => `Services : ${c.options.join(', ')}`)].join('\n');
+  const actuel = await db.profil(fiche.nom) || {};
+  const nouveau = { contactName: i.nom, billingEmail: entente.courriel, phone: '', notes };
+  for (const [k, v] of Object.entries(actuel)) if (v) nouveau[k] = v;
+  if (actuel.notes && !actuel.notes.includes(notes)) nouveau.notes = `${actuel.notes}\n\n${notes}`;
+  await db.enregistrerProfil(fiche.nom, { ...nouveau, updatedAt: maintenant.toISOString() });
+}
+
 export const champsNonRemplis = (t) => String(t).match(/\{\{[^}]*\}\}|\[[^\]\n]{0,60}\]/g) || [];
 
 // Les champs sont remplis dans tous les textes d'un bloc ; les images sont laissées telles quelles.
@@ -33,17 +48,37 @@ export async function traiter(corps, deps) {
       exiger(admin, 'Réservé aux administrateurs.', 403);
       const courriel = String(corps.courriel || '').trim().toLowerCase();
       exiger(courrielValide(courriel), 'Courriel invalide.');
-      const entreprise = await db.entreprise(corps.entrepriseId);
-      exiger(entreprise, 'Entreprise introuvable.', 404);
+      // Une entente peut viser un prospect : aucune fiche entreprise n'est créée avant la signature.
+      const infos = corps.infos || {};
+      const saisi = (k, max = 200) => String(infos[k] ?? '').trim().slice(0, max);
+      let entreprise;
+      if (corps.entrepriseId) {
+        entreprise = await db.entreprise(corps.entrepriseId);
+        exiger(entreprise, 'Entreprise introuvable.', 404);
+      } else entreprise = { id: null, nom: champ(corps.entrepriseNom, 'nom de l’entreprise', 120) };
       const modeles = (await db.modeles()).filter((m) => m.actif !== false && m.blocs?.length);
       exiger(modeles.length, 'Aucun document à envoyer : ajoutez d’abord vos documents.');
       const taux = Number(corps.commission);
       exiger(Number.isFinite(taux) && taux > 0 && taux <= 100, 'Taux de commission invalide.');
+      const frais = Number(corps.frais);
+      exiger(Number.isFinite(frais) && frais >= 500 && frais <= 1000, 'Les frais de gestion doivent être entre 500 $ et 1 000 $ par mois.');
+      // Un champ laissé au client reste un repère ⟦…⟧ : la page de signature en fait une case à remplir.
       const champs = {
-        entreprise: entreprise.nom, courriel, commission: String(taux).replace('.', ','),
+        neq: saisi('neq', 20) || '⟦neq⟧', rbq: saisi('rbq', 30) || '⟦rbq⟧', adresse: saisi('adresse') || '⟦adresse⟧',
+        contact: saisi('contact') || '⟦contact⟧', titre: saisi('titre') || '⟦titre⟧',
+        services: saisi('services', 400) || 'Tous les travaux et produits offerts par le Client',
+        territoire: saisi('territoire', 300) || 'Tous les secteurs desservis par le Client',
+        exclusions: saisi('exclusions', 400) || 'Aucune',
+        entreprise: entreprise.nom, courriel, commission: String(taux).replace('.', ','), frais: String(frais).replace('.', ','),
         date: maintenant.toLocaleDateString('fr-CA', { timeZone: 'America/Toronto', dateStyle: 'long' }),
       };
-      const documents = modeles.map((m) => ({ nom: m.nom, blocs: remplir(m.blocs, champs) }));
+      // Les blocs de cautionnement ne partent que si la caution est demandée.
+      const documents = modeles.map((m) => ({ nom: m.nom, blocs: remplir(m.blocs.filter((b) => !b.siCaution || corps.caution === true), champs) }));
+      const options = blocsChoix(documents).flatMap((b) => (b.options || []).map((o) => o.nom));
+      const orphelin = documents.flatMap((d) => d.blocs).flatMap((b) => [b, ...(b.items || [])]).find((b) => b.siOption && !options.includes(b.siOption));
+      exiger(!orphelin, `Un bloc dépend d’une option qui n’existe plus : « ${orphelin?.siOption} ». Corrigez-le dans vos documents.`);
+      // Ce que la page de signature pré-remplit (le signataire peut corriger).
+      documents[0].prerempli = { entreprise: entreprise.nom, neq: saisi('neq', 20), rbq: saisi('rbq', 30), adresse: saisi('adresse'), nom: saisi('contact'), titre: saisi('titre') };
       const restants = [...new Set(documents.flatMap((d) => textesDe(d.blocs).flatMap(champsNonRemplis)))];
       exiger(!restants.length, `Complétez ces champs dans vos documents avant d’envoyer : ${restants.slice(0, 6).join(', ')}`);
       const jeton = hasard(32);
@@ -59,7 +94,7 @@ export async function traiter(corps, deps) {
       });
       if (!parti) { await db.maj(ligne.id, { statut: 'annulee' }, ['envoyee']); throw new Refus('Le courriel n’a pas pu partir. Rien n’a été envoyé.', 502); }
       // Un nouvel envoi remplace les précédents non signés.
-      await db.annulerAutres(entreprise.id, ligne.id);
+      await db.annulerAutres(entreprise.id, ligne.id, entreprise.nom);
       return { statut: 200, corps: { ok: true, id: ligne.id } };
     }
 
@@ -81,7 +116,7 @@ export async function traiter(corps, deps) {
       if (e.statut === 'envoyee') await db.maj(e.id, { statut: 'consultee', vue_le: maintenant.toISOString() }, ['envoyee']);
       if (!ouverte) return { statut: 200, corps: { ok: true, signee: true, entreprise: e.entreprise_nom, copie: copieSignee(e) } };
       const [u, d] = e.courriel.split('@');
-      return { statut: 200, corps: { ok: true, entreprise: e.entreprise_nom, documents: e.documents, caution: e.caution, courriel: `${u.slice(0, 2)}…@${d}`, korpo: e.korpo_signataire.nom } };
+      return { statut: 200, corps: { ok: true, entreprise: e.entreprise_nom, documents: e.documents, prerempli: e.documents[0]?.prerempli || {}, caution: e.caution, courriel: `${u.slice(0, 2)}…@${d}`, korpo: e.korpo_signataire.nom } };
     }
 
     exiger(ouverte, 'Cette entente est déjà signée.', 409);
@@ -101,9 +136,16 @@ export async function traiter(corps, deps) {
       exiger((e.code_essais || 0) < 5, 'Trop d’essais. Demandez un nouveau code.', 429);
       const i = corps.identite || {};
       const identite = {
-        entreprise: champ(i.entreprise, 'nom légal de l’entreprise'), neq: champ(i.neq, 'NEQ', 20), rbq: String(i.rbq || '').trim().slice(0, 30),
+        entreprise: champ(i.entreprise, 'nom légal de l’entreprise'), neq: champ(i.neq, 'NEQ', 20), rbq: champ(i.rbq, 'licence RBQ (ou « aucune »)', 30),
         adresse: champ(i.adresse, 'adresse'), nom: champ(i.nom, 'votre nom'), titre: champ(i.titre, 'votre titre'),
       };
+      // Choix du client, vérifiés contre les options envoyées (jamais contre ce que dit la page).
+      const recus = Array.isArray(corps.choix) ? corps.choix : [];
+      const choix = blocsChoix(e.documents).map((b, n) => {
+        const index = [...new Set(Array.isArray(recus[n]) ? recus[n] : [])].filter((k) => Number.isInteger(k) && b.options?.[k]).sort((x, y) => x - y);
+        exiger(index.length && (b.plusieurs || index.length === 1), `Faites votre choix : ${b.titre || 'options'}.`);
+        return { index, options: index.map((k) => `${b.options[k].nom} (${b.options[k].prix})`) };
+      });
       const trait = image(corps.signature);
       let caution = null;
       if (e.caution) {
@@ -115,10 +157,12 @@ export async function traiter(corps, deps) {
         await db.maj(e.id, { code_essais: (e.code_essais || 0) + 1 }, ['envoyee', 'consultee']);
         throw new Refus('Code incorrect.', 403);
       }
-      const signature = { identite, image: trait, date: maintenant.toISOString(), ip: deps.ip || 'inconnue', agent: String(deps.agent || '').slice(0, 300) };
+      const signature = { identite, choix, image: trait, date: maintenant.toISOString(), ip: deps.ip || 'inconnue', agent: String(deps.agent || '').slice(0, 300) };
       const empreinte = await sha256(JSON.stringify([e.id, e.courriel, e.documents, e.korpo_signataire, signature, caution]));
       const signee = await db.maj(e.id, { statut: 'signee', signature, caution_signature: caution, empreinte, signee_le: maintenant.toISOString(), code_hash: null }, ['envoyee', 'consultee']);
       exiger(signee, 'Cette entente vient d’être modifiée. Rechargez la page.', 409);
+      // La fiche partenaire se crée toute seule. Un échec n'annule jamais la signature : le bouton manuel reste offert.
+      try { await fichePartenaire(db, signee, maintenant); } catch (err) { console.error('fiche partenaire', err); }
       const copie = copieSignee(signee);
       const piece = [{ filename: 'entente-signee.html', contenu: copie }];
       const msg = { subject: `Entente signée : Korpo Solutions et ${signee.entreprise_nom}`, html: `<p>L’entente est signée. La copie est jointe : ouvrez-la puis imprimez-la en PDF au besoin.</p>`, attachments: piece };

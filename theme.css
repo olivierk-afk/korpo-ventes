@@ -789,3 +789,26 @@ html .kx-ent-photo label::after { content: ''; position: absolute; right: -5px; 
 .kx-ajouts button { border: 1px solid #242426; border-radius: 999px; padding: 6px 12px; font-size: .75rem; font-weight: 800; cursor: pointer; }
 .kx-blocs p { font-size: .7rem; color: #6b6b70; }
 @media (max-width: 760px) { .kx-atelier { grid-template-columns: 1fr; height: auto; } .kx-blocs { overflow: visible; } .kx-atelier iframe { height: 60vh; } }
+.kx-entente .kx-details summary { font-size: .75rem; font-weight: 800; cursor: pointer; } .kx-details[open] { display: flex; flex-direction: column; gap: 6px; }
+
+/* Setters */
+.kx-st-chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .6rem; }
+.kx-st-tuile { background: #fff; color: #242426; border-radius: 1.25rem; padding: .9rem; }
+.kx-st-tuile strong { display: block; font-size: 1.7rem; font-weight: 800; }
+.kx-st-tuile.fort { background: #242426; color: #fff; } .kx-st-tuile.fort strong { color: #ffd65a; }
+.dark .kx-st-tuile { background: #2d2d30; color: #fff; } .dark .kx-st-tuile.fort { background: #ffd65a; color: #242426; } .dark .kx-st-tuile.fort strong { color: #242426; }
+.kx-st-rangee { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.kx-st-choix { border: 1px solid #ddd8c8; background: #fff; color: #242426; border-radius: 999px; padding: .55rem .9rem; font-weight: 700; font-size: .85rem; cursor: pointer; }
+.kx-st-choix.choisie { background: #242426; border-color: #242426; color: #fff; }
+.dark .kx-st-choix.choisie { background: #ffd65a; border-color: #ffd65a; color: #242426; }
+.kx-st-choix b { background: #ffd65a; color: #242426; border-radius: 999px; padding: 0 .5rem; margin-left: .4rem; }
+.kx-st-champs { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .6rem; }
+.kx-st-champs label { display: flex; flex-direction: column; gap: .25rem; font-size: .75rem; font-weight: 600; }
+.kx-st-champs input, .kx-st-mois { font-size: 16px; padding: .6rem .8rem; border: 1px solid #ddd8c8; border-radius: .9rem; background: #fff; color: #242426; min-width: 0; }
+.kx-st-principal { width: 100%; margin-top: .9rem; border-radius: 999px; background: #ffd65a; color: #242426; font-weight: 800; padding: .8rem; cursor: pointer; }
+.kx-st-ligne { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .4rem .8rem; border-top: 1px solid rgba(128,128,128,.2); padding: .7rem 0; font-size: .875rem; }
+.kx-st-ligne small { display: block; opacity: .7; }
+.kx-st-ligne select, .kx-st-petit { border: 1px solid #ddd8c8; background: #fff; color: #242426; border-radius: 999px; padding: .35rem .75rem; font-size: .8rem; cursor: pointer; }
+[data-panneau][hidden] { display: none !important; }
+/* Le setter n'a que sa page : tout ce qui touche aux ventes est retiré. */
+body.kx-setter :is(#btn-header-chat, #btn-floating-chat-bubble, #btn-refresh, #btn-global-search-open, #btn-header-red-phone, #btn-admin-notif, #mobile-bottom-nav, #btn-nav-sale) { display: none !important; }

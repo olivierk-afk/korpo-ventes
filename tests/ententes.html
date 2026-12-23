@@ -8,7 +8,7 @@ let ko = 0;
 const note = (ok, texte) => { if (!ok) ko++; const li = document.createElement('li'); li.className = ok ? 'ok' : 'ko'; li.textContent = (ok ? '✓ ' : '✗ ') + texte; document.getElementById('liste').append(li); };
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const lignes = [], courriels = [];
+const lignes = [], courriels = [], fiches = [], profils = {};
 let modeles = [{ nom: 'Entente', actif: true, blocs: [
   { type: 'couverture', titre: 'Entente avec {{entreprise}}', sousTitre: 'Le {{date}}', image: 'illu:toiture' },
   { type: 'texte', texte: '# Entente d’essai\nEntre Korpo et {{entreprise}} à {{commission}} %.\n- Point <script>alert(1)</scr' + 'ipt>' },
@@ -18,10 +18,12 @@ let modeles = [{ nom: 'Entente', actif: true, blocs: [
 const db = {
   entreprise: async (id) => (id === 'e1' ? { id: 'e1', nom: 'Toitures Essai' } : null),
   modeles: async () => modeles,
+  entreprises: async () => fiches, ajouterEntreprise: async (nom) => { const f = { id: 'f' + (fiches.length + 1), nom }; fiches.push(f); return f; },
+  profil: async (nom) => profils[nom], enregistrerProfil: async (nom, v) => { profils[nom] = v; },
   inserer: async (l) => { const x = { id: 'n' + (lignes.length + 1), code_essais: 0, code_envois: 0, ...l }; lignes.push(x); return { ...x }; },
   parJeton: async (h) => { const x = lignes.find((l) => l.jeton_hash === h); return x ? { ...x } : null; },
   maj: async (id, patch, depuis) => { const x = lignes.find((l) => l.id === id && depuis.includes(l.statut)); if (!x) return null; Object.assign(x, patch); return { ...x }; },
-  annulerAutres: async (ent, sauf) => lignes.forEach((l) => { if (l.entreprise_id === ent && l.id !== sauf && l.statut !== 'signee') l.statut = 'annulee'; }),
+  annulerAutres: async (ent, sauf, nom) => lignes.forEach((l) => { if (l.entreprise_id === ent && (ent || l.entreprise_nom === nom) && l.id !== sauf && l.statut !== 'signee') l.statut = 'annulee'; }),
 };
 let heure = Date.now(), courrielMarche = true;
 const deps = (admin) => ({ db, admin, site: 'https://exemple.test', ip: '203.0.113.5', agent: 'essai', maintenant: () => new Date(heure), courriel: async (m) => { if (courrielMarche) courriels.push(m); return courrielMarche; } });
@@ -29,10 +31,11 @@ const patron = { nom: 'Direction Essai', courriel: 'direction@essai.test' };
 const public_ = (corps) => traiter(corps, deps(null));
 const jetonDe = (m) => m.html.match(/signer\.html#([0-9a-f]{64})/)[1];
 const codeDe = (m) => m.subject.match(/^\d{6}/)[0];
-const envoi = { action: 'envoyer', entrepriseId: 'e1', courriel: 'client@essai.test', commission: 12.5, caution: true };
+const envoi = { action: 'envoyer', entrepriseId: 'e1', courriel: 'client@essai.test', commission: 12.5, frais: 750, caution: true };
 
 try {
   note((await public_(envoi)).statut === 403, 'envoi refusé sans administrateur');
+  note((await traiter({ ...envoi, frais: 499 }, deps(patron))).statut === 400 && (await traiter({ ...envoi, frais: 1001 }, deps(patron))).statut === 400 && (await traiter({ ...envoi, frais: undefined }, deps(patron))).statut === 400 && !courriels.length, 'frais de gestion obligatoires, entre 500 $ et 1 000 $');
   modeles[0].blocs.push({ type: 'texte', texte: '[montant à fixer]' });
   let r = await traiter(envoi, deps(patron));
   note(r.statut === 400 && /montant à fixer/.test(r.corps.erreur) && !courriels.length, 'envoi bloqué tant qu’un champ entre crochets reste');
@@ -68,7 +71,7 @@ try {
   const code = codeDe(courriels.at(-1));
   note(courriels.at(-1).to === 'client@essai.test', 'le code part au courriel du signataire');
   note((await public_({ action: 'code', jeton })).statut === 429, 'un deuxième code immédiat est refusé');
-  const valeurs = { entreprise: 'Toitures Essai inc.', neq: '1100000000', rbq: '', adresse: '1 rue Fictive', nom: 'Personne Essai', titre: 'Présidence' };
+  const valeurs = { entreprise: 'Toitures Essai inc.', neq: '1100000000', rbq: 'aucune', adresse: '1 rue Fictive', nom: 'Personne Essai', titre: 'Présidence' };
   for (const [k, v] of Object.entries(valeurs)) $('f-' + k).value = v;
   const dessiner = (id) => {
     const c = $(id), b = c.getBoundingClientRect();
@@ -78,9 +81,12 @@ try {
   const soumettre = async () => { recu = null; $('signer').click(); await pause(500); return recu; };
   $('code').value = code;
   $('ok').checked = true;
-  note((await soumettre()).statut === 400, 'signature refusée sans dessin');
+  const bloque = async () => (await soumettre()) === null && /tous les champs/i.test($('message').textContent);
+  note(await bloque(), 'signature refusée sans dessin');
   dessiner('s-client');
-  note(/caution/i.test((await soumettre()).corps.erreur), 'signature refusée sans la caution distincte');
+  note(await bloque(), 'signature refusée tant que la caution n’est pas remplie');
+  note(/caution/i.test((await public_({ action: 'signer', jeton, code, consentement: true, identite: valeurs, signature: 'data:image/png;base64,' + 'A'.repeat(600) })).corps.erreur), 'le serveur refuse aussi sans la caution distincte');
+  note((await public_({ action: 'signer', jeton, code, consentement: true, identite: { ...valeurs, rbq: '' }, signature: 'data:image/png;base64,' + 'A'.repeat(600) })).statut === 400, 'le serveur exige aussi la licence RBQ');
   $('c-nom').value = 'Caution Essai'; $('c-adresse').value = '2 rue Fictive'; $('c-ok').checked = true; dessiner('s-caution');
   $('code').value = code === '000000' ? '111111' : '000000';
   note((await soumettre()).statut === 403 && lignes[1].code_essais === 1, 'mauvais code refusé et compté');
@@ -100,6 +106,111 @@ try {
   const faux = { action: 'signer', jeton: autre, consentement: true, identite: valeurs, signature: 'data:image/png;base64,' + 'A'.repeat(600), cautionSignee: { nom: 'a', adresse: 'b', consentement: true, signature: 'data:image/png;base64,' + 'A'.repeat(600) } };
   for (let i = 0; i < 5; i++) await public_({ ...faux, code: mauvais });
   note((await public_({ ...faux, code: bon })).statut === 429, 'après 5 mauvais codes, même le bon est refusé');
+  // Prospect : aucune fiche entreprise, champs pré-remplis, caution seulement sur demande
+  modeles[0].blocs.push({ type: 'texte', texte: 'NEQ {{neq}} · {{services}} · {{territoire}}' }, { type: 'texte', siCaution: true, texte: 'ANNEXE CAUTION' });
+  const prospect = { action: 'envoyer', entrepriseNom: 'Prospect Essai', courriel: 'prospect@essai.test', commission: 10, frais: 500, caution: false, infos: { neq: '2200000000', contact: 'Personne Contact', territoire: 'Rive-Nord' } };
+  r = await traiter(prospect, deps(patron));
+  const p = lignes.at(-1), texteP = JSON.stringify(p.documents);
+  note(r.corps.ok && p.entreprise_id === null && p.entreprise_nom === 'Prospect Essai', 'entente envoyée à un prospect, sans fiche entreprise');
+  note(texteP.includes('NEQ 2200000000') && texteP.includes('Rive-Nord') && texteP.includes('Tous les travaux') && !texteP.includes('ANNEXE CAUTION'), 'champs saisis et valeurs par défaut placés ; annexe de caution absente');
+  const ouvert = (await public_({ action: 'ouvrir', jeton: jetonDe(courriels.at(-1)) })).corps;
+  note(ouvert.prerempli.neq === '2200000000' && ouvert.prerempli.nom === 'Personne Contact', 'la page de signature reçoit les champs pré-remplis');
+  await traiter({ ...prospect, caution: true }, deps(patron));
+  note(p.statut === 'annulee' && JSON.stringify(lignes.at(-1).documents).includes('ANNEXE CAUTION'), 'nouvel envoi au même prospect : remplace le premier, avec l’annexe de caution');
+
+  // Remplissage dans le document, comme un formulaire à signer
+  modeles = [{ nom: 'Cases', actif: true, blocs: [{ type: 'texte', texte: 'NEQ : {{neq}} · RBQ : {{rbq}} · Adresse : {{adresse}}\nPar {{contact}}, {{titre}} ({{contact}})' }] }];
+  await traiter({ action: 'envoyer', entrepriseNom: 'Cases Essai', courriel: 'cases@essai.test', commission: 9, frais: 1000 }, deps(patron));
+  const jc = jetonDe(courriels.at(-1));
+  cadre.src = '../signer.html?essai=cases' + heure + '#' + jc;
+  await new Promise((ok) => (cadre.onload = ok));
+  await pause(600);
+  {
+    const w2 = cadre.contentWindow, d = w2.document, g = d.getElementById('guide');
+    const cases = () => [...d.querySelectorAll('.champ-doc')];
+    const ecrire = (el, v) => { el.value = v; el.dispatchEvent(new w2.Event('input', { bubbles: true })); };
+    note(cases().length === 6 && !d.getElementById('documents').textContent.includes('⟦') && d.getElementById('f-neq').hidden, 'les champs du client sont des cases dans le document, sans doublon plus bas');
+    note(!g.hidden && /Commencer/.test(g.textContent), 'la bulle invite à commencer');
+    g.click();
+    note(d.activeElement === cases()[0] && /Remplir/.test(g.textContent), 'la bulle mène à la première case');
+    ecrire(cases()[0], '3300000000');
+    note(/Passer au suivant/.test(g.textContent), 'case remplie : « Passer au suivant »');
+    g.click();
+    note(d.activeElement === cases()[1], 'la bulle passe à la case suivante');
+    g.click();
+    note(d.activeElement === cases()[1] && /Remplir/.test(g.textContent), 'la licence RBQ est obligatoire : impossible de la sauter');
+    ecrire(cases()[1], 'aucune');
+    g.click();
+    note(d.activeElement === cases()[2], 'RBQ remplie : case suivante');
+    cases()[4].focus(); ecrire(cases()[4], 'Gérance');
+    note(/oublié plus haut/.test(g.textContent), 'une case remplie plus bas : la bulle signale l’oubli');
+    g.click();
+    note(d.activeElement === cases()[2], 'la bulle ramène au premier champ vide');
+    d.getElementById('formulaire').requestSubmit(); await pause(300);
+    note(/tous les champs/i.test(d.getElementById('message').textContent) && d.getElementById('fini').hidden, 'signature bloquée tant qu’un champ est vide');
+    ecrire(cases()[2], '5 rue des Cases'); ecrire(cases()[3], 'Signataire Cases');
+    note(cases()[5].value === 'Signataire Cases' && d.getElementById('f-nom').value === 'Signataire Cases', 'un champ répété se remplit partout');
+  }
+  await public_({ action: 'code', jeton: jc });
+  const rc = await public_({ action: 'signer', jeton: jc, code: codeDe(courriels.at(-1)), consentement: true, signature: 'data:image/png;base64,' + 'A'.repeat(600), identite: { entreprise: 'Cases inc.', neq: '3300000000', rbq: 'aucune', adresse: '5 rue des Cases\n## Clause ajoutée', nom: 'Signataire Cases', titre: 'Gérance' } });
+  note(rc.corps.ok && rc.corps.copie.includes('NEQ : 3300000000') && !rc.corps.copie.includes('⟦') && !rc.corps.copie.includes('<h3>Clause ajoutée'), 'la copie signée contient les réponses du client, sans pouvoir ajouter de clause');
+
+  // Choix interactifs
+  modeles = [{ nom: 'Offre', actif: true, blocs: [{ type: 'choix', titre: 'Offre', plusieurs: false, options: [{ nom: 'Route', prix: '{{commission}} %', desc: 'Terrain' }, { nom: 'Setter', prix: '25 $', desc: '' }] }] }];
+  await traiter({ action: 'envoyer', entrepriseNom: 'Choix Essai', courriel: 'choix@essai.test', commission: 9, frais: 600 }, deps(patron));
+  const jx = jetonDe(courriels.at(-1));
+  cadre.src = '../signer.html?essai=choix' + heure + '#' + jx;
+  await new Promise((ok) => (cadre.onload = ok));
+  await pause(600);
+  {
+    const d = cadre.contentDocument, g = d.getElementById('guide'), radios = [...d.querySelectorAll('.d-choix input')];
+    note(radios.length === 2 && radios[0].type === 'radio' && d.getElementById('documents').textContent.includes('9 %'), 'le client voit deux offres à cocher, avec le taux rempli');
+    g.click();
+    note(d.activeElement === d.querySelector('.d-choix') && /Remplir/.test(g.textContent), 'la bulle mène d’abord au choix');
+    radios[1].click();
+    note(/Passer au suivant/.test(g.textContent), 'offre cochée : « Passer au suivant »');
+  }
+  await public_({ action: 'code', jeton: jx });
+  const signe = (choix) => public_({ action: 'signer', jeton: jx, choix, code: codeDe(courriels.at(-1)), consentement: true, signature: 'data:image/png;base64,' + 'A'.repeat(600), identite: { entreprise: 'Choix inc.', neq: '1', rbq: 'aucune', adresse: 'a', nom: 'N', titre: 'T' } });
+  note((await signe([])).statut === 400 && (await signe([[0, 1]])).statut === 400 && (await signe([[7]])).statut === 400, 'signature refusée sans choix, avec deux choix ou une option inventée');
+  const rx = await signe([[1]]);
+  note(rx.corps.ok && rx.corps.copie.includes('Setter') && !rx.corps.copie.includes('Route</b>') && rx.corps.copie.includes('Choix du client') && lignes.at(-1).signature.choix[0].options[0] === 'Setter (25 $)', 'la copie signée garde seulement l’offre choisie');
+
+  {
+    const f = fiches.find((x) => x.nom === 'Cases Essai');
+    note(!!f && profils['Cases Essai'].billingEmail === 'cases@essai.test' && profils['Cases Essai'].contactName === 'Signataire Cases' && profils['Cases Essai'].notes.includes('NEQ : 3300000000') && lignes.find((l) => l.entreprise_nom === 'Cases Essai').entreprise_id === f.id,
+      'à la signature, la fiche partenaire est créée avec les renseignements du client');
+    note(fiches.filter((x) => x.nom === 'Cases Essai').length === 1, 'une seule fiche par entreprise');
+  }
+  // Plusieurs choix et conditions propres à chaque offre
+  const options = [{ nom: 'Route', prix: 'a', desc: '' }, { nom: 'Setter', prix: 'b', desc: '' }, { nom: 'Vendu', prix: 'c', desc: '' }];
+  const blocs = [{ type: 'choix', titre: 'Offres', plusieurs: true, options }, { type: 'texte', texte: 'Tronc commun' },
+    { type: 'chiffres', titre: 'Chiffres', items: [{ titre: '9 %', texte: 'x', siOption: 'Route' }, { titre: '25 $', texte: 'x', siOption: 'Setter' }, { titre: '100 $', texte: 'x', siOption: 'Vendu' }, { titre: '15 jours', texte: 'x' }] },
+    { type: 'texte', texte: 'Condition route', siOption: 'Route' }, { type: 'texte', texte: 'Condition setter', siOption: 'Setter' }, { type: 'texte', texte: 'Condition vendu', siOption: 'Vendu' }];
+  modeles = [{ nom: 'Offre', actif: true, blocs: [...blocs, { type: 'texte', texte: 'x', siOption: 'Disparue' }] }];
+  note((await traiter({ action: 'envoyer', entrepriseNom: 'Multi', courriel: 'multi@essai.test', commission: 9, frais: 600 }, deps(patron))).statut === 400, 'envoi refusé si un bloc dépend d’une option disparue');
+  modeles = [{ nom: 'Offre', actif: true, blocs }];
+  await traiter({ action: 'envoyer', entrepriseNom: 'Multi', courriel: 'multi@essai.test', commission: 9, frais: 600 }, deps(patron));
+  const jm = jetonDe(courriels.at(-1));
+  cadre.src = '../signer.html?essai=multi' + heure + '#' + jm;
+  await new Promise((ok) => (cadre.onload = ok));
+  await pause(600);
+  {
+    const d = cadre.contentDocument, cases = [...d.querySelectorAll('.d-choix input')];
+    const vues = () => [...d.querySelectorAll('section[data-si]')].filter((s) => !s.hidden).map((s) => s.dataset.si).join();
+    const montres = () => [...d.querySelectorAll('.d-chiffres>div')].filter((s) => !s.hidden).map((s) => s.querySelector('strong').textContent).join();
+    note(vues() === 'Route,Setter,Vendu', 'avant de choisir, toutes les conditions se lisent');
+    cases[0].click(); cases[2].click();
+    note(cases[0].checked && cases[2].checked && vues() === 'Route,Vendu', 'deux offres cochées : seules leurs conditions restent');
+    note(montres() === '9 %,100 $,15 jours', 'les chiffres clés suivent les offres cochées');
+    cases[0].click();
+    note(montres() === '100 $,15 jours', 'une seule offre cochée : ses chiffres seulement');
+    cases[0].click();
+  }
+  await public_({ action: 'code', jeton: jm });
+  const rm = await public_({ action: 'signer', jeton: jm, choix: [[0, 2]], code: codeDe(courriels.at(-1)), consentement: true, signature: 'data:image/png;base64,' + 'A'.repeat(600), identite: { entreprise: 'Multi inc.', neq: '1', rbq: 'aucune', adresse: 'a', nom: 'N', titre: 'T' } });
+  note(rm.corps.ok && rm.corps.copie.includes('Condition route') && rm.corps.copie.includes('Condition vendu') && !rm.corps.copie.includes('Condition setter') && !rm.corps.copie.includes('<strong>25 $</strong>') && rm.corps.copie.includes('<strong>100 $</strong>') && rm.corps.copie.includes('Tronc commun'), 'la copie signée garde seulement les conditions choisies');
+
   heure += 31 * 86400000;
   note((await public_({ action: 'ouvrir', jeton: autre })).statut === 410, 'lien expiré après 30 jours');
   note((await public_({ action: 'ouvrir', jeton })).corps.signee === true, 'la copie signée reste consultable');

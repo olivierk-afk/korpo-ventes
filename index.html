@@ -16,11 +16,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=20261222c3" />
-  <link rel="stylesheet" href="theme.css?v=20261222en2" />
+  <link rel="stylesheet" href="theme.css?v=20261222st2" />
   <script>
     (function() {
       try {
-        var UI_VER = '20261222en2';
+        var UI_VER = '20261222en13';
         if (localStorage.getItem('korpo_ui_ver') !== UI_VER) {
           localStorage.setItem('korpo_ui_ver', UI_VER);
           if ('caches' in window) {
@@ -2484,6 +2484,7 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-nouvelle-entente" onclick="openEntentes()" class="h-10 px-3.5 text-xs font-bold bg-white border border-slate-200 rounded-xl cursor-pointer">Nouvelle entente</button>
               <select id="admin-ent-period-filter" onchange="document.getElementById('admin-ent-specific-month')?.classList.toggle('hidden', this.value !== 'specific_month'); renderAdminEntreprises();" class="h-10 px-3.5 text-xs font-bold bg-slate-50 text-slate-800 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600 cursor-pointer">
                 <option value="this_month" selected>Ce mois</option>
                 <option value="last_month">Mois dernier</option>
@@ -3007,6 +3008,59 @@
 
 
 
+      <section id="tab-setter" class="ui ui-auto hidden space-y-4">
+        <h2 id="st-bonjour" class="text-xl font-extrabold text-slate-900">Mes rendez-vous</h2>
+        <div id="st-chiffres" class="kx-st-chiffres"></div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4">
+          <h3 class="text-sm font-extrabold text-slate-900 mb-3">Pour quelle entreprise appelez-vous ?</h3>
+          <div id="st-entreprises" class="kx-st-rangee"></div>
+        </div>
+        <form id="st-rdv" class="bg-white border border-slate-200 rounded-2xl p-4">
+          <h3 id="st-titre" class="text-sm font-extrabold text-slate-900 mb-3">Nouveau rendez-vous</h3>
+          <div class="kx-st-champs">
+            <label>Nom du prospect<input id="st-prospect" required maxlength="120"></label>
+            <label>Téléphone<input id="st-tel" type="tel" required maxlength="30"></label>
+            <label>Date et heure du rendez-vous<input id="st-quand" type="datetime-local" required></label>
+            <label>Note (facultatif)<input id="st-note" maxlength="300"></label>
+          </div>
+          <button type="submit" class="kx-st-principal">Booker le rendez-vous</button>
+        </form>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4">
+          <h3 class="text-sm font-extrabold text-slate-900 mb-1">Mes rendez-vous du mois</h3>
+          <div id="st-liste"></div>
+        </div>
+      </section>
+
+      <section id="tab-admin-setters" class="ui ui-auto hidden space-y-4">
+        <h2 class="text-xl font-extrabold text-slate-900">Setters</h2>
+        <div class="kx-st-rangee">
+          <button type="button" class="kx-st-choix choisie" data-onglet="rdv">Rendez-vous</button>
+          <button type="button" class="kx-st-choix" data-onglet="facture">Facturation</button>
+          <button type="button" class="kx-st-choix" data-onglet="setters">Setters</button>
+          <button type="button" class="kx-st-choix" data-onglet="offres">Offres</button>
+          <input id="sd-mois" type="month" aria-label="Mois" class="kx-st-mois">
+        </div>
+        <div id="sd-chiffres" class="kx-st-chiffres"></div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4" data-panneau="rdv"><div id="sd-rdv"></div></div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4" data-panneau="facture" hidden>
+          <h3 class="text-sm font-extrabold text-slate-900">À facturer (avant taxes)</h3><div id="sd-facture"></div>
+          <h3 class="text-sm font-extrabold text-slate-900 mt-4">Commissions à verser</h3><div id="sd-paie"></div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4" data-panneau="setters" hidden>
+          <div id="sd-setters"></div>
+          <form id="sd-ajout">
+            <div class="kx-st-champs">
+              <label>Nom<input id="sd-nom" required></label>
+              <label>Courriel<input id="sd-courriel" type="email" required></label>
+              <label>Commission par RDV booké ($), offre à 25 $<input id="sd-prime-rdv" type="number" min="0" step="0.5" required></label>
+              <label>Commission par RDV vendu ($), offre à 100 $<input id="sd-prime-vente" type="number" min="0" step="0.5" required></label>
+            </div>
+            <button type="submit" class="kx-st-principal">Enregistrer le setter</button>
+          </form>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4" data-panneau="offres" hidden><div id="sd-offres"></div></div>
+      </section>
+
       </main>
     </div>
 
@@ -3053,7 +3107,7 @@
   <script src="js/07-app-vue-admin-vendeur.js?v=20261222c3" defer></script>
   <script src="js/08-notifications-push.js?v=20261222c3" defer></script>
   <script src="js/09-telephone-rouge.js?v=20261222c3" defer></script>
-  <script src="js/10-app-connexion-navigation.js?v=20261222c3" defer></script>
+  <script src="js/10-app-connexion-navigation.js?v=20261222st2" defer></script>
   <script src="js/11-kpi-tableau-affichage.js?v=20261222c3" defer></script>
   <script src="js/12-objectifs-clients.js?v=20261222c3" defer></script>
   <script src="js/13-notifications-temps-reel.js?v=20261222c3" defer></script>
@@ -3070,7 +3124,7 @@
   <script src="js/24-ventes-commissions-formulaire.js?v=20261222c3" defer></script>
   <script src="js/25-ventes-tableau-admin.js?v=20261222c3" defer></script>
   <script src="js/26-admin-tableau-de-bord.js?v=20261222c3" defer></script>
-  <script src="js/27-admin-releves-courriel.js?v=20261222en2" defer></script>
+  <script src="js/27-admin-releves-courriel.js?v=20261222en13" defer></script>
   <script src="js/28-outils-assistant-vocal.js?v=20261222c3" defer></script>
   <script src="js/29-outils-analyse-vocale.js?v=20261222c3" defer></script>
   <script src="js/30-finances.js?v=20261222c3" defer></script>
@@ -3078,7 +3132,7 @@
   <script src="js/32-app-session.js?v=20261222c3" defer></script>
   <script src="js/33-app-filtres-periodes.js?v=20261222c3" defer></script>
   <script src="js/34-recherche-globale.js?v=20261222c3" defer></script>
-  <script src="js/35-ventes-saisie.js?v=20261222en2" defer></script>
+  <script src="js/35-ventes-saisie.js?v=20261222en13" defer></script>
   <script src="js/36-ventes-import-csv.js?v=20261222c3" defer></script>
   <script src="js/37-admin-cloture-mois.js?v=20261222c3" defer></script>
   <script src="js/38-app-aide-mot-de-passe.js?v=20261222c3" defer></script>
@@ -3090,7 +3144,8 @@
   <script src="js/44-photo-profil.js?v=20261222c3" defer></script>
   <script src="js/45-taches.js?v=20261222c3" defer></script>
   <script src="js/46-periodes.js?v=20261222c3" defer></script>
-  <script src="js/47-ententes.js?v=20261222en2" defer></script>
+  <script src="js/47-ententes.js?v=20261222en13" defer></script>
+  <script src="js/48-setters.js?v=20261222st2" defer></script>
   <script src="js/99-demarrage.js?v=20261222c3" defer></script>
 
 
