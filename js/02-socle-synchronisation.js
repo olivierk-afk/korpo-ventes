@@ -35,7 +35,7 @@
     };
     // Magasins qu'un représentant (non admin) peut écrire : les autres sont réservés à l'admin (voir le RLS)
     const KV_REP_SHARED = new Set(['sale_audit', 'sale_bonus_overrides', 'sale_trash', 'carried_over_sales', 'daily_rdv_logs', 'rep_mileage_logs']);
-    const kvState = { ready: false, uid: null, last: {}, timers: {}, pending: {}, dirty: new Set(), lastHydrate: 0 };
+    const kvState = { ready: false, uid: null, last: {}, timers: {}, pending: {}, dirty: new Set(), ecrit: {}, lastHydrate: 0 };
     const kvOwner = (cfg) => (cfg.shared ? 'shared' : kvState.uid);
     const kvAllowed = (cfg) => !cfg.shared || currentProfile?.role === 'admin' || KV_REP_SHARED.has(cfg.store);
 
@@ -53,6 +53,7 @@
       return m.get('_') ?? [];
     }
     function kvSchedule(lsKey, raw) {
+      kvState.ecrit[lsKey] = Date.now();
       if (!kvState.ready) return;
       kvState.pending[lsKey] = raw;
       clearTimeout(kvState.timers[lsKey]);
@@ -114,6 +115,7 @@
     async function hydrateKv() {
       if (!currentUser || !currentProfile) return false;
       kvState.uid = currentUser.id;
+      const debut = Date.now();
       await kvFlush();
       let rows;
       try { rows = await fetchAllRows(() => sb.from(KV_TABLE).select('store,item_key,owner,value')); }
@@ -125,7 +127,8 @@
       for (const [lsKey, cfg] of Object.entries(KV_STORES)) {
         if (!kvAllowed(cfg)) continue;
         const owner = kvOwner(cfg), rawLocal = localStorage.getItem(lsKey);
-        if (kvState.dirty.has(lsKey)) continue; // écriture locale pas encore envoyée : on ne l'écrase pas
+        // Une écriture pas encore envoyée, ou faite pendant la lecture (ex. retour de l'appareil photo), n'est pas écrasée
+        if (kvState.dirty.has(lsKey) || kvState.pending[lsKey] !== undefined || (kvState.ecrit[lsKey] || 0) >= debut) continue;
         const db = new Map();
         rows.forEach(r => { if (r.store === cfg.store && r.owner === owner) db.set(r.item_key, r.value); });
         const local = rawLocal ? kvToEntries(cfg, rawLocal) : new Map();
@@ -147,7 +150,7 @@
     }
     function kvReset() {
       Object.values(kvState.timers).forEach(clearTimeout);
-      kvState.ready = false; kvState.uid = null; kvState.last = {}; kvState.timers = {}; kvState.pending = {}; kvState.dirty = new Set();
+      kvState.ready = false; kvState.uid = null; kvState.last = {}; kvState.timers = {}; kvState.pending = {}; kvState.dirty = new Set(); kvState.ecrit = {};
       ['korpo_personal_monthly_targets_v1', 'korpo_personal_comm_targets_v1', 'korpo_personal_bonus_pct_v1', 'korpo_read_mention_ids_v1', 'korpo_chat_last_seen_v1', 'korpo_profile_photo_v1', 'korpo_todo_tasks_v1']
         .forEach(k => { try { localStorage.removeItem(k); } catch (e) {} }); // pas de fuite entre comptes sur un même appareil
     }

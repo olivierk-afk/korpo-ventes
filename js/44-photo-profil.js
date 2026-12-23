@@ -63,7 +63,10 @@ document.getElementById('kx-photo-input')?.addEventListener('change', async (e) 
     lsSet(PHOTO_KEY, JSON.stringify({ [String(currentProfile.id)]: await reducePhoto(file) }));
     oublierPhotoDeFiche();
     renderProfilePhoto();
-    toast('Photo enregistrée ✓');
+    // « Enregistrée » seulement une fois reçue par la base : sinon la personne le sait et recommence
+    await kvFlush();
+    if (!kvState.ready || kvState.dirty.has(PHOTO_KEY)) toast('Photo gardée sur cet appareil, mais pas encore envoyée. Vérifiez la connexion et recommencez.', 'error');
+    else toast('Photo enregistrée ✓');
   } catch (err) {
     toast('Image illisible. Essayez une photo JPG ou PNG.', 'error');
   }

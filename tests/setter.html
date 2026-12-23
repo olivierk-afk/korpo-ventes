@@ -38,6 +38,7 @@
           t.unshift(l);
         }
         if (action === 'update') t.filter(vise).forEach((x) => { Object.assign(x, v); if (table === 'rdv_setter') x.vendu_le = x.statut === 'vendu' ? (x.vendu_le || new Date().toISOString()) : null; });
+        if (action === 'upsert' && table === 'korpo_store') t.push(...[].concat(v));
         if (action === 'upsert' && table === 'offres_setter') { const x = t.find((y) => y.entreprise_id === v.entreprise_id); x ? Object.assign(x, v) : t.push({ ...v }); }
         if (action === 'delete') base[table] = t.filter((x) => !vise(x));
         let lignes = estSetter() && interdit.includes(table) ? [] : (action === 'select' ? t.filter(vise) : t);
@@ -119,10 +120,16 @@
   note(visible('sd-setters') && $('sd-setters').textContent.includes('sam@essai.test'), 'direction : les setters sont dans la page Équipe');
   const carte = () => w.document.getElementById('setter-card-s1');
   note(!!carte() && carte().querySelector('[data-champ]').offsetParent === null, 'direction : la fiche du setter est fermée');
-  carte().querySelector('b').click(); await pause(200);
+  carte().querySelector('h4').click(); await pause(200);
   note(carte().classList.contains('kx-ouverte') && carte().querySelector('[data-champ="prime_rdv"]').offsetParent !== null, 'direction : un clic l’ouvre en fenêtre');
   const boite = carte().getBoundingClientRect();
+  console.log('BOITE', JSON.stringify([boite.left, boite.top, boite.right, boite.bottom, w.innerWidth, w.innerHeight]));
   note(boite.top >= 0 && boite.left >= 0 && boite.bottom <= w.innerHeight + 1 && Math.abs((boite.left + boite.right) / 2 - w.innerWidth / 2) < 20, 'direction : la fenêtre est centrée à l’écran');
+  const dessus = w.document.elementFromPoint((boite.left + boite.right) / 2, boite.top + 60);
+  note(carte().contains(dessus), 'direction : la fiche du setter s’affiche au premier plan');
+  note(['RDV bookés', 'Taux de vente', 'Solde à verser', 'Relevé'].every((m) => carte().textContent.includes(m)) && !!carte().querySelector('input[data-photo-type]'), 'direction : mêmes blocs que la fiche d’un représentant, avec photo');
+  w.confirm = () => true; carte().querySelector('[data-releve]').click(); await pause(400); w.document.querySelector('#st-releve [data-r="payer"]')?.click(); await pause(700);
+  note((base.korpo_store || []).some((l) => l.store === 'setter_paie') && carte().textContent.includes('0 RDV non payé'), 'direction : le relevé marque les rendez-vous payés');
   carte().querySelector('[data-champ="prime_rdv"]').value = '11'; carte().querySelector('[data-enregistrer]').click(); await pause(500);
   note(Number(base.setters.find((s) => s.id === 's1').prime_rdv) === 11 && carte().classList.contains('kx-ouverte'), 'direction : enregistrer garde la fenêtre ouverte');
   w.document.getElementById('kx-voile').click(); await pause(100);

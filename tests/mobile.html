@@ -72,6 +72,10 @@ iframe{display:block;border:0;width:390px;height:min(780px,calc(100vh - 70px))}
   note(vu($('mb-nav')) && !vu($('mobile-bottom-nav-grid')), 'une seule barre du bas');
   note(vu($('mb-objectif')) && $('mb-objectif').textContent.includes('Vendu'), 'accueil : carte d’objectif');
   note(!vu($('kx-hype')) && !vu($('kx-rdv')), 'accueil : ancien bandeau masqué');
+      // Photo choisie pendant une resynchronisation (retour de l'appareil photo) : elle reste et part à la base
+      { const image = 'data:image/jpeg;base64,' + 'A'.repeat(200);
+        const lecture = w.hydrateKv(); w.eval(`lsSet('korpo_profile_photo_v1', JSON.stringify({ [currentProfile.id]: '${image}' }))`); await lecture; await pause(200);
+        note(w.getProfilePhoto() === image, 'photo choisie pendant une resynchronisation : elle n’est pas effacée'); }
   nav('tab-mes-ventes').click(); await pause(700);
   note(vu($('mb-ventes')) && $('mb-ventes').querySelectorAll('[data-vente]').length > 0, 'ventes : liste');
   $('mb-ventes').querySelector('[data-filtre="payees"]').click();

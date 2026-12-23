@@ -85,36 +85,158 @@
         }).join('') || 'Aucune entreprise partenaire.';
       }
 
-      // Liste des setters, affichée dans la page Équipe avec les représentants.
+      // ---------- Page Équipe : la même fiche que pour un représentant ----------
+      // Les rendez-vous payés sont notés dans korpo_store (réservé à l'administrateur), un par rendez-vous.
+      const fm = (n) => (typeof fmtMoney === 'function' ? fmtMoney(n) : argent(n));
+      const somme = (l) => Math.round(l.reduce((t, r) => t + Number(r.prime), 0) * 100) / 100;
+      const periode = () => getAdminSubTabMonths($('admin-rep-period-filter')?.value || 'this_month');
+      const dans = (date, mois) => Boolean(date) && (!mois.length || mois.includes(moisDe(date)));
+      const gagne = (r, mois) => (r.offre === 'rdv' ? r.statut !== 'annule' && dans(r.booke_le, mois) : r.statut === 'vendu' && dans(r.vendu_le, mois));
+      let payes = {}, rendu = 0;
+
+      function bilan(s) {
+        const mois = periode(), miens = rdvs.filter((r) => r.setter_id === s.id);
+        const bookes = miens.filter((r) => r.statut !== 'annule' && dans(r.booke_le, mois));
+        const vendus = miens.filter((r) => r.statut === 'vendu' && dans(r.vendu_le, mois));
+        const lignes = miens.filter((r) => gagne(r, mois));
+        const aVerser = lignes.filter((r) => !payes[r.id]);
+        return { mois, bookes, vendus, lignes, aVerser, gagne: somme(lignes), verse: somme(lignes.filter((r) => payes[r.id])), solde: somme(aVerser) };
+      }
+
+      const indicateur = (titre, valeur, detail) => `<div class="korpo-subpanel bg-slate-50/90 rounded-2xl border border-slate-200/70 p-3 flex flex-col justify-between">
+        <span class="text-[10.5px] font-bold text-slate-400">${titre}</span><div class="mt-1"><strong class="text-sm font-extrabold text-slate-900 tabular-nums">${valeur}</strong><span class="text-[10px] text-slate-500 block">${detail}</span></div></div>`;
+      const champ = (nom, titre, valeur, pas) => `<div><label class="block text-[10.5px] font-bold text-slate-600 mb-1">${titre}</label>
+        <input type="number" min="0" step="${pas}" data-champ="${nom}" value="${esc(valeur)}" class="w-full px-3 text-xs font-extrabold bg-white border border-slate-200 tabular-nums" /></div>`;
+      const texte = (nom, titre, valeur, type, exemple) => `<div><label class="block text-[10.5px] font-bold text-slate-500 mb-1">${titre}</label>
+        <input type="${type}" data-champ="${nom}" value="${esc(valeur)}" placeholder="${exemple}" class="w-full px-3 text-xs bg-white border border-slate-200" /></div>`;
+
+      function fiche(s) {
+        const b = bilan(s), prof = getRepProfilesStore()[s.id] || {};
+        const objectif = Number(prof.objRdv || 0) * Math.max(1, b.mois.length);
+        const pct = objectif > 0 && b.mois.length ? Math.round((b.bookes.length / objectif) * 100) : null;
+        const taux = b.bookes.length ? (b.vendus.length / b.bookes.length) * 100 : 0;
+        return `<div id="setter-card-${esc(s.id)}" class="korpo-entity-card bg-white rounded-3xl border border-slate-200/90 p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-5 text-left">
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-slate-100">
+              <div class="flex items-center gap-3 min-w-0">
+                ${entityPhotoHtml('rep', s.id, s.nom)}
+                <div class="min-w-0"><div class="flex flex-wrap items-center gap-1.5"><h4 class="text-base font-extrabold text-slate-900 truncate">${esc(s.nom)}</h4>
+                  <span class="text-[10.5px] font-bold px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200">Setter${s.actif ? '' : ' · désactivé'}</span></div>
+                  <div class="text-xs text-slate-500 truncate">${esc(s.courriel)}</div></div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-releve="${esc(s.id)}" class="h-8 px-3 text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl cursor-pointer">🧾 Relevé</button>
+                <button type="button" data-taux="${esc(s.id)}" class="h-8 px-3 text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 rounded-xl cursor-pointer">Taux</button>
+                <button type="button" data-retirer="${esc(s.id)}" title="Retirer de l'équipe" class="h-8 w-8 text-xs font-bold text-slate-400 hover:text-rose-600 rounded-xl cursor-pointer">✕</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              ${indicateur('RDV bookés', b.bookes.length, `${b.vendus.length} vendu(s)`)}
+              ${indicateur('Taux de vente', `${taux.toFixed(1)} %`, `${b.vendus.length}/${b.bookes.length} RDV`)}
+              ${indicateur('Commissions', fm(b.gagne), `Versé ${fm(b.verse)}`)}
+              ${indicateur('Solde à verser', fm(b.solde), `${b.aVerser.length} RDV non payé(s)`)}
+            </div>
+            ${pct === null ? '' : `<div class="space-y-1.5"><div class="flex items-center justify-between text-[11px] font-bold tabular-nums"><span class="text-slate-600">Target : ${b.bookes.length} / ${objectif} RDV</span><span class="text-indigo-700 font-extrabold">${pct} %</span></div>
+              <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full ${progressColor(pct)} rounded-full" style="width:${Math.min(100, pct)}%"></div></div></div>`}
+            <div class="korpo-subpanel rounded-2xl bg-slate-50/90 border border-slate-200/80 p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              ${champ('prime_rdv', 'Commission par RDV booké ($), offre à 25 $', s.prime_rdv, '0.5')}
+              ${champ('prime_vente', 'Commission par RDV vendu ($), offre à 100 $', s.prime_vente, '0.5')}
+              ${champ('objRdv', 'Obj. RDV (par mois)', prof.objRdv || '', '1')}
+              ${champ('objComm', 'Obj. Comm. ($/mois)', prof.objComm || '', '50')}
+            </div>
+            <details class="korpo-card-accordion korpo-subpanel rounded-2xl bg-slate-50/80 border border-slate-200/80 overflow-hidden">
+              <summary class="px-3.5 py-2.5 flex items-center justify-between text-xs font-bold text-slate-700"><span>📱 Nom, téléphone &amp; notes de paie${prof.phone ? ` (${esc(prof.phone)})` : ''}</span><span class="korpo-acc-chevron text-[10px] text-slate-400">▼</span></summary>
+              <div class="p-3.5 pt-2 border-t border-slate-200/70 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                ${texte('nom', 'Prénom / Nom', s.nom, 'text', '')}
+                ${texte('phone', 'Téléphone cellulaire', prof.phone || '', 'tel', 'Ex. 514-555-0199')}
+                ${texte('notes', 'Entité / Notes de paie', prof.notes || '', 'text', 'Ex. Inc. inscrit aux taxes...')}
+              </div>
+            </details>
+          </div>
+          <div class="pt-3.5 border-t border-slate-100 flex items-center justify-between gap-2">
+            <button type="button" data-actif="${esc(s.id)}" class="h-9 px-3 text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200 rounded-xl cursor-pointer">${s.actif ? 'Désactiver son accès' : 'Réactiver son accès'}</button>
+            <button type="button" data-enregistrer="${esc(s.id)}" class="h-9 px-4 text-xs font-extrabold text-white bg-slate-900 rounded-xl cursor-pointer">✓ Enregistrer le profil</button>
+          </div>
+        </div>`;
+      }
+
       async function renderEquipeSetters() {
         if (currentProfile?.role !== 'admin') return;
-        setters = await lire(sb.from('setters').select('*').order('nom'));
-        $('sd-setters').innerHTML = setters.map((s) => `<div id="setter-card-${esc(s.id)}" class="korpo-entity-card bg-white rounded-3xl border border-slate-200/90 p-5 text-left">
-          <div><div><b>${esc(s.nom)}</b> <span class="kx-st-petit">Setter${s.actif ? '' : ' · désactivé'}</span><small style="display:block;opacity:.7">${esc(s.courriel)}</small></div></div>
-          <div class="kx-st-champs" style="margin-top:1rem">
-            <label>Nom<input data-champ="nom" value="${esc(s.nom)}"></label>
-            <label>Commission par RDV booké ($), offre à 25 $<input data-champ="prime_rdv" type="number" min="0" step="0.5" value="${esc(s.prime_rdv)}"></label>
-            <label>Commission par RDV vendu ($), offre à 100 $<input data-champ="prime_vente" type="number" min="0" step="0.5" value="${esc(s.prime_vente)}"></label>
-          </div>
-          <div><button type="button" class="kx-st-principal" data-enregistrer="${esc(s.id)}">Enregistrer le setter</button>
-          <button type="button" class="kx-st-petit" style="margin-top:.6rem" data-actif="${esc(s.id)}">${s.actif ? 'Désactiver son accès' : 'Réactiver son accès'}</button></div>
-        </div>`).join('') || '<p>Aucun setter pour le moment. Ajoutez-en un avec « Nouveau membre ».</p>';
+        const tour = ++rendu;
+        const [liste, tous, noms, paie] = await Promise.all([
+          lire(sb.from('setters').select('*').order('nom')),
+          lire(sb.from('rdv_setter').select('*').order('booke_le', { ascending: false })),
+          lire(sb.from('entreprises').select('id,nom')),
+          lire(sb.from('korpo_store').select('item_key,value').eq('store', 'setter_paie')),
+        ]);
+        if (tour !== rendu) return; // un rendu plus récent est en route
+        setters = liste; rdvs = tous; entreprises = noms;
+        payes = Object.fromEntries(paie.map((l) => [l.item_key, l.value]));
+        $('sd-setters').innerHTML = setters.map(fiche).join('') || '<p>Aucun setter pour le moment. Ajoutez-en un avec « Nouveau membre ».</p>';
+      }
+
+      // ---------- Relevé ----------
+      function releve(id) {
+        const s = setters.find((x) => x.id === id), b = bilan(s);
+        const titre = `Relevé — ${s.nom} — ${$('admin-rep-period-filter')?.selectedOptions[0]?.textContent || ''}`;
+        const rangs = b.lignes.map((r) => `<tr><td>${esc(quand(r.rdv_le))}</td><td>${esc(r.prospect)}</td><td>${esc(entreprises.find((e) => e.id === r.entreprise_id)?.nom || '—')}</td><td>${STATUTS[r.statut]}</td><td>${payes[r.id] ? 'Payé' : 'À payer'}</td><td style="text-align:right">${fm(r.prime)}</td></tr>`).join('');
+        const doc = `<!doctype html><meta charset="utf-8"><style>body{font:14px system-ui,sans-serif;color:#111;margin:16px}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #ddd;padding:6px;text-align:left}</style>
+          <h2>${esc(titre)}</h2><table><tr><th>Rendez-vous</th><th>Prospect</th><th>Entreprise</th><th>Statut</th><th>Paie</th><th>Commission</th></tr>${rangs || '<tr><td colspan="6">Aucun rendez-vous payable sur la période.</td></tr>'}</table>
+          <p>Gagné : <b>${fm(b.gagne)}</b> · Versé : <b>${fm(b.verse)}</b> · Solde à verser : <b>${fm(b.solde)}</b></p>`;
+        $('st-releve')?.remove();
+        const d = document.createElement('dialog');
+        d.id = 'st-releve';
+        d.innerHTML = `<iframe title="${esc(titre)}"></iframe><div><button type="button" data-r="fermer">Fermer</button><button type="button" data-r="imprimer">Imprimer / PDF</button>${b.aVerser.length ? `<button type="button" data-r="payer" class="kx-st-principal">Marquer ${fm(b.solde)} payé</button>` : ''}</div>`;
+        d.querySelector('iframe').srcdoc = doc;
+        document.body.append(d);
+        d.addEventListener('click', async (e) => {
+          const action = e.target.dataset.r;
+          if (action === 'fermer') d.close();
+          if (action === 'imprimer') d.querySelector('iframe').contentWindow.print();
+          if (action !== 'payer' || !confirm(`Marquer ${fm(b.solde)} comme versé à ${s.nom} ?`)) return;
+          e.target.disabled = true;
+          const le = new Date().toISOString();
+          await lire(sb.from('korpo_store').upsert(b.aVerser.map((r) => ({ store: 'setter_paie', owner: 'shared', item_key: r.id, value: { montant: Number(r.prime), le }, updated_at: le })), { onConflict: 'store,item_key,owner' }));
+          d.close();
+          toast('Paie enregistrée ✓');
+          renderEquipeSetters();
+        });
+        d.addEventListener('close', () => d.remove());
+        d.showModal();
       }
 
       $('eq-setters').addEventListener('click', async (e) => {
-        const { actif, enregistrer } = e.target.dataset;
+        const bouton = e.target.closest('button');
+        if (!bouton) return;
+        const { actif, enregistrer, retirer, taux } = bouton.dataset;
+        if (bouton.dataset.releve) return releve(bouton.dataset.releve);
+        if (taux) return $(`setter-card-${taux}`).querySelector('[data-champ="prime_rdv"]').focus();
         if (actif) {
           await lire(sb.from('setters').update({ actif: !setters.find((s) => s.id === actif).actif }).eq('id', actif));
           return renderEquipeSetters();
         }
+        if (retirer) {
+          const s = setters.find((x) => x.id === retirer);
+          if (rdvs.some((r) => r.setter_id === retirer)) return toast(`${s.nom} a des rendez-vous à son nom : désactivez son accès pour garder l’historique.`, 'error');
+          if (!confirm(`Retirer ${s.nom} de l’équipe ?`)) return;
+          await lire(sb.from('setters').delete().eq('id', retirer));
+          return renderEquipeSetters();
+        }
         if (!enregistrer) return;
-        const carte = $(`setter-card-${enregistrer}`), lu = (champ) => carte.querySelector(`[data-champ="${champ}"]`).value.trim();
-        if (!lu('nom') || !(Number(lu('prime_rdv')) >= 0) || !lu('prime_rdv') || !lu('prime_vente')) return toast('Remplissez le nom et les deux commissions.', 'error');
+        const carte = $(`setter-card-${enregistrer}`), lu = (nom) => carte.querySelector(`[data-champ="${nom}"]`).value.trim();
+        if (!lu('nom') || !lu('prime_rdv') || !lu('prime_vente') || !(Number(lu('prime_rdv')) >= 0) || !(Number(lu('prime_vente')) >= 0)) return toast('Remplissez le nom et les deux commissions.', 'error');
         // Les rendez-vous passés gardent la commission qu'ils avaient.
         await lire(sb.from('setters').update({ nom: lu('nom'), prime_rdv: Number(lu('prime_rdv')), prime_vente: Number(lu('prime_vente')) }).eq('id', enregistrer));
+        const profils = getRepProfilesStore();
+        profils[enregistrer] = { ...profils[enregistrer], phone: lu('phone'), notes: lu('notes'), objRdv: Number(lu('objRdv')) || 0, objComm: Number(lu('objComm')) || 0 };
+        saveRepProfilesStore(profils);
         toast('Setter enregistré ✓');
         renderEquipeSetters();
       });
+
+      // La période de la page et les photos redessinent les représentants : les setters suivent
+      const equipeDorigine = renderAdminEquipe;
+      renderAdminEquipe = function () { equipeDorigine(); renderEquipeSetters(); };
 
       const vue = $('tab-setter'), direction = $('tab-admin-setters');
       vue.addEventListener('click', async (e) => {

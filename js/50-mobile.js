@@ -74,7 +74,7 @@
     liens.innerHTML = ligne('btn-admin-notif', 'cloche', 'Notifications')
       + ligne('theme', 'lune', document.documentElement.classList.contains('dark') ? 'Mode clair' : 'Mode sombre')
       + groupe('aide', 'Aide', ligne('guide', '', 'Guide de démarrage') + ligne('glossaire', '', 'Glossaire'))
-      + groupe('compte', 'Mon compte', ligne('push', '', push) + faceId + ligne('btn-open-pwd', '', 'Mot de passe'))
+      + groupe('compte', 'Mon compte', ligne('push', '', push) + faceId + ligne('btn-open-pwd', '', 'Mot de passe') + ligne('kx-photo-input', '', 'Ma photo'))
       + (currentProfile?.role === 'admin' ? ligne('vue', 'vue', 'Passer en vue Admin') : '')
       + ligne('btn-logout', 'sortie', 'Déconnexion');
   }
@@ -89,6 +89,7 @@
         if (!a) return;
         e.stopPropagation();
         $('user-menu-dropdown')?.classList.add('hidden');
+        if (a === 'kx-photo-input') return $(a)?.click(); // le choix d'image doit suivre le toucher sans délai
         setTimeout(() => {
           if (a === 'theme') toggleColorTheme();
           else if (a === 'vue') toggleAdminViewMode();

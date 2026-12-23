@@ -474,7 +474,7 @@ html .ck-item:hover, html .ck-item.is-sel { background: rgba(255,214,90,.28); }
 .ck-empty { padding: 2.2rem; text-align: center; font-size: .82rem; color: var(--text-muted); }
 .ck-foot { display: flex; justify-content: space-between; gap: .5rem; padding: .55rem 1rem; border-top: 1px solid var(--hair); font-size: .68rem; color: var(--text-muted); }
 .nf { display: inline-block; position: relative; clip-path: inset(0 -.06em); font-variant-numeric: tabular-nums; -webkit-text-fill-color: transparent; }
-.nf::before { content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9"; position: absolute; top: 0; left: 0; right: 0; white-space: pre; text-align: center; -webkit-text-fill-color: currentColor; will-change: transform; }
+.nf::before { content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9"; position: absolute; top: 0; left: 0; right: 0; white-space: pre; text-align: center; -webkit-text-fill-color: currentColor; will-change: transform; }
 
 /* Barres d'avancement : on les déplace (transform), sans recalculer la mise en page à chaque image */
 html body #korpo-startup-splash { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: #161617 !important; }
@@ -866,7 +866,8 @@ body.kx-fiche-ouverte { overflow: hidden; }
 
   /* Ce que la maquette ne montre pas */
   body.kx-mob #mobile-bottom-nav-grid, body.kx-mob #kx-hype, body.kx-mob #ov-calendar-card, body.kx-mob .kx-grid > .kx-card:not(.kx-todo):not(#kx-rdv),
-  body.kx-mob #kx-rdv:not(.mb-ouvert), body.kx-mob #kx-todo-count, body.kx-mob .kx-photo-cam { display: none !important; }
+  body.kx-mob #kx-rdv:not(.mb-ouvert), body.kx-mob #kx-todo-count { display: none !important; }
+  body.kx-mob .kx-photo-cam { width: 1.35rem; height: 1.35rem; }
 
   /* Barre du bas : pilule sombre, « + » au centre */
   html body.kx-mob #mobile-bottom-nav { left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); padding: .4rem !important; border: 0 !important; border-radius: 999px; background: rgba(36,36,38,.93) !important; box-shadow: 0 12px 28px -12px rgba(0,0,0,.6); }
@@ -1059,3 +1060,13 @@ html body.kx-setter #btn-header-chat { display: inline-flex !important; }
 html.dark #ent-attente { background: #232325; border-color: #2e2e30; color: #f4f2ea; }
 html.dark #ent-attente li { border-color: rgba(255,255,255,.1); }
 html.dark #ent-attente button { border-color: #44444a; }
+
+/* Relevé d'un setter */
+#st-releve { width: min(46rem, calc(100vw - 1.25rem)); border: 0; border-radius: 22px; padding: .8rem; background: #fbf9ef; color: #242426; }
+#st-releve::backdrop { background: rgba(20,20,22,.55); }
+#st-releve iframe { width: 100%; height: min(28rem, 62vh); border: 0; border-radius: 14px; background: #fff; }
+#st-releve > div { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-top: .7rem; }
+#st-releve button { border-radius: 999px; padding: .6rem 1.1rem; font-size: .8rem; font-weight: 700; border: 1px solid #ddd8c8; cursor: pointer; width: auto; margin: 0; }
+html.dark #st-releve { background: #232325; color: #f4f2ea; }
+html body #admin-reps-cards-grid > .korpo-entity-card.kx-ouverte, html body #sd-setters > .korpo-entity-card.kx-ouverte { background: #fbf9ef !important; backdrop-filter: none; -webkit-backdrop-filter: none; justify-content: flex-start; }
+html.dark body #admin-reps-cards-grid > .korpo-entity-card.kx-ouverte, html.dark body #sd-setters > .korpo-entity-card.kx-ouverte { background: #1f1f21 !important; }
