@@ -89,17 +89,18 @@ function renderOverviewHero(d) {
   const moi = liste.findIndex(r => resolveKpiRepName(r.nom) === resolveKpiRepName(d.repName));
   renderOverviewMotivation(d, liste, moi, equipe);
 
-  // Répartition des commissions de la période
-  const somme = (liste) => liste.reduce((s, v) => s + Math.max(0, Number(v.commission_rep || 0)), 0);
-  const parts = [
-    ['Payé', somme(d.mySales.filter(v => v.statut_paiement === 'paye')), 's-sun'],
-    ['À verser', somme(d.mySales.filter(v => v.statut_paiement !== 'paye' && v.statut_depot === 'depot_recu')), 's-ink'],
-    ['En attente', somme(d.mySales.filter(v => v.statut_paiement !== 'paye' && v.statut_depot !== 'depot_recu')), 's-grey']
-  ];
+  // D'où viennent les commissions de la période : les trois plus grosses compagnies, puis le reste
+  const parCompagnie = {};
+  d.mySales.forEach(v => {
+    const nom = v.entreprise_nom || state.entreprises.find(e => String(e.id) === String(v.entreprise_id))?.nom || 'Autre';
+    parCompagnie[nom] = (parCompagnie[nom] || 0) + Math.max(0, Number(v.commission_rep || 0));
+  });
+  const classees = Object.entries(parCompagnie).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  const parts = classees.length > 4 ? [...classees.slice(0, 3), ['Autres', classees.slice(3).reduce((s, p) => s + p[1], 0)]] : classees;
   const total = parts.reduce((s, p) => s + p[1], 0);
-  const pct = (v) => total > 0 ? Math.round((v / total) * 100) : 0;
-  $('kx-stack').innerHTML = parts.map(([l, v, c]) =>
-    `<div style="flex:${Math.max(pct(v), 18)}"><span>${pct(v)} %</span><b class="${c}" title="${l} : ${fmtMoney(v)}">${l}</b></div>`).join('');
+  $('kx-stack').innerHTML = parts.map(([nom, v], i) =>
+    `<div style="flex:${Math.max(Math.round(v / total * 100), 18)}"><span>${fmtMoney0(v)}</span><b class="${['s-sun', 's-ink', 's-grey', 's-sun'][i]}" title="${esc(nom)} : ${fmtMoney(v)} (${Math.round(v / total * 100)} %)">${esc(nom)}</b></div>`).join('')
+    || '<div style="flex:1">Aucune commission sur cette période.</div>';
 
   const attente = d.pendingSales.slice(0, 5);
   $('kx-todo-count').dataset.depots = String(d.pendingSales.length);

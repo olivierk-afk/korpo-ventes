@@ -475,6 +475,8 @@
     const avecBarre = media.matches && !!currentProfile && currentProfile.role !== 'setter';
     document.body.classList.toggle('kx-nav5', avecBarre);
     if (avecBarre) barre();
+    // Le calendrier de la direction se dessine selon l'écran
+    if (!oui) korpoSafe('renderOverviewCalendar', () => renderOverviewCalendar());
     if (!oui) {
       placerPeriode(false);
       formulaire();

@@ -157,6 +157,11 @@
       const blocs = ['#kpi-select-rep', '#kpi-team-liste', '#kpi-entreprises-cards', '#kpi-client-objectives-section'].filter(vu);
       note(role === 'rep' ? !blocs.length && vu('#kpi-summary-cards') && !d.querySelector('[data-tab="tab-outils"].kx-rb') : blocs.length === 4, role + ' : page KPI' + (role === 'rep' ? ' limitée à ses chiffres' : ' complète')); }
 
+    // Accueil : le bloc Commissions nomme les compagnies, plus « payé / à verser / en attente »
+    { w.switchTab('tab-overview'); await pause(500);
+      const texte = w.document.getElementById('kx-stack').textContent;
+      note(!/Payé|À verser|En attente/.test(texte) && texte.trim().length > 0, role + ' : commissions par compagnie à l’accueil'); }
+
     // Directeur : la tuile montre la part des représentants, le relevé suit la période, la dictée sépare compagnie et client
     if (role === 'admin') {
       const $ = (id) => w.document.getElementById(id);

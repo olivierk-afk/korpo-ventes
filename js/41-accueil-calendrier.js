@@ -78,6 +78,25 @@
 
       labelEl.textContent = formatYearMonthLabelFr(_ovCalendarYm);
 
+      // Direction sur téléphone : le même calendrier que les représentants (semaine dès lundi, jaune et noir)
+      const telephone = document.body.classList.contains('kx-nav5') && currentProfile?.role === 'admin';
+      grid.className = telephone ? 'mb-cal' : 'grid grid-cols-7 gap-1 sm:gap-2';
+      document.getElementById('ov-cal-pied')?.remove();
+      if (telephone) {
+        let total = 0;
+        const jours = Array.from({ length: daysInMonth }, (_, i) => {
+          const cle = `${_ovCalendarYm}-${String(i + 1).padStart(2, '0')}`;
+          const { nbVentes: n, montantComm: comm } = getDailyStatsForCalendarDay(cle);
+          total += comm;
+          const court = comm < 1000 ? `${Math.round(comm)} $` : `${(comm / 1000).toFixed(1).replace('.', ',')} k`;
+          return `<button type="button" onclick="openOverviewCalendarDayModal('${cle}')" class="${n > 1 ? 'g' : n ? 'v' : ''}${cle > todayStr ? ' x' : ''}">${i + 1}${comm > 0 ? `<small>${court}</small>` : ''}</button>`;
+        }).join('');
+        grid.innerHTML = ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((j) => `<b>${j}</b>`).join('')
+          + '<span class="vide"></span>'.repeat((firstDow + 6) % 7) + jours;
+        grid.insertAdjacentHTML('afterend', `<p id="ov-cal-pied" class="mb-vide">Commission du mois : ${fmtMoney0(total)} · jaune : une vente · noir : deux et plus</p>`);
+        return;
+      }
+
       const cells = [];
       for (let i = 0; i < firstDow; i++) {
         cells.push(`<div class="ov-cal-day is-empty"></div>`);

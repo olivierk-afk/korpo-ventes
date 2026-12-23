@@ -1367,3 +1367,11 @@ html body .kx-perf-chiffres b.bon { color: #2f9e6b; }
   .kx-glisse { transition-duration: .16s; }
 }
 @keyframes kx-ouvre { from { opacity: .4; } }
+
+/* Direction sur téléphone : la carte « Mon mois » comme chez les représentants */
+html body.kx-nav5:not(.kx-mob) #ov-calendar-card { background: rgba(255,255,255,.85) !important; border: 1px solid #fff !important; border-radius: 22px !important; padding: 1rem !important; box-shadow: 0 6px 18px -12px rgba(0,0,0,.3) !important; color: #242426; }
+html.dark body.kx-nav5:not(.kx-mob) #ov-calendar-card { background: #232325 !important; border-color: #2e2e30 !important; color: #f4f2ea; }
+body.kx-nav5:not(.kx-mob) #ov-calendar-grid.mb-cal + .mb-vide, body.kx-nav5:not(.kx-mob) #ov-calendar-card .mb-vide { margin-top: .5rem; }
+body.kx-nav5:not(.kx-mob) #ov-calendar-card > .grid-cols-7:not(#ov-calendar-grid) { display: none; }
+html.dark body.kx-nav5:not(.kx-mob) .mb-cal button:not(.v):not(.g) { background: #2e2e30; color: #f4f2ea; }
+html.dark body.kx-nav5:not(.kx-mob) .mb-cal button.g { background: #f4f2ea; color: #242426; }
