@@ -23,7 +23,7 @@ function renderProfilePhoto() {
   // La photo mise sur sa propre fiche (Admin → Équipe) compte aussi
   const photo = getEntityPhoto('rep', currentProfile?.id);
   const initiales = (currentProfile?.nom || '').slice(0, 2).toUpperCase();
-  for (const id of ['kx-photo-face', 'header-avatar']) {
+  for (const id of ['kx-photo-face', 'st-photo-face', 'header-avatar']) {
     const el = document.getElementById(id);
     if (!el) continue;
     el.textContent = photo ? '' : initiales;
@@ -55,11 +55,12 @@ async function reducePhoto(file) {
   }
 }
 
-document.getElementById('kx-photo-input')?.addEventListener('change', async (e) => {
+async function choisirMaPhoto(e) {
   const file = e.target.files?.[0];
   e.target.value = '';
   if (!file) return;
   try {
+    if (currentProfile?.role === 'setter') return await enregistrerPhotoSetter(await reducePhoto(file));
     lsSet(PHOTO_KEY, JSON.stringify({ [String(currentProfile.id)]: await reducePhoto(file) }));
     oublierPhotoDeFiche();
     renderProfilePhoto();
@@ -70,7 +71,33 @@ document.getElementById('kx-photo-input')?.addEventListener('change', async (e) 
   } catch (err) {
     toast('Image illisible. Essayez une photo JPG ou PNG.', 'error');
   }
-});
+}
+for (const id of ['kx-photo-input', 'st-photo-input']) document.getElementById(id)?.addEventListener('change', choisirMaPhoto);
+
+// Un setter n'a pas la synchronisation de l'équipe : sa photo se lit et s'écrit directement.
+// La base ne lui ouvre que la sienne et celle que l'administrateur a mise sur sa fiche.
+async function chargerPhotoSetter() {
+  const moi = String(currentProfile?.id || '');
+  teamPhotos = {}; teamAjouts = {}; teamPhotosPour = '';
+  renderProfilePhoto();
+  const { data, error } = await sb.from('korpo_store').select('store,item_key,value').in('store', ['profile_photo', 'admin_photos']);
+  if (error || String(currentProfile?.id || '') !== moi) return;
+  for (const r of data || []) {
+    if (!validPhoto(r.value)) continue;
+    if (r.store === 'admin_photos' && r.item_key === `rep:${moi}`) teamAjouts[r.item_key] = r.value;
+    else if (r.store === 'profile_photo' && r.item_key === moi) lsSet(PHOTO_KEY, JSON.stringify({ [moi]: r.value }));
+  }
+  renderProfilePhoto();
+}
+
+async function enregistrerPhotoSetter(photo) {
+  const moi = String(currentProfile.id);
+  const { error } = await sb.from('korpo_store').upsert({ store: 'profile_photo', item_key: moi, owner: currentUser.id, value: photo, updated_at: new Date().toISOString() }, { onConflict: 'store,item_key,owner' });
+  if (error) return toast('La photo n’a pas été enregistrée : ' + error.message, 'error');
+  lsSet(PHOTO_KEY, JSON.stringify({ [moi]: photo }));
+  renderProfilePhoto();
+  toast('Photo enregistrée ✓');
+}
 
 document.getElementById('kx-photo-remove')?.addEventListener('click', () => {
   lsSet(PHOTO_KEY, '{}');
@@ -87,6 +114,8 @@ function oublierPhotoDeFiche() {
 
 // ---------- Fiches représentant et compagnie (administrateur) ----------
 function getEntityPhoto(type, id) {
+  // Pour soi-même, la photo qu'on a choisie passe avant celle mise par l'administrateur
+  if (type === 'rep' && currentProfile?.role !== 'admin' && String(id) === String(currentProfile?.id) && getProfilePhoto()) return getProfilePhoto();
   const ajoutee = validPhoto(lsGetJson(PHOTO_ADMIN_KEY, '{}')[`${type}:${id}`])
     || (currentProfile?.role !== 'admin' ? validPhoto(teamAjouts[`${type}:${id}`]) : '');
   if (ajoutee) return ajoutee;

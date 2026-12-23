@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=20261222c3" />
-  <link rel="stylesheet" href="theme.css?v=20261222mb8" />
+  <link rel="stylesheet" href="theme.css?v=20261222sp1" />
   <script>
     (function() {
       try {
@@ -2634,12 +2634,6 @@
           <div id="admin-rep-summary-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5"></div>
         </div>
 
-        <!-- SETTERS : même page que les représentants, pour gérer toute l'équipe au même endroit -->
-        <div id="eq-setters" class="space-y-3 text-left">
-          <h3 class="text-sm font-extrabold text-slate-900">Setters</h3>
-          <div id="sd-setters" class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-stretch"></div>
-        </div>
-
         <!-- AJOUTER UN NOUVEAU MEMBRE (ACCORDÉON ÉPURÉ) -->
         <details class="korpo-card-accordion bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
           <summary class="px-5 sm:px-6 py-4 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition">
@@ -2696,7 +2690,14 @@
         </details>
 
         <!-- FICHES DÉTAILLÉES PAR REPRÉSENTANT (PERFORMANCE, TAUX, PAIE & TARGETS) -->
+        <div class="kx-eq-titre"><h3>Représentants</h3><span>Vendent sur la route</span></div>
         <div id="admin-reps-cards-grid" class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-stretch"></div>
+
+        <!-- SETTERS : sous les représentants, avec leur propre titre -->
+        <div id="eq-setters" class="space-y-3 text-left">
+          <div class="kx-eq-titre setters"><h3>Setters</h3><span>Bookent les rendez-vous au téléphone</span></div>
+          <div id="sd-setters" class="grid grid-cols-1 xl:grid-cols-2 gap-6 items-stretch"></div>
+        </div>
 
         <!-- TABLEAU CONSOLIDÉ DES TARGETS & BONUS MENSUELS -->
         <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
@@ -3020,7 +3021,14 @@
 
 
       <section id="tab-setter" class="ui ui-auto hidden space-y-4">
-        <h2 id="st-bonjour" class="text-xl font-extrabold text-slate-900">Mes rendez-vous</h2>
+        <div class="kx-st-entete">
+          <label class="kx-photo-pick" title="Ajouter ou changer votre photo">
+            <span id="st-photo-face" class="kx-photo-face"></span>
+            <span class="kx-photo-cam" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span>
+            <input id="st-photo-input" type="file" accept="image/*" class="sr-only" aria-label="Ajouter ou changer votre photo">
+          </label>
+          <h2 id="st-bonjour" class="text-xl font-extrabold text-slate-900">Mes rendez-vous</h2>
+        </div>
         <div id="st-chiffres" class="kx-st-chiffres"></div>
         <div class="bg-white border border-slate-200 rounded-2xl p-4">
           <h3 class="text-sm font-extrabold text-slate-900 mb-3">Pour quelle entreprise appelez-vous ?</h3>
@@ -3105,7 +3113,7 @@
   <script src="js/07-app-vue-admin-vendeur.js?v=20261222fi3" defer></script>
   <script src="js/08-notifications-push.js?v=20261222c3" defer></script>
   <script src="js/09-telephone-rouge.js?v=20261222c3" defer></script>
-  <script src="js/10-app-connexion-navigation.js?v=20261222mb7" defer></script>
+  <script src="js/10-app-connexion-navigation.js?v=20261222sp1" defer></script>
   <script src="js/11-kpi-tableau-affichage.js?v=20261222c3" defer></script>
   <script src="js/12-objectifs-clients.js?v=20261222c3" defer></script>
   <script src="js/13-notifications-temps-reel.js?v=20261222pf1" defer></script>
@@ -3138,7 +3146,7 @@
   <script src="js/40-app-navigation-mobile.js?v=20261222c3" defer></script>
   <script src="js/41-accueil-calendrier.js?v=20261222c3" defer></script>
   <script src="js/43-cles-acces.js?v=20261222c3"></script>
-  <script src="js/44-photo-profil.js?v=20261222ph1" defer></script>
+  <script src="js/44-photo-profil.js?v=20261222sp1" defer></script>
   <script src="js/45-taches.js?v=20261222c3" defer></script>
   <script src="js/46-periodes.js?v=20261222c3" defer></script>
   <script src="js/47-ententes.js?v=20261222es2" defer></script>

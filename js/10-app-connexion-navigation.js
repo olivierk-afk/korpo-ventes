@@ -203,6 +203,7 @@
       if (profile.role === 'setter') {
         buildNavigation();
         showScreen('screen-app');
+        korpoSafe('photoSetter', () => chargerPhotoSetter());
         hideStartupSplash(0);
         return;
       }
@@ -430,6 +431,8 @@
     window.addEventListener('resize', applyMobilePersonalSplitLayout);
 
     function switchTab(tabId) {
+      // Un setter n'a qu'une page : aucun raccourci ne doit le mener ailleurs
+      if (currentProfile?.role === 'setter' && tabId.startsWith('tab-')) tabId = 'tab-setter';
       const isMobileCommTab = tabId === 'tab-mes-commissions';
       const targetSectionId = isMobileCommTab ? 'tab-mes-ventes' : tabId;
       if (tabId === 'tab-mes-ventes') activeMobilePersonalView = 'ventes';

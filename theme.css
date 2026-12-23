@@ -1112,3 +1112,13 @@ html.dark #ent-attente button { border-color: #44444a; }
 html.dark #st-releve { background: #232325; color: #f4f2ea; }
 html body #admin-reps-cards-grid > .korpo-entity-card.kx-ouverte, html body #sd-setters > .korpo-entity-card.kx-ouverte { background: #fbf9ef !important; backdrop-filter: none; -webkit-backdrop-filter: none; justify-content: flex-start; }
 html.dark body #admin-reps-cards-grid > .korpo-entity-card.kx-ouverte, html.dark body #sd-setters > .korpo-entity-card.kx-ouverte { background: #1f1f21 !important; }
+
+/* Équipe : représentants et setters bien séparés ; photo sur la page du setter */
+.kx-eq-titre { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding-top: 1rem; border-top: 2px solid rgba(36,36,38,.12); text-align: left; }
+.kx-eq-titre h3 { margin: 0; padding: .35rem .9rem; border-radius: 999px; background: #f4cf4e; color: #242426; font-size: .9rem; font-weight: 800; }
+.kx-eq-titre.setters h3 { background: #242426; color: #f4cf4e; }
+.kx-eq-titre span { font-size: .75rem; font-weight: 600; color: #6b6b70; }
+html.dark .kx-eq-titre { border-top-color: rgba(255,255,255,.14); }
+html.dark .kx-eq-titre span { color: #a9a9ae; }
+.kx-st-entete { display: flex; align-items: center; gap: .85rem; }
+.kx-st-entete .kx-photo-face { width: 3.5rem; height: 3.5rem; font-size: 1rem; }

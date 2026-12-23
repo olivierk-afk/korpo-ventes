@@ -41,7 +41,9 @@
         if (action === 'upsert' && table === 'korpo_store') t.push(...[].concat(v));
         if (action === 'upsert' && table === 'offres_setter') { const x = t.find((y) => y.entreprise_id === v.entreprise_id); x ? Object.assign(x, v) : t.push({ ...v }); }
         if (action === 'delete') base[table] = t.filter((x) => !vise(x));
-        let lignes = estSetter() && interdit.includes(table) ? [] : (action === 'select' ? t.filter(vise) : t);
+        // Seule exception de la base : sa propre photo, et celle mise sur sa fiche
+        const moi = base.setters.find((s) => s.courriel === courriel)?.id, saPhoto = (x) => (x.store === 'profile_photo' && x.item_key === moi) || (x.store === 'admin_photos' && x.item_key === 'rep:' + moi);
+        let lignes = estSetter() && interdit.includes(table) ? (table === 'korpo_store' ? t.filter(saPhoto) : []) : (action === 'select' ? t.filter(vise) : t);
         if (tranche) lignes = lignes.slice(tranche[0], tranche[1] + 1);
         return Promise.resolve({ data: structuredClone(une ? lignes[0] || null : lignes), error: null }).then(ok, ko);
       };
@@ -91,6 +93,21 @@
   note(visibles() === 'tab-setter' && visible('st-rdv'), 'setter : même portail, il arrive sur sa page');
   note([...w.document.querySelectorAll('#desktop-sidebar-nav .nav-btn')].map((b) => b.dataset.tab).join() === 'tab-setter' && !visible('mobile-bottom-nav-grid') && !visible('btn-refresh'), 'setter : aucun autre onglet, ni menu de vente');
   note(visible('btn-header-chat'), 'setter : le chat d’équipe est accessible');
+  w.switchTab('tab-mes-ventes'); w.switchTab('tab-overview'); await pause(300);
+  note(visibles() === 'tab-setter', 'setter : aucun raccourci ne le mène sur les pages de vente');
+  const toile = w.document.createElement('canvas'); toile.width = toile.height = 40;
+  const image = await new Promise((ok) => toile.toBlob(ok, 'image/png'));
+  const depot = new w.DataTransfer(); depot.items.add(new w.File([image], 'moi.png', { type: 'image/png' }));
+  $('st-photo-input').files = depot.files; $('st-photo-input').dispatchEvent(new w.Event('change', { bubbles: true })); await pause(1200);
+  const mienne = (base.korpo_store || []).find((x) => x.store === 'profile_photo');
+  note(!!mienne && mienne.owner.startsWith('u-sam') && $('st-photo-face').style.backgroundImage.includes('data:image/jpeg') && $('header-avatar').style.backgroundImage.includes('data:image/jpeg'), 'setter : sa photo est enregistrée et affichée');
+  await w.handleAuthenticatedUser({ id: 'u-sam', email: 'sam@essai.test' }); await pause(1200);
+  note($('st-photo-face').style.backgroundImage.includes('data:image/jpeg'), 'setter : la photo revient à la connexion suivante');
+  if (mienne) { base.korpo_store = base.korpo_store.filter((x) => x !== mienne); base.korpo_store.push({ store: 'admin_photos', item_key: 'rep:' + mienne.item_key, owner: 'shared', value: 'data:image/png;base64,BBBB' }); }
+  w.localStorage.removeItem('korpo_profile_photo_v1');
+  await w.handleAuthenticatedUser({ id: 'u-sam', email: 'sam@essai.test' }); await pause(1200);
+  note($('st-photo-face').style.backgroundImage.includes('BBBB'), 'setter : la photo mise par la direction apparaît chez lui');
+  w.localStorage.removeItem('korpo_profile_photo_v1'); base.korpo_store = [];
   const booker = async (nom) => { $('st-prospect').value = nom; $('st-tel').value = '514 000-0000'; $('st-quand').value = new Date().toISOString().slice(0, 10) + 'T10:00'; $('st-rdv').requestSubmit(); await pause(250); };
   await booker('Sans entreprise');
   note(!base.rdv_setter.length, 'setter : impossible de booker sans choisir l’entreprise');
@@ -118,6 +135,8 @@
   note(visible('sd-offres') && !visible('sd-rdv') && $('sd-offres').querySelectorAll('select').length === 2, 'direction : choix de l’offre par entreprise');
   w.switchTab('tab-admin-equipe'); await pause(700);
   note(visible('sd-setters') && $('sd-setters').textContent.includes('sam@essai.test'), 'direction : les setters sont dans la page Équipe');
+  { const avant = (a, b) => !!(a.compareDocumentPosition(b) & 4), nouveau = $('form-new-rep').closest('details');
+    note(avant(nouveau, $('admin-reps-cards-grid')) && avant($('admin-reps-cards-grid'), $('eq-setters')) && $('tab-admin-equipe').querySelectorAll('.kx-eq-titre').length === 2, 'direction : Nouveau membre en haut, puis représentants, puis setters'); }
   const carte = () => w.document.getElementById('setter-card-s1');
   note(!!carte() && carte().querySelector('[data-champ]').offsetParent === null, 'direction : la fiche du setter est fermée');
   carte().querySelector('h4').click(); await pause(200);
