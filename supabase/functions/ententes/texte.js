@@ -157,6 +157,11 @@ export const STYLE_DOC = `
 .doc .d-option:has(input:checked){background:#fff1bd;box-shadow:0 14px 28px -18px rgba(36,36,38,.55)}
 @media (prefers-reduced-motion:reduce){.doc .d-option{transition:none}.doc .d-option:hover{transform:none}}
 @media (max-width:520px){.doc section{padding:26px 18px;border-radius:28px}}
+/* Sans points de liste : chaque élément est un paragraphe */
+.doc ul,.doc ol{list-style:none;padding-left:0}.doc li{margin:.5em 0}
+/* Téléphone : le texte prend toute la largeur, le prix passe dessous */
+.doc p,.doc li{overflow-wrap:break-word}
+@container (max-width:520px){.doc .d-option{flex-wrap:wrap;align-items:flex-start;row-gap:10px}.doc .d-option span{flex:1 1 calc(100% - 36px)}.doc .d-option em{margin-left:36px}.doc .d-chiffres{grid-template-columns:repeat(2,minmax(0,1fr))}.doc .d-etapes,.doc .d-prix{grid-template-columns:1fr}.doc .d-prix b{min-height:0}}
 @media print{.doc section{break-inside:avoid;border-radius:0;box-shadow:none}}`;
 
 // Les blocs de choix, dans l'ordre où ils apparaissent à l'écran.

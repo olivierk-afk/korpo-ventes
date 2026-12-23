@@ -1,7 +1,7 @@
 // =========================================================================
 // TÉLÉPHONE, VUE VENDEUR : Accueil, Ventes, « + », Performance, Équipe
 // Aucun calcul ici : on réutilise ceux de l'application. Les écrans complets
-// restent accessibles par « Voir tout le détail ».
+// (Commissions, KPI) s'ouvrent par les onglets du haut.
 // =========================================================================
 (function () {
   const $ = (id) => document.getElementById(id);
@@ -155,32 +155,25 @@
     else parent.appendChild(box);
     return box;
   }
-  const detail = (section) => `<button type="button" class="mb-detail" data-detail="${section}">Voir tout le détail</button>`;
-
-  function retour(section, choix) {
-    const parent = $(section);
-    if (!parent || parent.querySelector(':scope > .mb-retour')) return;
-    const barreRetour = document.createElement('div');
-    barreRetour.className = 'mb-retour';
-    barreRetour.innerHTML = '<button type="button" data-simple>← Vue simple</button>'
-      + choix.map(([p, n]) => `<button type="button" data-p="${p}">${n}</button>`).join('');
-    barreRetour.onclick = (e) => {
-      if (e.target.hasAttribute('data-simple')) { parent.classList.remove('mb-classique'); switchTab(section); }
-      else if (e.target.dataset.p) { switchTab(e.target.dataset.p); if (e.target.dataset.p === section) parent.classList.add('mb-classique'); }
-    };
-    parent.prepend(barreRetour);
-  }
-
-  // Performance : deux pastilles pour passer du classement aux KPI d'un toucher
-  function onglets(section) {
-    const parent = $(section);
-    if (!parent || parent.querySelector(':scope > .mb-onglets')) return;
-    const barre = document.createElement('div');
-    barre.className = 'mb-onglets';
-    barre.innerHTML = [['tab-classement', 'Classement'], ['tab-kpi', 'KPI']].map(([p, n]) =>
-      `<button type="button" data-p="${p}" class="${p === section ? 'on' : ''}">${n}</button>`).join('');
-    barre.onclick = (e) => { const p = e.target.dataset.p; if (p && p !== section) switchTab(p); };
-    parent.prepend(barre);
+  // Deux onglets en haut, au même format partout : Ventes | Commissions, Classement | KPI
+  const PAIRES = [[['tab-mes-ventes', 'Mes ventes'], ['tab-mes-commissions', 'Commissions']], [['tab-classement', 'Classement'], ['tab-kpi', 'KPI']]];
+  const dernier = new Map(); // où était la pastille, pour qu'elle glisse depuis là
+  function onglets(page) {
+    const paire = PAIRES.find((p) => p.some(([id]) => id === page));
+    const parent = paire && $(page === 'tab-mes-commissions' ? 'tab-mes-ventes' : page);
+    if (!parent) return;
+    let barre = parent.querySelector(':scope > .mb-onglets');
+    if (!barre) {
+      barre = document.createElement('div');
+      barre.className = 'mb-onglets';
+      barre.onclick = (e) => { const p = e.target.dataset.p; if (p && !e.target.classList.contains('on')) { switchTab(p); window.scrollTo(0, 0); } };
+      parent.prepend(barre);
+    }
+    barre.innerHTML = paire.map(([p, n]) => `<button type="button" data-p="${p}" class="${p === page ? 'on' : ''}">${n}</button>`).join('');
+    const rang = paire.findIndex(([p]) => p === page), avant = dernier.get(paire) ?? rang;
+    dernier.set(paire, rang);
+    barre.style.setProperty('--rang', avant);
+    if (avant !== rang) { barre.offsetWidth; barre.style.setProperty('--rang', rang); } // la lecture force le point de départ
   }
 
   // ---------- Accueil ----------
@@ -263,7 +256,7 @@
   function ventes() {
     const box = ecran('mb-ventes', 'tab-mes-ventes');
     if (!box) return;
-    retour('tab-mes-ventes', [['tab-mes-ventes', 'Mes ventes'], ['tab-mes-commissions', 'Commissions']]);
+    if (!$('tab-mes-ventes').classList.contains('mb-classique')) onglets('tab-mes-ventes');
     const periode = readPeriodFilterState('filter-rep');
     const toutes = mesVentes();
     const liste = toutes.filter((v) => matchesSalePeriod(v, periode, true))
@@ -298,7 +291,7 @@
       <div class="mb-filtres">${[['toutes', 'Toutes'], ['attente', 'À confirmer'], ['payees', 'Payées']].map(([c, n]) =>
         `<button type="button" data-filtre="${c}" class="${filtre === c ? 'on' : ''}">${n}</button>`).join('')}</div>
       <div class="mb-carte">${vues.map((v) => ligne(v)).join('') || '<p class="mb-vide">Aucune vente ici pour cette période.</p>'}</div>
-      ${detail('tab-mes-ventes')}`;
+      `;
     const [an, mm] = currentMonthStr.split('-').map(Number);
     drawMonthsCurve($('mb-courbe'), Array.from({ length: 6 }, (_, i) => {
       const ym = localYmd(new Date(an, mm - 6 + i, 1)).slice(0, 7);
@@ -443,11 +436,11 @@
   };
   apres('buildNavigation', appliquer);
   apres('switchTab', (tab) => {
-    if (tab === 'tab-mes-commissions') $('tab-mes-ventes')?.classList.add('mb-classique');
-    else if (tab === 'tab-overview') ['tab-mes-ventes', 'tab-classement'].forEach((s) => $(s)?.classList.remove('mb-classique'));
+    // Commissions garde l'écran détaillé ; Mes ventes revient toujours à la vue téléphone
+    $('tab-mes-ventes')?.classList.toggle('mb-classique', tab === 'tab-mes-commissions');
     appliquer();
     menuDePage(tab);
-    if (tab === 'tab-kpi' && actif()) onglets('tab-kpi');
+    if (actif()) onglets(tab);
     document.querySelectorAll('#mb-nav [data-tab]').forEach((b) => {
       const actifOnglet = b.dataset.tab === tab
         || (b.dataset.tab === 'tab-mes-ventes' && tab === 'tab-mes-commissions')
@@ -478,8 +471,6 @@
     if (vente) { window.openEditVenteDrawer(state.ventes.find((v) => String(v.id) === vente.dataset.vente)?.id); return; }
     const choix = e.target.closest('.mb [data-filtre]');
     if (choix) { filtre = choix.dataset.filtre; ventes(); return; }
-    const voir = e.target.closest('.mb [data-detail]');
-    if (voir) { $(voir.dataset.detail)?.classList.add('mb-classique'); window.scrollTo(0, 0); return; }
     const rangPeriode = e.target.closest('.mb [data-rang]');
     if (rangPeriode) { $('filter-rank-period').value = rangPeriode.dataset.rang; renderClassement(); return; }
     const jour = e.target.closest('.mb [data-jour]');

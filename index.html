@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=20261222c3" />
-  <link rel="stylesheet" href="theme.css?v=20261222ch1" />
+  <link rel="stylesheet" href="theme.css?v=20261223a" />
   <script>
     (function() {
       try {
@@ -1627,7 +1627,7 @@
         </div>
 
         <!-- Cartes KPI Commissions (style onglet KPI : cartes blanches + carte dégradée foncée) -->
-        <div data-mobile-group="commissions" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div data-mobile-group="commissions" class="kx-comm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <div class="ui-card ui-card-ink space-y-2 flex flex-col justify-between">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-bold text-indigo-200">Ma commission de la période</span>
@@ -2005,10 +2005,7 @@
             <div class="flex flex-wrap items-center gap-3 text-[11px] font-semibold text-slate-500">
               <button type="button" id="btn-kpi-rep-targets-inline" onclick="openRepTargetsPanel()" class="hidden px-3 py-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition">Modifier objectifs par représentant
               </button>
-              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Objectif atteint (100%+)</span>
-              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> En bonne voie (65%+)</span>
-              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span> Sous l'objectif</span>
-            </div>
+                                                      </div>
           </div>
           <div id="mobile-kpi-team-cards" class="md:hidden divide-y divide-slate-100"></div>
           <div class="hidden md:block overflow-x-auto">
@@ -2254,7 +2251,7 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
+          <div class="kx-phare bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
             <div>
               <div class="text-xs font-semibold text-slate-500">Volume total des ventes</div>
               <div id="dash-total-ventes" class="text-2xl font-extrabold text-slate-900 mt-2 tabular-nums">0,00 $</div>
@@ -3113,7 +3110,7 @@
   <script src="js/07-app-vue-admin-vendeur.js?v=20261222fi3" defer></script>
   <script src="js/08-notifications-push.js?v=20261222c3" defer></script>
   <script src="js/09-telephone-rouge.js?v=20261222c3" defer></script>
-  <script src="js/10-app-connexion-navigation.js?v=20261222ch1" defer></script>
+  <script src="js/10-app-connexion-navigation.js?v=20261223a" defer></script>
   <script src="js/11-kpi-tableau-affichage.js?v=20261222c3" defer></script>
   <script src="js/12-objectifs-clients.js?v=20261222c3" defer></script>
   <script src="js/13-notifications-temps-reel.js?v=20261222pf1" defer></script>
@@ -3122,7 +3119,7 @@
   <script src="js/16-kpi-moteur.js?v=20261222c3" defer></script>
   <script src="js/17-kpi-import.js?v=20261222c3" defer></script>
   <script src="js/18-chat.js?v=20261222ch1" defer></script>
-  <script src="js/19-chat-avatars-affichage.js?v=20261222ch1" defer></script>
+  <script src="js/19-chat-avatars-affichage.js?v=20261223a" defer></script>
   <script src="js/20-app-chargement-donnees.js?v=20261222c3" defer></script>
   <script src="js/21-equipe-objectifs.js?v=20261222c3" defer></script>
   <script src="js/22-equipe-relances-resume.js?v=20261222c3" defer></script>
@@ -3149,12 +3146,14 @@
   <script src="js/44-photo-profil.js?v=20261222ch1" defer></script>
   <script src="js/45-taches.js?v=20261222c3" defer></script>
   <script src="js/46-periodes.js?v=20261222c3" defer></script>
-  <script src="js/47-ententes.js?v=20261222es2" defer></script>
+  <script src="js/47-ententes.js?v=20261223a" defer></script>
   <script src="js/48-setters.js?v=20261222fs1" defer></script>
   <script src="js/49-fiches.js?v=20261222fi1" defer></script>
-  <script src="js/50-mobile.js?v=20261222mb7" defer></script>
+  <script src="js/50-mobile.js?v=20261223a" defer></script>
   <script src="js/51-entreprises.js?v=20261222ent2" defer></script>
   <script src="js/52-ententes-suivi.js?v=20261222es1" defer></script>
+  <script src="js/53-icones.js?v=20261223a" defer></script>
+  <script src="js/54-fenetres.js?v=20261223a" defer></script>
   <script src="js/99-demarrage.js?v=20261222c3" defer></script>
 
 

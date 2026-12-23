@@ -300,20 +300,20 @@
 
         const primaryHtml = `
           <button type="button" data-tab="tab-overview" onclick="closeMobileNavPopup()" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="nav-btn relative flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-[11px] font-bold transition text-slate-300 hover:text-white active:scale-95">
-            <span class="text-lg leading-none mb-0.5">🏠</span>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M6 10v10h12V10"/></svg>
             <span class="truncate max-w-full">Accueil</span>
           </button>
           <button type="button" onclick="openMobileNavPopup('ventes')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="relative flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-[11px] font-bold transition text-slate-300 hover:text-white active:scale-95">
-            <span class="text-lg leading-none mb-0.5">💵</span>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M16.5 7.5c-.8-1.3-2.4-2-4.5-2-2.6 0-4.3 1.2-4.3 3.1 0 4.4 9 2.2 9 6.6 0 2-1.9 3.3-4.7 3.3-2.3 0-4.1-.9-4.9-2.4"/></svg>
             <span class="truncate max-w-full">Ventes</span>
           </button>
           <button type="button" id="btn-nav-sale" onclick="closeMobileNavPopup(); openNewSaleDrawer()" aria-label="Déclarer une vente" class="kx-plus">+</button>
           <button type="button" onclick="openMobileNavPopup('perf')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="relative flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-[11px] font-bold transition text-slate-300 hover:text-white active:scale-95">
-            <span class="text-lg leading-none mb-0.5">📊</span>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg>
             <span class="truncate max-w-full">Perf.</span>
           </button>
           <button type="button" id="btn-nav-outils" onclick="openMobileNavPopup('outils')" style="touch-action: manipulation; -webkit-tap-highlight-color: transparent;" class="relative flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl text-[11px] font-bold transition text-slate-300 hover:text-white active:scale-95">
-            <span class="text-lg leading-none mb-0.5">🧰</span>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>
             <span class="chat-unread-badge kx-nav-badge hidden">0</span>
             <span class="truncate max-w-full">Outils</span>
           </button>

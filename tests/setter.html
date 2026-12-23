@@ -123,6 +123,7 @@
   note(!$('header-avatar').style.backgroundImage && $('header-avatar').textContent.trim().length === 2, 'setter : la photo du compte précédent ne reste pas dans la pastille');
 
   w = await ouvrir('patron@essai.test');
+  [...w.document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Passer')?.click(); // la visite guidée cacherait la fiche
   w.switchTab('tab-admin-setters'); await pause(600);
   note(!!w.document.querySelector('.nav-btn[data-tab="tab-admin-setters"]') && visibles() === 'tab-admin-setters', 'direction : onglet Setters dans le menu Admin');
   note($('sd-chiffres').textContent.includes('50 $à facturer'), 'direction : 50 $ à facturer (2 rendez-vous à 25 $)');

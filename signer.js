@@ -1,5 +1,5 @@
 // Page publique de signature. Le jeton est après le # : il n'est jamais envoyé au serveur web.
-import { documentHtml, STYLE_DOC } from './supabase/functions/ententes/texte.js?v=20261222en13';
+import { documentHtml, STYLE_DOC } from './supabase/functions/ententes/texte.js?v=20261222en15';
 
 const URL_FONCTION = 'https://fdxqmmudhhofvtuxntqu.supabase.co/functions/v1/ententes';
 const $ = (id) => document.getElementById(id);

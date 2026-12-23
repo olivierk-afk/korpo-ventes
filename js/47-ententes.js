@@ -125,7 +125,7 @@ window.voirEntente = async (id) => {
   const e = ententesCache.find((x) => String(x.id) === String(id));
   if (!e) return;
   if (!e.signature) return toast('La copie signée de cette entente est introuvable.', 'error');
-  const { copieSignee } = await import(new URL('supabase/functions/ententes/texte.js?v=20261222en13', document.baseURI));
+  const { copieSignee } = await import(new URL('supabase/functions/ententes/texte.js?v=20261222en15', document.baseURI));
   const f = fenetreEntentes(`Entente signée · ${e.entreprise_nom}`, '<button type="button" class="kx-principal" data-imprimer>Imprimer / PDF</button><iframe title="Entente signée" sandbox="allow-same-origin allow-modals"></iframe>');
   const cadre = f.querySelector('iframe');
   cadre.srcdoc = copieSignee(e);
@@ -134,7 +134,7 @@ window.voirEntente = async (id) => {
 
 // ---- Constructeur de documents : des blocs à assembler, avec aperçu en direct ----
 let atelier = null;
-const moduleTexte = () => import(new URL('supabase/functions/ententes/texte.js?v=20261222en13', document.baseURI));
+const moduleTexte = () => import(new URL('supabase/functions/ententes/texte.js?v=20261222en15', document.baseURI));
 const moduleIllus = () => import(new URL('supabase/functions/ententes/illustrations.js', document.baseURI));
 
 const NOMS_BLOCS = { couverture: 'Couverture', argument: 'Arguments à icônes', etapes: 'Étapes numérotées', chiffres: 'Chiffres clés', prix: 'Services et prix', infos: 'Informations importantes', texte: 'Texte', image: 'Image', choix: 'Choix du client' };
@@ -163,7 +163,7 @@ const NOUVEAUX_BLOCS = {
   texte: () => ({ type: 'texte', texte: '## Titre\nVotre texte.' }),
   choix: () => ({ type: 'choix', titre: 'Votre', accent: 'offre de service.', plusieurs: true, options: [
     { nom: 'Représentation sur la route', prix: '{{commission}} % + {{frais}} $/mois', desc: 'Un représentant rencontre vos clients et conclut les ventes.' },
-    { nom: 'Prise de rendez-vous', prix: '25 $ par rendez-vous', desc: 'Payé pour chaque rendez-vous booké.' },
+    { nom: 'Prise de rendez-vous', prix: '25 $ par rendez-vous', desc: 'Payé pour chaque rendez-vous réservé.' },
     { nom: 'Rendez-vous vendu', prix: '100 $ par rendez-vous vendu', desc: 'Payé seulement si le rendez-vous se vend.' }] }),
   image: () => ({ type: 'image', image: 'illu:toiture', legende: '' }),
 };

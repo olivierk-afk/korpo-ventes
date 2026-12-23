@@ -136,7 +136,7 @@
         const quotedHtml = m.replyTo ? `
           <div onclick="scrollToQuotedChatMessage('${escJs(m.replyTo.id)}')" class="mb-1.5 px-2.5 py-1.5 rounded-xl text-[11px] cursor-pointer border-l-3 ${isMe ? 'bg-black/5 border-l-slate-900 text-slate-700' : 'bg-slate-100 dark:bg-slate-800/90 border-l-indigo-500 text-slate-600 dark:text-slate-300'}">
             <div class="font-extrabold truncate">${esc(m.replyTo.authorName || '')}</div>
-            <div class="truncate opacity-90">${esc(m.replyTo.snippet || '')}</div>
+            <div data-emoji class="truncate opacity-90">${esc(m.replyTo.snippet || '')}</div>
           </div>
         ` : '';
 
@@ -176,7 +176,7 @@
                 ${quotedHtml}
                 ${photoHtml || chatMediaPendingHtml(m.imageRef, 'Photo')}
                 ${audioHtml}
-                ${formattedBody ? `<div class="whitespace-pre-wrap text-left w-full">${formattedBody}</div>` : ''}
+                ${formattedBody ? `<div data-emoji class="whitespace-pre-wrap text-left w-full">${formattedBody}</div>` : ''}
                 ${!(audioUrl && !formattedBody && !imgUrl) ? `
                   <div class="flex items-center justify-end gap-1 mt-1 text-[10px] opacity-75 tabular-nums select-none w-full">
                     <span>${esc(formatChatHourOnly(m.at))}</span>

@@ -112,8 +112,33 @@ iframe{display:block;border:0;width:390px;height:min(780px,calc(100vh - 70px))}
   d.getElementById('mb-plus-vente').click(); await pause(700);
   note(vu($('vente-client-nom')) && vu($('vente-valeur')) && vu($('vente-statut-depot')) && !vu($('vente-date')), 'nouvelle vente : essentiel visible, le reste replié');
   w.closeSaleDrawer?.(); $('sale-drawer-backdrop').classList.add('hidden');
-  $('mb-ventes').querySelector('[data-detail]').click(); await pause(300);
-  note(!vu($('mb-ventes')) && vu(d.querySelector('#tab-mes-ventes > .mb-retour')), 'ventes : « Voir tout le détail » puis retour');
+  { const past = (p) => [...d.querySelectorAll('.mb-onglets [data-p="' + p + '"]')].find(vu);
+    note(!!past('tab-mes-commissions') && !d.querySelector('#tab-mes-ventes [data-detail]'), 'ventes : onglet Commissions en haut, sans « Voir tout le détail »');
+    past('tab-mes-commissions').click(); await pause(700);
+    const carte = d.querySelector('#tab-mes-ventes > .kx-comm');
+    note(!vu($('mb-ventes')) && vu(carte) && carte.getBoundingClientRect().top < w.innerHeight, 'commissions : le montant est visible sans défiler');
+    note(!d.querySelector('#tab-mes-ventes > .mb-retour'), 'commissions : plus de barre « Vue simple »');
+    past('tab-mes-ventes').click(); await pause(700); note(vu($('mb-ventes')), 'ventes : retour par l’onglet'); }
+  { const boite = (id) => { const b = d.querySelector('#' + id + ' > .mb-onglets').getBoundingClientRect(); return [b.left, b.top + w.scrollY, b.width, b.height].map(Math.round).join(); };
+    const texte = (id) => [...d.querySelectorAll('#' + id + ' > .mb-onglets button')].map((x) => { const r = x.getBoundingClientRect(), s = w.getComputedStyle(x); return [Math.round(r.top + w.scrollY), Math.round(r.width), s.fontSize, s.fontWeight].join(); }).join('|');
+    w.switchTab('tab-classement'); w.scrollTo(0, 0); await pause(600); const b1 = boite('tab-classement'), t1 = texte('tab-classement');
+    d.querySelector('#tab-classement > .mb-onglets [data-p="tab-kpi"]').click(); await pause(80);
+    const pastille = () => new w.DOMMatrixReadOnly(w.getComputedStyle(d.querySelector('#tab-kpi > .mb-onglets'), '::before').transform).m41;
+    const depart = pastille(); await pause(600); const arrivee = pastille();
+    note(arrivee > 100 && depart < arrivee - 5, 'onglets : la pastille glisse (' + Math.round(depart) + ' → ' + Math.round(arrivee) + ' px)');
+    note(boite('tab-kpi') === b1, 'onglets : même place et même taille sur Classement et KPI (' + b1 + ' / ' + boite('tab-kpi') + ')');
+    note(texte('tab-kpi') === t1, 'onglets : lettres alignées pareil (' + t1 + ' / ' + texte('tab-kpi') + ')'); }
+  for (const id of ['tab-mes-ventes', 'tab-mes-commissions', 'tab-kpi', 'tab-classement']) {
+    w.switchTab(id); await pause(500);
+    const sec = d.getElementById(id === 'tab-mes-commissions' ? 'tab-mes-ventes' : id);
+    const titre = [...sec.querySelectorAll('h1, h2.ui-h1')].find(vu), s = w.getComputedStyle(titre);
+    note(s.fontSize === '24px' && s.fontWeight === '800', 'titre au même format : ' + id);
+    const barre = sec.querySelector(':scope > .mb-onglets');
+    note(vu(barre) && Math.round(barre.getBoundingClientRect().height) === 42, 'onglets au même format : ' + id);
+    const petits = [...sec.querySelectorAll('select, button[class*="px-"]')].filter((b) => vu(b) && !b.closest('.mb-onglets') && !/px-[01]/.test(b.className) && !b.classList.contains('rounded-lg') && b.getBoundingClientRect().height < 39);
+    note(!petits.length, 'pastilles d’au moins 40 px : ' + id + (petits.length ? ' (' + petits.map((b) => b.textContent.trim().slice(0, 15)).join(', ') + ')' : ''));
+    note(d.body.scrollWidth <= w.innerWidth, 'pas de débordement : ' + id);
+  }
   nav('tab-classement').click(); await pause(800);
   note(vu($('mb-perf')) && vu(d.querySelector('.mb-podium')) && d.querySelectorAll('.mb-cal button').length > 27, 'performance : podium et calendrier');
   note(!vu(d.querySelector('#tab-classement > .mb-retour')), 'performance : vue simple sans bouton de retour');
@@ -122,6 +147,14 @@ iframe{display:block;border:0;width:390px;height:min(780px,calc(100vh - 70px))}
     note(!!pastille('tab-kpi') && !d.querySelector('#tab-classement [data-detail]'), 'performance : pastille KPI, sans « Voir tout le détail »');
     pastille('tab-kpi')?.click(); await pause(600); note(!d.getElementById('tab-kpi').classList.contains('hidden') && !!pastille('tab-classement'), 'performance : la pastille ouvre les KPI');
     pastille('tab-classement')?.click(); await pause(600); note(vu($('mb-perf')), 'performance : retour au classement'); }
+  // Fenêtre ouverte : la page derrière ne bouge plus, puis revient à la même place
+  { w.switchTab('tab-overview'); await pause(400); w.scrollTo(0, 300); await pause(100); const y = Math.round(w.scrollY);
+    const fen = d.getElementById('ov-cal-day-modal'); fen.classList.remove('hidden'); await pause(200);
+    w.scrollTo(0, 0); await pause(100);
+    note(y > 0 && d.body.style.position === 'fixed' && d.body.style.top === '-' + y + 'px', 'fenêtre ouverte : la page derrière est bloquée');
+    fen.classList.add('hidden'); await pause(200);
+    note(d.body.style.position === '' && Math.abs(w.scrollY - y) < 2, 'fenêtre fermée : la page reprend sa place'); w.scrollTo(0, 0); }
+  note(!d.querySelector('#mb-nav svg.kx-ico') && !/[\u{1F000}-\u{1FAFF}]/u.test([...d.querySelectorAll('main > section:not(.hidden)')].map((x) => x.innerText).join('')), 'aucun emoji à l’écran : des icônes au trait');
   note(!d.querySelector('.nf'), 'aucune animation de chiffres');
   nav('tab-overview').click(); await pause(500);
   note(d.body.scrollWidth <= w.innerWidth, 'aucun débordement horizontal');
