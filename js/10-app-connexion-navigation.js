@@ -501,6 +501,7 @@
       markTeamChatAsRead();
       renderTeamChatFeed(true);
       refreshTeamChatMessages(true);
+      if (currentProfile?.role !== 'setter') korpoSafe('loadTeamPhotos', () => loadTeamPhotos(true));
       setTimeout(() => {
         document.getElementById('chat-message-input')?.focus({ preventScroll: true });
       }, 120);

@@ -75,6 +75,9 @@
     for (let i = 0; i < 50 && !w._initialDataSynced; i++) await pause(200);
     note(!!w._initialDataSynced, role + ' : connexion et chargement des données');
     note((window.__neq || []).includes('korpo_store:store:chat_media'), role + ' : les photos et vocaux du chat ne sont pas téléchargés à l’ouverture');
+      { const avant = w.localStorage.getItem('korpo_admin_photos_v1'); w.localStorage.setItem('korpo_admin_photos_v1', JSON.stringify({ 'rep:essai-photo': 'data:image/png;base64,AAAA' }));
+        note(role !== 'admin' || w.photoAuteurCss({ authorId: 'essai-photo', authorName: 'Autre Nom' }).includes('AAAA'), role + ' : le chat montre la photo de l’auteur, retrouvée par son identifiant');
+        avant === null ? w.localStorage.removeItem('korpo_admin_photos_v1') : w.localStorage.setItem('korpo_admin_photos_v1', avant); }
 
     // Une balise fermante en trop sort des pages de la zone principale : elles ne s'affichent plus
     const hors = [...w.document.querySelectorAll('section[id^="tab-"]')].filter(s => s.parentElement.tagName !== 'MAIN').map(s => s.id);

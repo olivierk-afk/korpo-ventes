@@ -148,13 +148,21 @@ function photoRepCss(nomOuId) {
   return photo ? `background:url('${photo}') center/cover !important;color:transparent !important;` : '';
 }
 
+// Bulle d'un message du chat : la photo de l'auteur, retrouvée par son identifiant puis par son nom
+function photoAuteurCss(m) {
+  const photo = m?.authorId ? getEntityPhoto('rep', m.authorId) : '';
+  return photo ? `background:url('${photo}') center/cover !important;color:transparent !important;` : photoRepCss(m?.authorName);
+}
+
 // Photos de l'équipe. La base décide de ce que chaque compte peut lire.
-async function loadTeamPhotos() {
+let teamPhotosLuesLe = 0;
+async function loadTeamPhotos(relire) {
   const moi = String(currentProfile?.id || '');
-  if (!moi || teamPhotosPour === moi) return;
+  // « relire » : une photo ajoutée entre-temps apparaît, sans relire plus d'une fois par minute
+  if (!moi || (teamPhotosPour === moi && !(relire && Date.now() - teamPhotosLuesLe > 60000))) return;
+  if (teamPhotosPour !== moi) { teamPhotos = {}; teamAjouts = {}; }
   teamPhotosPour = moi;
-  teamPhotos = {};
-  teamAjouts = {};
+  teamPhotosLuesLe = Date.now();
   const { data, error } = await sb.from('korpo_store').select('store,item_key,value').in('store', ['profile_photo', 'admin_photos']);
   if (error) { teamPhotosPour = ''; return; }
   (data || []).forEach(r => {

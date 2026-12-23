@@ -1122,3 +1122,19 @@ html.dark .kx-eq-titre { border-top-color: rgba(255,255,255,.14); }
 html.dark .kx-eq-titre span { color: #a9a9ae; }
 .kx-st-entete { display: flex; align-items: center; gap: .85rem; }
 .kx-st-entete .kx-photo-face { width: 3.5rem; height: 3.5rem; font-size: 1rem; }
+
+/* Outils : lignes compactes, mêmes marges partout (icône à gauche, texte à droite) */
+html #tab-outils:not(.hidden) { display: flex; flex-direction: column; gap: .75rem; }
+html #tab-outils > * { margin: 0 !important; }
+html #tab-outils .ov-hero-accent { flex-direction: row !important; align-items: center !important; gap: .75rem; padding: 1rem !important; }
+html #tab-outils .ov-hero-accent > div { align-items: center; gap: .85rem; flex: 1; min-width: 0; }
+html #tab-outils .ov-hero-accent .w-12 { width: 2.5rem; height: 2.5rem; font-size: 1.2rem; }
+html #tab-outils .ov-hero-accent .inline-flex { display: none; }
+html #tab-outils .ov-hero-accent h3 { font-size: .95rem; margin: 0 !important; }
+html #tab-outils .ov-hero-accent p { font-size: .75rem; line-height: 1.35; margin: .15rem 0 0 !important; }
+html #tab-outils .ov-hero-accent > span { align-self: center !important; padding: .5rem .75rem; }
+html #tab-outils > .grid { gap: .75rem; }
+html #tab-outils > .grid > button { display: grid !important; grid-template-columns: 2.5rem minmax(0, 1fr); align-items: center; align-content: center; column-gap: .85rem; row-gap: .15rem; padding: .9rem 1rem !important; }
+html #tab-outils > .grid > button > span:first-child { grid-row: span 2; text-align: center; font-size: 1.4rem; }
+html #tab-outils > .grid > button > span:nth-child(3) { line-height: 1.35; }
+@media (max-width: 640px) { html #tab-outils .ov-hero-accent > span { font-size: 0 !important; padding: .5rem .65rem; } html #tab-outils .ov-hero-accent > span::after { content: "→"; font-size: .9rem; } }

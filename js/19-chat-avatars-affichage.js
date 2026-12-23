@@ -156,7 +156,7 @@
 
         const avatarHtml = !isMe
           ? (!isGroupedWithPrev
-              ? `<span class="chat-avatar-dot" style="background-color: ${getChatAvatarBgHex(m.authorName)};${photoRepCss(m.authorName)}" title="${esc(m.authorName)}">${esc(getChatAvatarInitials(m.authorName))}</span>`
+              ? `<span class="chat-avatar-dot" style="background-color: ${getChatAvatarBgHex(m.authorName)};${photoAuteurCss(m)}" title="${esc(m.authorName)}">${esc(getChatAvatarInitials(m.authorName))}</span>`
               : `<span class="chat-avatar-spacer"></span>`)
           : '';
 
