@@ -250,33 +250,33 @@
       const cardsEl = document.getElementById('forecast-kpi-cards');
       if (cardsEl) {
         const diffSign = diffVsPrev >= 0 ? '+' : '';
-        const diffColor = diffVsPrev >= 0 ? 'text-emerald-300' : 'text-rose-300';
+        const diffColor = diffVsPrev >= 0 ? 'text-emerald-700' : 'text-rose-700';
         cardsEl.innerHTML = `
-          <div class="bg-white/10 rounded-xl p-3.5 border border-white/10 space-y-1">
-            <div class="text-[11px] text-indigo-200 font-semibold">Cadence</div>
-            <div class="text-xl font-extrabold text-white tabular-nums">${fmtMoney0(dailyPace)} <span class="text-xs font-normal text-slate-300">/ jour</span></div>
-            <div class="text-[11px] text-slate-300 tabular-nums">${fmtMoney0(totSigned)} sur ${elapsedBizDays}j ouvrable(s)</div>
+          <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-1">
+            <div class="text-[11px] text-slate-500 font-semibold">Cadence</div>
+            <div class="text-xl font-extrabold text-slate-900 tabular-nums">${fmtMoney0(dailyPace)} <span class="text-xs font-normal text-slate-500">/ jour</span></div>
+            <div class="text-[11px] text-slate-500 tabular-nums">${fmtMoney0(totSigned)} sur ${elapsedBizDays}j ouvrable(s)</div>
           </div>
-          <div class="bg-white/10 rounded-xl p-3.5 border border-white/10 space-y-1">
-            <div class="text-[11px] text-indigo-200 font-semibold">Requise</div>
-            <div class="text-xl font-extrabold ${remainingToTarget === 0 ? 'text-emerald-400' : 'text-amber-300'} tabular-nums">
+          <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-1">
+            <div class="text-[11px] text-slate-500 font-semibold">Requise</div>
+            <div class="text-xl font-extrabold ${remainingToTarget === 0 ? 'text-emerald-700' : 'text-amber-700'} tabular-nums">
               ${remainingToTarget === 0 ? 'Objectif atteint !' : `${fmtMoney0(requiredPace)} / jour`}
             </div>
-            <div class="text-[11px] text-slate-300 tabular-nums">
+            <div class="text-[11px] text-slate-500 tabular-nums">
               ${remainingToTarget === 0 ? `Surplus : + ${fmtMoney0(totSigned - totObjective)}` : `Reste ${fmtMoney0(remainingToTarget)}${remainingBizDays > 0 ? ` (${remainingBizDays}j rest.)` : ''}`}
             </div>
           </div>
-          <div class="bg-white/10 rounded-xl p-3.5 border border-white/10 space-y-1">
-            <div class="text-[11px] text-indigo-200 font-semibold">3. Vs ${esc(prevLabelFr)}</div>
+          <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-1">
+            <div class="text-[11px] text-slate-500 font-semibold">3. Vs ${esc(prevLabelFr)}</div>
             <div class="text-xl font-extrabold ${diffColor} tabular-nums">${diffSign}${fmtMoney0(diffVsPrev)}</div>
-            <div class="text-[11px] text-slate-300 tabular-nums">
+            <div class="text-[11px] text-slate-500 tabular-nums">
               ${prevComparable > 0 ? `${diffSign}${diffVsPrevPct}% (${esc(prevLabelFr)} : ${fmtMoney0(prevComparable)})` : `Aucune donnée en ${esc(prevLabelFr)}`}
             </div>
           </div>
-          <div class="bg-white/10 rounded-xl p-3.5 border border-white/10 space-y-1">
-            <div class="text-[11px] text-indigo-200 font-semibold">Bonus</div>
-            <div class="text-xl font-extrabold text-emerald-400 tabular-nums">${unlockedCount} / ${activeForecastReps.filter(n => n !== 'Olivier').length} reps</div>
-            <div class="text-[11px] text-slate-300">Bonus actif dès 100 % du target</div>
+          <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200 space-y-1">
+            <div class="text-[11px] text-slate-500 font-semibold">Bonus</div>
+            <div class="text-xl font-extrabold text-emerald-700 tabular-nums">${unlockedCount} / ${activeForecastReps.filter(n => n !== 'Olivier').length} reps</div>
+            <div class="text-[11px] text-slate-500">Bonus actif dès 100 % du target</div>
           </div>
         `;
       }
@@ -285,24 +285,24 @@
       if (tbodyEl) {
         tbodyEl.innerHTML = repRowsData.map(r => {
           const statusBadgeHtml = r.isAdminRep
-            ? `<span class="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 font-bold text-[10px]">Direction</span>`
+            ? `<span class="px-2 py-0.5 rounded-full bg-indigo-50 text-slate-500 font-bold text-[10px]">Direction</span>`
             : (r.unlocked
-              ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300 border border-emerald-400/40 font-extrabold text-[10px]">🔥 +${esc(r.bonusStr)} ACTIF</span>`
-              : `<span class="px-2 py-0.5 rounded-full bg-white/10 text-slate-300 font-semibold text-[10px]">+${esc(r.bonusStr)} à débloquer</span>`);
+              ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-extrabold text-[10px]">🔥 +${esc(r.bonusStr)} ACTIF</span>`
+              : `<span class="px-2 py-0.5 rounded-full bg-slate-50 text-slate-500 font-semibold text-[10px]">+${esc(r.bonusStr)} à débloquer</span>`);
 
           return `
-            <tr class="hover:bg-white/5 transition">
-              <td class="py-2.5 px-4 font-bold text-white">${esc(r.rn)}</td>
-              <td class="py-2.5 px-3 text-right tabular-nums font-bold text-slate-100">${fmtMoney0(r.signed)}</td>
-              <td class="py-2.5 px-3 text-right tabular-nums text-slate-300">${fmtMoney0(r.target)}</td>
+            <tr class="hover:bg-slate-50 transition">
+              <td class="py-2.5 px-4 font-bold text-slate-900">${esc(r.rn)}</td>
+              <td class="py-2.5 px-3 text-right tabular-nums font-bold text-slate-800">${fmtMoney0(r.signed)}</td>
+              <td class="py-2.5 px-3 text-right tabular-nums text-slate-500">${fmtMoney0(r.target)}</td>
               <td class="py-2.5 px-3 text-center tabular-nums">
-                <span class="font-extrabold ${r.pct >= 100 ? 'text-emerald-400' : (r.pct >= 65 ? 'text-amber-300' : 'text-slate-200')}">${r.pct} %</span>
+                <span class="font-extrabold ${r.pct >= 100 ? 'text-emerald-700' : (r.pct >= 65 ? 'text-amber-700' : 'text-slate-700')}">${r.pct} %</span>
               </td>
-              <td class="py-2.5 px-3 text-right tabular-nums ${r.gap === 0 ? 'text-emerald-300 font-bold' : 'text-slate-300'}">
+              <td class="py-2.5 px-3 text-right tabular-nums ${r.gap === 0 ? 'text-emerald-700 font-bold' : 'text-slate-500'}">
                 ${r.gap === 0 ? '✓ Atteint' : fmtMoney0(r.gap)}
               </td>
               <td class="py-2.5 px-3 text-center">${statusBadgeHtml}</td>
-              <td class="py-2.5 px-4 text-right tabular-nums font-extrabold text-emerald-300">${fmtMoney(r.commEarned)}</td>
+              <td class="py-2.5 px-4 text-right tabular-nums font-extrabold text-emerald-700">${fmtMoney(r.commEarned)}</td>
             </tr>
           `;
         }).join('');
@@ -312,27 +312,27 @@
       if (mobileBox) {
         mobileBox.innerHTML = repRowsData.map(r => {
           const statusTag = r.isAdminRep
-            ? `<span class="px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 font-bold text-[10px]">Direction</span>`
+            ? `<span class="px-2 py-0.5 rounded-full bg-indigo-50 text-slate-500 font-bold text-[10px]">Direction</span>`
             : (r.unlocked
-              ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-300 border border-emerald-400/40 font-extrabold text-[10px]">🔥 +${esc(r.bonusStr)} ACTIF</span>`
-              : `<span class="px-2 py-0.5 rounded-full bg-white/10 text-slate-300 font-semibold text-[10px]">Reste ${fmtMoney0(r.gap)}</span>`);
+              ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-extrabold text-[10px]">🔥 +${esc(r.bonusStr)} ACTIF</span>`
+              : `<span class="px-2 py-0.5 rounded-full bg-slate-50 text-slate-500 font-semibold text-[10px]">Reste ${fmtMoney0(r.gap)}</span>`);
 
           return `
-            <div class="bg-white/10 rounded-xl border border-white/10 p-3.5 space-y-2">
+            <div class="bg-slate-50 rounded-xl border border-slate-200 p-3.5 space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <div class="font-extrabold text-sm text-white">${esc(r.rn)}</div>
+                <div class="font-extrabold text-sm text-slate-900">${esc(r.rn)}</div>
                 ${statusTag}
               </div>
               <div class="flex items-center justify-between text-xs tabular-nums">
-                <span class="text-slate-300">${fmtMoney0(r.signed)} / ${fmtMoney0(r.target)}</span>
-                <span class="font-extrabold ${r.pct >= 100 ? 'text-emerald-400' : 'text-amber-300'}">${r.pct} %</span>
+                <span class="text-slate-500">${fmtMoney0(r.signed)} / ${fmtMoney0(r.target)}</span>
+                <span class="font-extrabold ${r.pct >= 100 ? 'text-emerald-700' : 'text-amber-700'}">${r.pct} %</span>
               </div>
-              <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+              <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
                 <div class="h-full ${r.pct >= 100 ? 'bg-emerald-400' : 'bg-indigo-400'} rounded-full" style="width: ${Math.min(100, r.pct)}%"></div>
               </div>
-              <div class="flex items-center justify-between text-[11px] text-slate-300 pt-0.5 tabular-nums">
+              <div class="flex items-center justify-between text-[11px] text-slate-500 pt-0.5 tabular-nums">
                 <span>Commission cumulée :</span>
-                <strong class="text-emerald-300">${fmtMoney(r.commEarned)}</strong>
+                <strong class="text-emerald-700">${fmtMoney(r.commEarned)}</strong>
               </div>
             </div>
           `;

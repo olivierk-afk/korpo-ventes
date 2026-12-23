@@ -120,7 +120,7 @@
 
   // Les autres pages ont aussi leur bouton ☰
   function menuDePage(tab) {
-    const section = $(tab);
+    const section = $(tab === 'tab-mes-commissions' ? 'tab-mes-ventes' : tab); // Commissions vit dans la page Ventes
     if (!section || tab === 'tab-overview' || section.querySelector(':scope > .mb-menu-page')) return;
     const b = document.createElement('button');
     b.type = 'button';
@@ -261,45 +261,91 @@
     const toutes = mesVentes();
     const liste = toutes.filter((v) => matchesSalePeriod(v, periode, true))
       .sort((a, b) => String(b.date_vente).localeCompare(String(a.date_vente)));
-    // La commission d'un mois suit le « mois de commission » de chaque vente, payée ou non
+    // Tout le bloc suit la période choisie ; l'objectif de commission est mensuel, il ne paraît que pour un mois
     const mois = periode.singleMonth || currentMonthStr;
     const nomMois = new Date(Number(mois.slice(0, 4)), Number(mois.slice(5, 7)) - 1, 1).toLocaleDateString('fr-CA', { month: 'long' });
-    const duMoisComm = toutes.filter((v) => getSaleStatsMonth(v) === mois);
-    const gagne = somme(duMoisComm, 'commission_rep');
-    const recu = somme(duMoisComm.filter((v) => v.statut_paiement === 'paye'), 'commission_rep');
-    const objectif = Number(getCommissionTargetForRep(monNom(), mois)) || 0;
-    const nonPayes = toutes.filter((v) => v.statut_paiement !== 'paye');
-    const avant = somme(nonPayes.filter((v) => getSaleStatsMonth(v) < mois), 'commission_rep');
-    const apres = somme(nonPayes.filter((v) => getSaleStatsMonth(v) > mois), 'commission_rep');
-    const autres = [avant > 0 ? `Mois précédents non marqués payés : ${fmtMoney0(avant)}` : '', apres > 0 ? `Mois suivants : ${fmtMoney0(apres)}` : ''].filter(Boolean);
+    const deMois = `${/^[aeiouéàâ]/i.test(nomMois) ? 'd’' : 'de '}${nomMois}`;
+    const titre = { this_month: deMois, specific_month: deMois, this_week: 'de la semaine', this_quarter: 'du trimestre', this_year: `de ${periode.currentYear}`,
+      all: 'depuis le début', future: 'à venir', specific_date: `du ${formatDateCourte(periode.dateVal)}` }[periode.mode] || 'de la période';
+    const vendu = somme(liste, 'valeur'), gagne = somme(liste, 'commission_rep');
+    const objectif = ['this_month', 'specific_month'].includes(periode.mode) ? Number(getCommissionTargetForRep(monNom(), mois)) || 0 : 0;
+    const parClient = {};
+    liste.forEach((v) => {
+      const c = parClient[client(v)] || (parClient[client(v)] = { vendu: 0, comm: 0 });
+      c.vendu += Number(v.valeur || 0); c.comm += Number(v.commission_rep || 0);
+    });
+    const clients = Object.entries(parClient).sort((a, b) => b[1].vendu - a[1].vendu);
     const par = {};
     liste.forEach((v) => { par[compagnie(v)] = (par[compagnie(v)] || 0) + Number(v.valeur || 0); });
     const entreprises = Object.entries(par).sort((a, b) => b[1] - a[1]);
     const vues = liste.filter((v) => filtre === 'toutes' || (filtre === 'payees' ? v.statut_paiement === 'paye' : v.statut_depot !== 'depot_recu'));
     box.innerHTML = `
       <div class="mb-hero" id="mb-commission">
-        <small>Ma commission ${/^[aeiouéàâ]/i.test(nomMois) ? 'd’' : 'de '}${nomMois}</small>
-        <strong>${fmtMoney0(gagne)}</strong>
+        <small>Mes ventes ${titre}</small>
+        <strong>${fmtMoney0(vendu)}</strong>
+        <p>${liste.length} vente${liste.length > 1 ? 's' : ''} · ma commission : <b>${fmtMoney0(gagne)}</b></p>
         ${objectif ? `<div class="mb-jauge"><i style="width:${Math.min(100, gagne / objectif * 100)}%"></i></div>
-        <p><b>${Math.round(gagne / objectif * 100)} %</b> de votre objectif de ${fmtMoney0(objectif)}${gagne < objectif ? ` · encore ${fmtMoney0(objectif - gagne)}` : ' 🎉'}</p>` : ''}
-        <p>Déjà reçu : <b>${fmtMoney0(recu)}</b> · À recevoir : <b>${fmtMoney0(gagne - recu)}</b></p>
-        ${autres.length ? `<p>${autres.join(' · ')}</p>` : ''}
+        <p><b>${Math.round(gagne / objectif * 100)} %</b> de votre objectif de commission de ${fmtMoney0(objectif)}${gagne < objectif ? ` · encore ${fmtMoney0(objectif - gagne)}` : ' 🎉'}</p>` : ''}
+        ${clients.length ? `<ul class="mb-clients">${clients.map(([nom, c]) => `<li><span>${esc(nom)}<small>commission ${fmtMoney0(c.comm)}</small></span><b>${fmtMoney0(c.vendu)}</b></li>`).join('')}</ul>` : ''}
       </div>
-      <div class="mb-hero"><h3>Mes ventes, 6 mois</h3><div class="kx-months" id="mb-courbe"></div></div>
+      <div class="mb-carte"><h3>Mes ventes</h3><div class="kx-months" id="mb-courbe"></div></div>
       ${entreprises.length ? `<div class="mb-carte"><h3>Par entreprise</h3>${entreprises.map(([nom, total]) =>
         `<div class="mb-barre"><span>${esc(nom)}</span><em><i style="width:${entreprises[0][1] ? total / entreprises[0][1] * 100 : 0}%"></i></em><b>${fmtMoney0(total)}</b></div>`).join('')}</div>` : ''}
       <div class="mb-filtres">${[['toutes', 'Toutes'], ['attente', 'À confirmer'], ['payees', 'Payées']].map(([c, n]) =>
         `<button type="button" data-filtre="${c}" class="${filtre === c ? 'on' : ''}">${n}</button>`).join('')}</div>
       <div class="mb-carte">${vues.map((v) => ligne(v)).join('') || '<p class="mb-vide">Aucune vente ici pour cette période.</p>'}</div>
       `;
-    const [an, mm] = currentMonthStr.split('-').map(Number);
-    drawMonthsCurve($('mb-courbe'), Array.from({ length: 6 }, (_, i) => {
-      const ym = localYmd(new Date(an, mm - 6 + i, 1)).slice(0, 7);
-      const duMois = toutes.filter((v) => getSaleStatsMonth(v) === ym);
+    const courbe = courbeVentes(periode, liste);
+    const carte = $('mb-courbe').parentElement;
+    carte.hidden = !courbe; // un seul jour : rien à tracer
+    if (!courbe) return;
+    carte.querySelector('h3').textContent = `Mes ventes, ${courbe.titre}`;
+    drawMonthsCurve($('mb-courbe'), courbe.cases.map(({ label, ventes: dedans }) => {
       const parts = {};
-      duMois.forEach((v) => { parts[compagnie(v)] = (parts[compagnie(v)] || 0) + Number(v.valeur || 0); });
-      return { label: COURT[Number(ym.slice(5)) - 1], total: somme(duMois, 'valeur'), parts: Object.entries(parts).sort((a, b) => b[1] - a[1]) };
+      dedans.forEach((v) => { parts[compagnie(v)] = (parts[compagnie(v)] || 0) + Number(v.valeur || 0); });
+      return { label, total: somme(dedans, 'valeur'), parts: Object.entries(parts).sort((a, b) => b[1] - a[1]) };
     }));
+  }
+
+  // La courbe suit la période choisie, avec les mêmes ventes que le reste de l'écran
+  function courbeVentes(periode, liste) {
+    const { mode, singleMonth, weekBounds, currentQuarter, currentYear, startVal, endVal } = periode;
+    const jourDe = (v) => String(v.date_vente || '').slice(0, 10);
+    const rangeMois = (debut, fin) => { // de « AAAA-MM » à « AAAA-MM », douze au plus
+      const [a, m] = debut.split('-').map(Number), suite = [];
+      for (let i = 0, ym = debut; ym <= fin; ym = localYmd(new Date(a, m + i, 1)).slice(0, 7), i++) suite.push(ym);
+      return suite.slice(-12);
+    };
+    const parMois = (mois, titre) => ({ titre, cases: mois.map((ym) => ({ label: COURT[Number(ym.slice(5)) - 1], ventes: liste.filter((v) => getSaleStatsMonth(v) === ym) })) });
+    if (mode === 'specific_date') return null;
+    if (mode === 'this_week') {
+      const [a, m, j] = weekBounds.start.split('-').map(Number);
+      return { titre: 'cette semaine', cases: ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'].map((label, i) => {
+        const jour = localYmd(new Date(a, m - 1, j + i));
+        return { label, ventes: liste.filter((v) => jourDe(v) === jour) };
+      }) };
+    }
+    if (singleMonth) { // tranches de sept jours ; une vente reportée d'un mois passé compte dans la première
+      const [a, m] = singleMonth.split('-').map(Number), jours = new Date(a, m, 0).getDate();
+      const tranche = (v) => jourDe(v).startsWith(singleMonth) ? Math.floor((Number(jourDe(v).slice(8)) - 1) / 7) : 0;
+      return { titre: new Date(a, m - 1, 1).toLocaleDateString('fr-CA', { month: 'long', year: 'numeric' }),
+        cases: Array.from({ length: Math.ceil(jours / 7) }, (_, i) => ({ label: `${i * 7 + 1}-${Math.min(jours, i * 7 + 7)}`, ventes: liste.filter((v) => tranche(v) === i) })) };
+    }
+    if (mode === 'this_quarter') {
+      const debut = (Number(currentQuarter.slice(-1)) - 1) * 3 + 1;
+      return parMois([0, 1, 2].map((i) => `${currentQuarter.slice(0, 4)}-${String(debut + i).padStart(2, '0')}`), 'ce trimestre');
+    }
+    if (mode === 'this_year') return parMois(rangeMois(`${currentYear}-01`, currentMonthStr), `en ${currentYear}`);
+    const presents = liste.map(getSaleStatsMonth).filter(Boolean).sort();
+    if (mode === 'custom_range') {
+      const [de, a] = [startVal.slice(0, 7), endVal.slice(0, 7)].sort();
+      return parMois(rangeMois(de, a), 'période choisie');
+    }
+    if (mode === 'future') return presents.length ? parMois(rangeMois(presents[0], presents.at(-1)), 'à venir') : null;
+    const fin = presents.at(-1) > currentMonthStr ? presents.at(-1) : currentMonthStr;
+    const [a, m] = fin.split('-').map(Number), depuis = localYmd(new Date(a, m - 6, 1)).slice(0, 7); // au moins six mois
+    const mois = rangeMois(presents[0] && presents[0] < depuis ? presents[0] : depuis, fin);
+    return parMois(mois, `${mois.length} derniers mois`);
   }
 
   // ---------- Performance ----------
@@ -450,6 +496,9 @@
   });
   apres('renderOverviewDashboard', () => { if (actif()) accueil(); });
   apres('renderMesVentes', () => { if (actif()) ventes(); });
+  // Le sélecteur de date garde l'ancienne fonction en mémoire : l'écran du téléphone s'y abonne aussi
+  ['period', 'month', 'start', 'end', 'date'].forEach((s) => ['change', 'input'].forEach((n) =>
+    $(`filter-rep-${s}`)?.addEventListener(n, () => { if (actif()) ventes(); })));
   apres('renderClassement', () => { if (actif()) performance(); });
 
   apres('openTeamChatModal', () => {

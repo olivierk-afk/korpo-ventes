@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=20261222c3" />
-  <link rel="stylesheet" href="theme.css?v=20261223a" />
+  <link rel="stylesheet" href="theme.css?v=20261223g" />
   <script>
     (function() {
       try {
@@ -2277,14 +2277,14 @@
               <div class="flex justify-between text-emerald-700"><span>Confirmé :</span><strong id="dash-comm-rep-confirme">0,00 $</strong></div>
             </div>
           </div>
-          <div class="bg-gradient-to-br from-slate-900 to-indigo-950 p-5 rounded-2xl text-white shadow-md flex flex-col justify-between">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
             <div>
-              <div class="text-xs font-semibold text-indigo-200">Total commissions Olivier</div>
-              <div id="dash-total-comm-olivier" class="text-2xl font-extrabold text-emerald-400 mt-2 tabular-nums">0,00 $</div>
+              <div class="text-xs font-semibold text-slate-500">Total commissions Olivier</div>
+              <div id="dash-total-comm-olivier" class="text-2xl font-extrabold text-emerald-700 mt-2 tabular-nums">0,00 $</div>
             </div>
-            <div class="mt-2.5 pt-2 border-t border-white/10 space-y-0.5 text-[11px] tabular-nums">
-              <div class="flex justify-between text-indigo-200"><span>Vendu :</span><strong id="dash-comm-oli-vendu" class="text-white">0,00 $</strong></div>
-              <div class="flex justify-between text-emerald-300"><span>Confirmé :</span><strong id="dash-comm-oli-confirme">0,00 $</strong></div>
+            <div class="mt-2.5 pt-2 border-t border-slate-200 space-y-0.5 text-[11px] tabular-nums">
+              <div class="flex justify-between text-slate-500"><span>Vendu :</span><strong id="dash-comm-oli-vendu" class="text-slate-900">0,00 $</strong></div>
+              <div class="flex justify-between text-emerald-700"><span>Confirmé :</span><strong id="dash-comm-oli-confirme">0,00 $</strong></div>
             </div>
           </div>
           <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between">
@@ -2292,25 +2292,25 @@
               <div class="text-xs font-semibold text-slate-500">Dépôts à confirmer</div>
               <div id="dash-depots-attente" class="text-2xl font-extrabold text-rose-600 mt-2 tabular-nums">0</div>
             </div>
-            <div class="mt-2.5 pt-2 border-t border-slate-100 text-[11px] text-slate-400">
+            <div class="mt-2.5 pt-2 border-t border-slate-100 text-[11px] text-slate-500">
               Dossiers en attente de dépôt
             </div>
           </div>
         </div>
 
         <!-- CADENCE DU MOIS, TARGETS & BONUS ÉQUIPE -->
-        <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 rounded-2xl border border-indigo-500/30 p-5 sm:p-6 text-white shadow-lg space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Cadence & Targets</span>
-                <h3 id="forecast-title" class="text-base font-extrabold text-white">Rythme quotidien & Suivi des bonus</h3>
+                <span class="px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">Cadence & Targets</span>
+                <h3 id="forecast-title" class="text-base font-extrabold text-slate-900">Rythme quotidien & Suivi des bonus</h3>
               </div>
-              <p class="text-xs text-slate-300 mt-1">Cadence par jour ouvrable écoulé, comparatif au même jour du mois précédent et progression exacte vers les bonus de chaque représentant.</p>
+              <p class="text-xs text-slate-500 mt-1">Cadence par jour ouvrable écoulé, comparatif au même jour du mois précédent et progression exacte vers les bonus de chaque représentant.</p>
             </div>
             <div class="sm:text-right shrink-0">
-              <div id="forecast-cadence-badge-label" class="text-[11px] uppercase tracking-wider text-indigo-300 font-semibold">Cadence actuelle / jour</div>
-              <div id="forecast-total-projected" class="text-2xl sm:text-3xl font-extrabold text-emerald-400 tabular-nums">0 $</div>
+              <div id="forecast-cadence-badge-label" class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">Cadence actuelle / jour</div>
+              <div id="forecast-total-projected" class="text-2xl sm:text-3xl font-extrabold text-emerald-700 tabular-nums">0 $</div>
             </div>
           </div>
 
@@ -2320,28 +2320,28 @@
           <!-- TABLEAU SUIVI DES TARGETS & BONUS PAR REPRÉSENTANT -->
           <div class="space-y-2">
             <div class="flex items-center justify-between text-xs px-1">
-              <span class="font-extrabold text-indigo-200 uppercase tracking-wider text-[11px]">Suivi des targets & bonus par représentant</span>
-              <span id="forecast-month-progress-label" class="text-[11px] text-slate-400 tabular-nums"></span>
+              <span class="font-extrabold text-slate-500 uppercase tracking-wider text-[11px]">Suivi des targets & bonus par représentant</span>
+              <span id="forecast-month-progress-label" class="text-[11px] text-slate-500 tabular-nums"></span>
             </div>
 
             <!-- CARTES MOBILES (< 768px) -->
             <div id="mobile-forecast-reps" class="md:hidden space-y-2.5"></div>
 
             <!-- TABLEAU DESKTOP (>= 768px) -->
-            <div class="hidden md:block overflow-x-auto bg-white/5 rounded-xl border border-white/10">
+            <div class="hidden md:block overflow-x-auto bg-slate-50 rounded-xl border border-slate-200">
               <table class="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr class="border-b border-white/10 text-[11px] font-bold uppercase text-indigo-200">
+                  <tr class="border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
                     <th class="py-2.5 px-4">Représentant</th>
                     <th class="py-2.5 px-3 text-right">Volume signé</th>
                     <th class="py-2.5 px-3 text-right">Objectif ventes</th>
                     <th class="py-2.5 px-3 text-center">Atteinte</th>
                     <th class="py-2.5 px-3 text-right">Reste avant boni</th>
                     <th class="py-2.5 px-3 text-center">Statut Boni</th>
-                    <th class="py-2.5 px-4 text-right text-emerald-300">Comm. cumulée</th>
+                    <th class="py-2.5 px-4 text-right text-emerald-700">Comm. cumulée</th>
                   </tr>
                 </thead>
-                <tbody id="tbody-forecast-reps" class="divide-y divide-white/10"></tbody>
+                <tbody id="tbody-forecast-reps" class="divide-y divide-slate-100"></tbody>
               </table>
             </div>
           </div>
@@ -3110,12 +3110,12 @@
   <script src="js/07-app-vue-admin-vendeur.js?v=20261222fi3" defer></script>
   <script src="js/08-notifications-push.js?v=20261222c3" defer></script>
   <script src="js/09-telephone-rouge.js?v=20261222c3" defer></script>
-  <script src="js/10-app-connexion-navigation.js?v=20261223a" defer></script>
+  <script src="js/10-app-connexion-navigation.js?v=20261223d" defer></script>
   <script src="js/11-kpi-tableau-affichage.js?v=20261222c3" defer></script>
   <script src="js/12-objectifs-clients.js?v=20261222c3" defer></script>
   <script src="js/13-notifications-temps-reel.js?v=20261222pf1" defer></script>
   <script src="js/14-ventes-preuves.js?v=20261222c3" defer></script>
-  <script src="js/15-equipe-cadence-bonus.js?v=20261222c3" defer></script>
+  <script src="js/15-equipe-cadence-bonus.js?v=20261223d" defer></script>
   <script src="js/16-kpi-moteur.js?v=20261222c3" defer></script>
   <script src="js/17-kpi-import.js?v=20261222c3" defer></script>
   <script src="js/18-chat.js?v=20261222ch1" defer></script>
@@ -3149,11 +3149,11 @@
   <script src="js/47-ententes.js?v=20261223a" defer></script>
   <script src="js/48-setters.js?v=20261222fs1" defer></script>
   <script src="js/49-fiches.js?v=20261222fi1" defer></script>
-  <script src="js/50-mobile.js?v=20261223a" defer></script>
+  <script src="js/50-mobile.js?v=20261223f" defer></script>
   <script src="js/51-entreprises.js?v=20261222ent2" defer></script>
   <script src="js/52-ententes-suivi.js?v=20261222es1" defer></script>
   <script src="js/53-icones.js?v=20261223a" defer></script>
-  <script src="js/54-fenetres.js?v=20261223a" defer></script>
+  <script src="js/54-fenetres.js?v=20261223d" defer></script>
   <script src="js/99-demarrage.js?v=20261222c3" defer></script>
 
 

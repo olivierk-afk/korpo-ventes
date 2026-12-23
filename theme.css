@@ -1236,3 +1236,30 @@ html body main :is(.kx-phare, #admin-rep-summary-cards > :nth-child(2), #admin-e
 /* Barres de progression : la même partout (sauf le compte à rebours du téléphone rouge) */
 html body :is(.rounded-full > .h-full:not(#red-phone-countdown-bar), #goal-bar-fill, #comm-bar-fill, .kx-barre, .kx-barre.atteinte, .mb-jauge i, .mb-barre em i, .kx-quest .meter i) { background: var(--kx-barre) !important; }
 html body :is(.rounded-full):has(> .h-full:not(#red-phone-countdown-bar)) { background: rgba(127,127,127,.22) !important; }
+
+/* Commission par client, dans la carte foncée */
+body.kx-mob .mb-hero .mb-clients { list-style: none; margin: 12px 0 0; padding: 4px 0 0; border-top: 1px solid rgb(255 255 255 / .14); }
+body.kx-mob .mb-hero .mb-clients li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; font-size: 13px; }
+body.kx-mob .mb-hero .mb-clients span { min-width: 0; overflow-wrap: anywhere; opacity: .82; }
+body.kx-mob .mb-hero .mb-clients b { white-space: nowrap; }
+
+/* Courbe des ventes sur carte claire : mêmes repères que sur la carte foncée */
+body.kx-mob .mb-carte .kx-months { position: relative; }
+
+/* Accueil : Trajet et Téléphone rouge en petits ronds de chaque côté, la recherche au milieu */
+html body.kx-mob .mb-outils { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: .5rem; align-items: center; }
+html body.kx-mob .mb-outils button { min-height: 44px; padding: 0; }
+html body.kx-mob .mb-outils button:not(:nth-child(2)) { width: 44px; height: 44px; font-size: 0; gap: 0; }
+html body.kx-mob .mb-outils button:not(:nth-child(2)) svg { width: 19px; height: 19px; }
+html body.kx-mob .mb-outils button:nth-child(2) { min-height: 48px; font-size: .9rem; }
+html body.kx-mob .mb-outils button:nth-child(2) svg { width: 18px; height: 18px; }
+
+/* Onglets et bouton jaune à la même hauteur, sur la première ouverture comme ensuite */
+html body.kx-mob main section:not(.hidden):not(.mb-classique):has(> .mb-onglets) { display: flow-root; }
+/* Le bouton jaune et la barre d'onglets ne bougent pas d'une page à l'autre : seule la pastille glisse */
+html body main > section > .mb-menu-page, html body.kx-mob main > section > .mb-onglets { animation: none !important; transition: none; }
+body.kx-mob .mb-hero .mb-clients small { display: block; font-size: 11px; opacity: .65; }
+body.kx-mob .mb-hero .mb-clients li { align-items: center; }
+
+/* Deux touchers au même endroit ne zooment plus ; le zoom à deux doigts reste possible */
+html, body, button, a, input, select, textarea, label, summary { touch-action: manipulation; }

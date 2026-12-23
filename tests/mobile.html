@@ -142,7 +142,7 @@ iframe{display:block;border:0;width:390px;height:min(780px,calc(100vh - 70px))}
   nav('tab-classement').click(); await pause(800);
   note(vu($('mb-perf')) && vu(d.querySelector('.mb-podium')) && d.querySelectorAll('.mb-cal button').length > 27, 'performance : podium et calendrier');
   note(!vu(d.querySelector('#tab-classement > .mb-retour')), 'performance : vue simple sans bouton de retour');
-  { const comm = $('mb-commission')?.textContent || ''; note(/Ma commission/.test(comm) && /objectif/.test(comm), 'ventes : commission du mois sur l’objectif');
+  { const comm = $('mb-commission')?.textContent || ''; note(/Mes ventes de/.test(comm) && /commission/.test(comm) && /objectif/.test(comm), 'ventes : total vendu du mois, commission et objectif');
     const pastille = (p) => [...d.querySelectorAll('.mb-onglets [data-p="' + p + '"]')].find(vu);
     note(!!pastille('tab-kpi') && !d.querySelector('#tab-classement [data-detail]'), 'performance : pastille KPI, sans « Voir tout le détail »');
     pastille('tab-kpi')?.click(); await pause(600); note(!d.getElementById('tab-kpi').classList.contains('hidden') && !!pastille('tab-classement'), 'performance : la pastille ouvre les KPI');
@@ -153,7 +153,26 @@ iframe{display:block;border:0;width:390px;height:min(780px,calc(100vh - 70px))}
     w.scrollTo(0, 0); await pause(100);
     note(y > 0 && d.body.style.position === 'fixed' && d.body.style.top === '-' + y + 'px', 'fenêtre ouverte : la page derrière est bloquée');
     fen.classList.add('hidden'); await pause(200);
-    note(d.body.style.position === '' && Math.abs(w.scrollY - y) < 2, 'fenêtre fermée : la page reprend sa place'); w.scrollTo(0, 0); }
+    note(d.body.style.position === '' && Math.abs(w.scrollY - y) < 2, 'fenêtre fermée : la page reprend sa place');
+    w.openTeamChatModal(); await new Promise((r) => setTimeout(r, 400));
+    note(d.body.style.position === '', 'chat ouvert : la page n’est pas épinglée');
+    w.closeTeamChatModal(); await new Promise((r) => setTimeout(r, 400));
+    note(d.body.style.position === '' && d.body.style.overflow === '' && Math.abs(w.scrollY - y) < 2, 'chat fermé : la page revient'); w.scrollTo(0, 0); }
+  { const tops = [];
+    for (const t of ['tab-mes-commissions', 'tab-classement', 'tab-kpi', 'tab-mes-ventes']) {
+      w.switchTab(t); await new Promise((r) => setTimeout(r, 700)); w.scrollTo(0, 0);
+      const s = d.querySelector('main > section:not(.hidden)'), m = s.querySelector(':scope > .mb-menu-page'), o = s.querySelector(':scope > .mb-onglets');
+      tops.push(m && o ? Math.round(o.getBoundingClientRect().top - m.getBoundingClientRect().top) : 'absent');
+      if (m) note(w.getComputedStyle(m).animationName === 'none', 'bouton jaune immobile sur ' + t);
+    }
+    note(tops.every((x) => x === 0), 'onglets alignés avec le bouton jaune : ' + tops.join(',')); }
+  { w.switchTab('tab-mes-ventes'); const choix = d.getElementById('filter-rep-period'), avant = choix.value;
+    const voir = async (mode) => { choix.value = mode; choix.dispatchEvent(new w.Event('change', { bubbles: true })); await new Promise((r) => setTimeout(r, 500)); const c = d.getElementById('mb-courbe'); return [c.parentElement.querySelector('h3').textContent, c.querySelectorAll('.point').length, d.querySelector('#mb-commission small').textContent + ' ' + d.querySelector('#mb-commission strong').textContent]; };
+    const mois = await voir('this_month'), trimestre = await voir('this_quarter'), semaine = await voir('this_week');
+    note(mois[1] >= 4 && mois[1] <= 5 && trimestre[1] === 3 && semaine[1] === 7, 'la courbe suit la période : ' + [mois, trimestre, semaine].join(' | '));
+    note(/semaine/.test(semaine[2]) && /trimestre/.test(trimestre[2]) && mois[2] !== trimestre[2], 'le premier bloc suit la période : ' + [mois[2], trimestre[2], semaine[2]].join(' | '));
+    choix.value = avant; w.renderMesVentes(); }
+  note(w.getComputedStyle(d.documentElement).touchAction === 'manipulation', 'deux touchers ne zooment pas');
   note(!d.querySelector('#mb-nav svg.kx-ico') && !/[\u{1F000}-\u{1FAFF}]/u.test([...d.querySelectorAll('main > section:not(.hidden)')].map((x) => x.innerText).join('')), 'aucun emoji à l’écran : des icônes au trait');
   note(!d.querySelector('.nf'), 'aucune animation de chiffres');
   nav('tab-overview').click(); await pause(500);
@@ -167,7 +186,7 @@ iframe{display:block;border:0;width:390px;height:min(780px,calc(100vh - 70px))}
   note(d.querySelectorAll('.mb-cal button small').length > 0, 'calendrier : commission par jour');
   note([...d.querySelectorAll('.mb-podium .face')].every((f) => f.style.background.includes('data:image')), 'podium : photos');
   nav('tab-overview').click(); await pause(500);
-  note($('mb-outils').querySelectorAll('button').length === 3 && new Set([...$('mb-outils').querySelectorAll('button')].map((b) => Math.round(b.getBoundingClientRect().top))).size === 1, 'accueil : trois outils sur une ligne');
+  note($('mb-outils').querySelectorAll('button').length === 3 && new Set([...$('mb-outils').querySelectorAll('button')].map((b) => Math.round(b.getBoundingClientRect().top + b.getBoundingClientRect().height / 2))).size === 1, 'accueil : trois outils sur une ligne');
   $('mb-hamburger').click(); await pause(500);
   { const lignes = [...d.querySelectorAll('#mb-menu > button, #mb-menu summary')].filter(vu).map((e) => e.textContent.trim()); note(lignes.length === 5, 'menu : ' + lignes.join(', '));
     note(new Set([...d.querySelectorAll('#mb-menu > button, #mb-menu summary')].map((e) => w.getComputedStyle(e).font)).size === 1, 'menu : écriture uniforme'); }

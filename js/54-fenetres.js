@@ -8,6 +8,8 @@
 
   const ouverte = () => [...document.querySelectorAll(FENETRES)].some((el) => {
     if (el.id === 'red-phone-incoming-modal') return false; // petit avis en coin : la page reste utilisable
+    // Chat : plein écran, avec son propre blocage. L'épingler avec le clavier ouvert fige l'iPhone à la fermeture.
+    if (el.id === 'chat-modal-backdrop') return false;
     const s = getComputedStyle(el);
     return s.position === 'fixed' && s.display !== 'none' && s.visibility !== 'hidden';
   });
@@ -22,6 +24,7 @@
       Object.assign(b, { position: 'fixed', top: `-${position}px`, left: '0', right: '0' });
     } else {
       const retour = position;
+      document.activeElement?.blur?.(); // le clavier se referme avant de replacer la page
       position = null;
       Object.assign(b, { position: '', top: '', left: '', right: '' });
       window.scrollTo(0, retour);

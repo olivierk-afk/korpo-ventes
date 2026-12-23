@@ -512,6 +512,7 @@
         markTeamChatAsRead();
       }
       const backdrop = document.getElementById('chat-modal-backdrop');
+      if (backdrop?.contains(document.activeElement)) document.activeElement.blur(); // referme le clavier du téléphone
       if (backdrop) backdrop.classList.add('hidden');
       setChatBackgroundScrollLocked(false);
       activeChatTabOpen = false;
