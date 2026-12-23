@@ -218,7 +218,14 @@
       vendus = sans(ventes);
       texte = `Service ${retire ? 'retiré' : 'en intérêt'} : ${nomDe}`;
     }
-    return uneFois(() => enregistrer(l.id, { services, services_vendus: vendus, historique: trace(sansSujet(l, `service:${cle}`), texte, 'modif', { sujet: `service:${cle}` }) }));
+    const champs = { services, services_vendus: vendus };
+    let historique = trace(sansSujet(l, `service:${cle}`), texte, 'modif', { sujet: `service:${cle}` });
+    // Un service vendu fait du lead un client
+    if (vendus.includes(cle) && !ventes.includes(cle) && l.etape !== 'service') {
+      Object.assign(champs, { etape: 'service', etape_depuis: new Date().toISOString(), perdu_raison: '' });
+      historique = trace({ ...l, historique }, `Déplacé vers « ${nomEtape('service')} »`, 'etape', { etape: 'service' });
+    }
+    return uneFois(() => enregistrer(l.id, { ...champs, historique }));
   }
 
   function blocEntente(l) {
@@ -776,7 +783,9 @@
     }
     const champ = (nom, titre, type = 'text', plus = '') => `<label>${titre}<input name="${nom}" type="${type}" value="${e(l[nom] || '')}" ${plus}></label>`;
     const liste = (nom, titre, choix, vide) => `<label>${titre}<select name="${nom}"><option value="">${vide}</option>${choix.map((s) => `<option${s === l[nom] ? ' selected' : ''}>${s}</option>`).join('')}</select></label>`;
-    const depart = l.id ? '' : `<fieldset class="kx-pipe-etapes"><legend>Étape</legend>
+    const depart = l.id ? '' : `<fieldset class="kx-pipe-etapes"><legend>Services qui l’intéressent</legend>
+        ${OFFRE.map(([c, n]) => `<label><input type="checkbox" name="services" value="${c}"><span>${n}</span></label>`).join('')}</fieldset>
+      <fieldset class="kx-pipe-etapes"><legend>Étape</legend>
         ${COLONNES.map(([c, n]) => `<label><input type="radio" name="etape" value="${c}"${c === etape ? ' checked' : ''}><span>${e(n)}</span></label>`).join('')}</fieldset>
       <div>${liste('activite', 'Prochaine activité', ACTIVITES, 'Relance')}${choix('date', 'relance_le', 'Prévue le', l.relance_le || '')}</div>`;
     f.innerHTML = `<form class="kx-pipe-fiche" autocomplete="off">
@@ -793,6 +802,10 @@
     </form>`;
     // Seuls ✕ et Échap ferment : un clic à côté ne doit pas effacer la saisie
     f.querySelector('[data-fermer]').onclick = () => f.close();
+    f.querySelector('[name="publicite"]').onchange = (ev) => {
+      const coche = ev.target.value && f.querySelector(`[name="services"][value="${ev.target.value}"]`);
+      if (coche) coche.checked = true;
+    };
     f.querySelector('form').onsubmit = async (ev) => {
       ev.preventDefault();
       const bouton = f.querySelector('[type="submit"]');
@@ -811,7 +824,7 @@
         // La demande suit la publicité : son service passe à « Intéressé », sans rien retirer de ce qui est déjà coché
         if (champs.publicite && !(l.services || []).includes(champs.publicite)) champs.services = [...(l.services || []), champs.publicite];
       } else {
-        Object.assign(champs, { services: champs.publicite ? [champs.publicite] : [], source: champs.source || (champs.publicite ? 'Publicité Meta' : ''), etape: texte('etape'), etape_depuis: new Date().toISOString(), activite: texte('activite'), relance_le: texte('relance_le') || null });
+        Object.assign(champs, { services: [...new Set([...d.getAll('services'), champs.publicite].filter(Boolean))], source: champs.source || (champs.publicite ? 'Publicité Meta' : ''), etape: texte('etape'), etape_depuis: new Date().toISOString(), activite: texte('activite'), relance_le: texte('relance_le') || null });
         let historique = trace(l, 'Lead créé', 'creation', { etape: champs.etape });
         if (texte('note')) historique = trace({ historique }, texte('note'));
         champs.historique = historique;

@@ -238,6 +238,7 @@ if (['localhost', '127.0.0.1'].includes(location.hostname)) {
     note(!page().querySelector('.kx-pipe-entente') && db.pipeline_leads.find((l) => l.entreprise === 'Excavation Essai').services.join() === 'crm,formation', 'CRM et formation se cochent sans entente');
     await clic('[data-service="crm"][data-etat="vendu"]');
     note(db.pipeline_leads.find((l) => l.entreprise === 'Excavation Essai').services_vendus.join() === 'crm' && page().querySelector('[data-service="crm"][data-etat="vendu"]').getAttribute('aria-pressed') === 'true', 'un service intéressé devient vendu');
+    note(db.pipeline_leads.find((l) => l.entreprise === 'Excavation Essai').etape === 'service', 'un service vendu fait passer le lead à « Client »');
     const lignesCrm = () => db.pipeline_leads.find((l) => l.entreprise === 'Excavation Essai').historique.filter((h) => h.sujet === 'service:crm').map((h) => h.texte);
     note(lignesCrm().join() === 'Service vendu : CRM', 'une seule ligne par service dans l’historique');
     page().querySelector('[data-montant="mensuel"]').click(); await pause(100);
@@ -323,10 +324,12 @@ if (['localhost', '127.0.0.1'].includes(location.hostname)) {
     if (page().querySelector('[data-retour]')) await clic2('[data-retour]');
     d.getElementById('pipe-nouveau').click(); await pause(200);
     const nf = d.querySelector('#pipe-modal form');
-    nf.elements.entreprise.value = 'Demande Publicitaire'; nf.elements.publicite.value = 'formation';
+    nf.elements.entreprise.value = 'Demande Publicitaire'; nf.elements.publicite.value = 'formation'; nf.elements.publicite.dispatchEvent(new w.Event('change'));
+    note(nf.querySelector('[name="services"][value="formation"]').checked, 'la publicité coche son service');
+    nf.querySelector('[name="services"][value="crm"]').checked = true;
     nf.querySelector('[type="submit"]').click(); await pause(600);
     const venu = db.pipeline_leads.find((l) => l.entreprise === 'Demande Publicitaire');
-    note(venu?.services.join() === 'formation' && venu.source === 'Publicité Meta', 'la publicité d’origine attribue le service à la demande');
+    note(venu?.services.join() === 'crm,formation' && venu.source === 'Publicité Meta', 'la publicité d’origine attribue le service à la demande');
     note([...d.querySelectorAll('.kx-pipe-carte')].find((c) => c.textContent.includes('Demande Publicitaire'))?.querySelector('.offre')?.textContent.includes('Formation'), 'le service paraît sur la carte');
     await ouvrirAppel('Toitures Exemple');
     const montant = async (v, touche) => {
