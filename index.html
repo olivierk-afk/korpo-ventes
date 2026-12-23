@@ -9,14 +9,12 @@
   <meta name="apple-mobile-web-app-title" content="Korpo Ventes" />
   <meta name="theme-color" content="#f1f0ea" />
   <link rel="manifest" href="manifest.json" />
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="theme.js?v=20261222c3"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=20261222c3" />
-  <link rel="stylesheet" href="theme.css?v=20261223zq" />
+  <link rel="stylesheet" href="theme.css?v=20261223ad" />
   <script>
     (function() {
       try {
@@ -60,6 +58,8 @@
     }, true);
   </script>
 <style>@keyframes korpoLogoSpin{from{transform:rotateY(0deg);}to{transform:rotateY(360deg);}}</style>
+  <!-- Styles préparés d’avance : outils/styles.sh (en dernier, comme l’ancien Tailwind en direct) -->
+  <link rel="stylesheet" href="tailwind.css?v=20261223a" />
 </head>
 <body class="bg-slate-50/90 text-slate-900 min-h-screen antialiased selection:bg-indigo-600 selection:text-white">
 
@@ -1308,6 +1308,7 @@
                 <button type="button" onclick="document.getElementById('user-menu-dropdown')?.classList.add('hidden'); switchTab('tab-pipeline')" class="kx-menu-direction w-full px-3 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-xl items-center gap-2.5"><span>🗂️</span><span>Pipeline</span></button>
                 <button type="button" onclick="document.getElementById('user-menu-dropdown')?.classList.add('hidden'); openMobileAdminDrawer()" class="kx-menu-direction w-full px-3 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-xl items-center gap-2.5"><span>🛡️</span><span>Administration</span></button>
                 <button type="button" onclick="document.getElementById('user-menu-dropdown')?.classList.add('hidden'); switchTab('tab-route')" class="kx-menu-direction w-full px-3 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-xl items-center gap-2.5"><span>🧭</span><span>Optimiseur de trajet</span></button>
+                <button id="menu-formation" type="button" onclick="document.getElementById('user-menu-dropdown')?.classList.add('hidden'); switchTab('tab-formation')" class="kx-menu-equipe w-full px-3 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-xl items-center gap-2.5"><span>🎓</span><span>Formation</span></button>
                 <button type="button" onclick="toggleColorTheme()" class="w-full px-3 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-xl flex items-center justify-between transition">
                   <span class="flex items-center gap-2.5">
                     <span class="theme-toggle-icon">🌙</span>
@@ -3051,6 +3052,12 @@
         </div>
       </section>
 
+      <section id="tab-formation" class="ui ui-auto hidden space-y-4">
+        <h2 class="text-xl font-extrabold text-slate-900">Formation</h2>
+        <div id="formation-onglets" class="kx-form-onglets" role="tablist"></div>
+        <div id="formation-contenu" class="kx-form-grille"></div>
+      </section>
+
       <section id="tab-pipeline" class="ui ui-auto hidden space-y-4">
         <div class="kx-pipe-tete">
           <div><h2 class="text-xl font-extrabold text-slate-900">Pipeline</h2><p id="pipe-resume" class="text-xs text-slate-500"></p></div>
@@ -3127,7 +3134,7 @@
   <script src="js/07-app-vue-admin-vendeur.js?v=20261223a" defer></script>
   <script src="js/08-notifications-push.js?v=20261222c3" defer></script>
   <script src="js/09-telephone-rouge.js?v=20261222c3" defer></script>
-  <script src="js/10-app-connexion-navigation.js?v=20261223h" defer></script>
+  <script src="js/10-app-connexion-navigation.js?v=20261223k" defer></script>
   <script src="js/11-kpi-tableau-affichage.js?v=20261222c3" defer></script>
   <script src="js/12-objectifs-clients.js?v=20261222c3" defer></script>
   <script src="js/13-notifications-temps-reel.js?v=20261222pf1" defer></script>
@@ -3166,13 +3173,14 @@
   <script src="js/47-ententes.js?v=20261223f" defer></script>
   <script src="js/48-setters.js?v=20261222fs1" defer></script>
   <script src="js/49-fiches.js?v=20261222fi1" defer></script>
-  <script src="js/50-mobile.js?v=20261223k" defer></script>
+  <script src="js/50-mobile.js?v=20261223ad" defer></script>
   <script src="js/51-entreprises.js?v=20261222ent2" defer></script>
   <script src="js/52-ententes-suivi.js?v=20261222es1" defer></script>
   <script src="js/53-icones.js?v=20261223a" defer></script>
   <script src="js/54-fenetres.js?v=20261223d" defer></script>
   <script src="js/55-menu-bureau.js?v=20261223a" defer></script>
   <script src="js/56-pipeline.js?v=20261223zc" defer></script>
+  <script src="js/57-formation.js?v=20261223a" defer></script>
   <script src="js/99-demarrage.js?v=20261222c3" defer></script>
 
 

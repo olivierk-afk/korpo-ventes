@@ -1577,3 +1577,20 @@ html body .kx-pipe-services .ligne button[data-etat="interesse"][aria-pressed="t
 html body .kx-pipe-services .ligne button[data-etat="vendu"][aria-pressed="true"] { border-color: #2f9e6b; background: #2f9e6b; color: #fff; }
 html body .kx-pipe-carte .offre i { background: transparent; border: 1px solid rgba(255,214,90,.9); }
 html body .kx-pipe-carte .offre i.vendu { background: #2f9e6b; border-color: #2f9e6b; color: #fff; }
+
+/* ---------- Formation ---------- */
+.kx-form-onglets { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--glass); border: 1px solid var(--hair); overflow-x: auto; }
+.kx-form-onglets button { flex: 1; white-space: nowrap; border: 0; border-radius: 999px; background: transparent; padding: .55rem .9rem; font-weight: 700; font-size: .8125rem; color: var(--text-primary); cursor: pointer; }
+.kx-form-onglets button[aria-selected="true"] { background: #ffd65a; color: #242426; }
+.kx-form-grille { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
+.kx-form-carte { display: flex; flex-direction: column; gap: .5rem; padding: 1.1rem; border-radius: 1.5rem; background: var(--glass); border: 1px solid var(--hair); color: var(--text-primary); }
+.kx-form-carte h3 { font-size: 1.05rem; font-weight: 700; }
+.kx-form-carte p { flex: 1; font-size: .875rem; opacity: .75; }
+.kx-form-etiquette { align-self: flex-start; font-size: .68rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; border-radius: 999px; padding: .2rem .6rem; background: #fff1bd; color: #242426; }
+.kx-form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.kx-form-actions em { font-size: .8125rem; opacity: .7; }
+.kx-form-actions label { cursor: pointer; }
+html body .kx-menu-equipe { display: none; }
+html body.kx-nav5:not(.kx-mob) .kx-menu-equipe { display: flex; }
+/* Vue Admin avec la barre du bas : ces pages s'ouvrent par son bouton « Admin » */
+html body.kx-nav5.kx-admin-bas :is(.kx-menu-direction, .kx-menu-equipe) { display: none; }

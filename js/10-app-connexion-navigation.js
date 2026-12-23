@@ -327,7 +327,13 @@
       // 2. Tiroir mobile Admin (grosses tuiles tactiles)
       const mobileAdminBox = document.getElementById('mobile-admin-drawer-items');
       if (mobileAdminBox) {
-        mobileAdminBox.innerHTML = adminItems.map(t => `
+        const tiroir = isAdmin ? [
+          { id: 'tab-pipeline', icon: '🗂️', label: 'Pipeline', desc: 'Leads et suivis' },
+          ...adminItems,
+          { id: 'tab-formation', icon: '🎓', label: 'Formation', desc: 'Trousses, calculateur et textes' },
+          { id: 'tab-route', icon: '🧭', label: 'Trajet', desc: 'Optimiseur de trajet' }
+        ] : [];
+        mobileAdminBox.innerHTML = tiroir.map(t => `
           <button type="button" data-tab="${t.id}" onclick="closeMobileAdminDrawer()" class="nav-btn text-left p-3.5 rounded-2xl border border-slate-200 bg-slate-50 hover:bg-indigo-50 transition flex flex-col gap-1">
             <div class="flex items-center gap-2">
               <span class="text-lg">${t.icon}</span>
@@ -350,6 +356,7 @@
           : item('tab-overview', 'Accueil', '<path d="M3 11.5 12 4l9 7.5M6 10v10h12V10"/>')
             + item('tab-mes-ventes', 'Ventes et commissions', '<path d="M12 3v18M16.5 7.5c-.8-1.3-2.4-2-4.5-2-2.6 0-4.3 1.2-4.3 3.1 0 4.4 9 2.2 9 6.6 0 2-1.9 3.3-4.7 3.3-2.3 0-4.1-.9-4.9-2.4"/>', 'tab-mes-ventes tab-mes-commissions')
             + item('tab-classement', 'Performance', '<path d="M5 20v-7M12 20V5M19 20v-10"/>', 'tab-classement tab-kpi')
+            + item('tab-formation', 'Formation', '<path d="M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5"/>')
             + chat
             + (currentProfile?.role !== 'admin' ? '' : item('tab-pipeline', 'Pipeline', '<path d="M4 4h4v16H4zM10 4h4v11h-4zM16 4h4v7h-4z"/>'))
             + item('tab-route', 'Trajet', '<path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/>')
@@ -371,6 +378,7 @@
           switchTab(btn.dataset.tab);
         });
       });
+      document.getElementById('menu-formation')?.classList.toggle('!hidden', currentProfile?.role === 'setter');
       if (currentProfile?.role === 'setter') { switchTab('tab-setter'); return; }
       switchTab('tab-overview');
       setTimeout(() => window.KorpoGuide?.maybeStart(), 900);
@@ -488,6 +496,7 @@
       window.fermerFiche?.(); // une fiche ouverte ne suit pas d’une page à l’autre
       window.kxMenu?.(tabId);
       if (tabId === 'tab-setter') korpoSafe('renderSetter', () => renderSetter());
+      if (tabId === 'tab-formation') korpoSafe('renderFormation', () => renderFormation());
       if (tabId === 'tab-pipeline') korpoSafe('renderPipeline', () => renderPipeline());
       if (tabId === 'tab-admin-setters') korpoSafe('renderAdminSetters', () => renderAdminSetters());
       if (tabId === 'tab-admin-equipe') korpoSafe('renderEquipeSetters', () => renderEquipeSetters());
@@ -518,11 +527,15 @@
         pageAvantChat = null;
         const replacer = () => {
           if (pageAvantChat !== null) return;
-          window.scrollTo(0, Math.min(retour, Math.max(0, document.documentElement.scrollHeight - window.innerHeight)));
+          const y = Math.min(retour, Math.max(0, document.documentElement.scrollHeight - window.innerHeight));
+          // Un pixel aller-retour : l'iPhone ne redessine pas si on redemande la position où il se croit déjà
+          window.scrollTo(0, y > 0 ? y - 1 : 1);
+          window.scrollTo(0, y);
           ajusterChatAuClavier();
         };
         requestAnimationFrame(replacer);
         setTimeout(replacer, 400);
+        setTimeout(replacer, 900); // le clavier peut finir de se refermer tard
       }
       document.documentElement.style.overflow = locked ? 'hidden' : '';
       document.body.style.overflow = locked ? 'hidden' : '';
@@ -541,7 +554,8 @@
       refreshTeamChatMessages(true);
       if (currentProfile?.role !== 'setter') korpoSafe('loadTeamPhotos', () => loadTeamPhotos(true));
       setTimeout(() => {
-        document.getElementById('chat-message-input')?.focus({ preventScroll: true });
+        // Au doigt, le clavier ne s'ouvre qu'en touchant la zone d'écriture : lire le chat ne décale pas la page
+        if (window.matchMedia('(pointer: fine)').matches) document.getElementById('chat-message-input')?.focus({ preventScroll: true });
       }, 120);
     };
 

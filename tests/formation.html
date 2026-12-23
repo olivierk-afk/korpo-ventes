@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Essai de la section Formation</title>
+<style>body{font:14px system-ui;margin:12px}iframe{border:1px solid #999;width:1200px;height:760px}.ko{color:#b00;font-weight:700}</style></head>
+<body>
+<h3 id="resume">Essai en cours…</h3><ul id="liste"></ul><iframe id="app" title="Application"></iframe>
+<script type="module">
+// ?voir=maquette : la maquette à essayer, plein écran, avec des leads inventés (?voir=telephone)
+if (['localhost', '127.0.0.1'].includes(location.hostname)) {
+  const mode = new URLSearchParams(location.search).get('voir');
+  const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  let problemes = 0;
+  const note = (ok, texte) => { if (!ok) problemes++; const li = document.createElement('li'); li.className = ok ? '' : 'ko'; li.textContent = (ok ? '✓ ' : '✗ ') + texte; document.getElementById('liste').append(li); };
+  const html = (await (await fetch('../index.html', { cache: 'no-store' })).text()).replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase[^"]*"><\/script>/, '');
+
+  const hier = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+  const lead = (id, entreprise, etape, plus = {}) => ({ id, organisation: 'korpo', entreprise, etape, contact: 'Personne ' + id, telephone: '418 555-01' + id.padStart(2, '0'), courriel: '', source: 'Publicité Meta', relance_le: null, activite: '', valeur: Number(id) * 1500, perdu_raison: '', consentement: true, historique: [], maj_le: new Date().toISOString(), etape_depuis: new Date().toISOString(), ...plus });
+
+  async function ouvrir(role, largeur) {
+    const db = {
+      representants: [{ id: 'd', nom: 'Direction Essai', role: 'admin', courriel: 'd@essai.test' }, { id: 'r', nom: 'Rep Essai', role: 'rep', courriel: 'r@essai.test' }],
+      setters: [{ id: 's', nom: 'Setter Essai', courriel: 's@essai.test', actif: true }],
+      pipeline_etapes: [],
+      pipeline_script: [],
+      pipeline_leads: [lead('1', 'Toitures Exemple', 'nouveau', { relance_le: hier }), lead('2', 'Rénovation Fictive', 'appele', { maj_le: new Date(Date.now() - 20 * 864e5).toISOString() }), lead('3', mode ? 'Pavage Imaginaire' : 'Pavage <img src=x onerror="parent.__piege=1">', 'rendez_vous')]
+    };
+    if (mode) {
+      const dans = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+      const il_y_a = (n) => new Date(Date.now() - n * 864e5).toISOString();
+      db.pipeline_leads = [
+        lead('1', 'Toitures Exemple', 'nouveau', { activite: 'Appel', relance_le: dans(-1), valeur: 1500 }),
+        lead('2', 'Rénovation Fictive', 'nouveau', { valeur: 900, source: 'Référence' }),
+        lead('3', 'Pavage Imaginaire', 'appele', { activite: 'Rencontre', relance_le: dans(0), valeur: 2500, etape_depuis: il_y_a(5) }),
+        lead('4', 'Excavation Modèle', 'appele', { valeur: 1200, maj_le: il_y_a(20), etape_depuis: il_y_a(20) }),
+        lead('5', 'Portes et Fenêtres Démo', 'rendez_vous', { activite: 'Rencontre', relance_le: dans(3), valeur: 3000, etape_depuis: il_y_a(2) }),
+        lead('6', 'Isolation Invention', 'formation', { activite: 'Courriel', relance_le: dans(6), valeur: 2000, etape_depuis: il_y_a(9) }),
+        lead('7', 'Maçonnerie Essai', 'service', { valeur: 4000, etape_depuis: il_y_a(30) }),
+        lead('8', 'Peinture Factice', 'perdu', { valeur: 800, perdu_raison: 'Pas le budget cette année' })
+      ];
+    }
+    if (mode) db.pipeline_leads.forEach((l) => {
+      const il = (n) => new Date(Date.now() - n * 864e5).toISOString();
+      const h = (n, type, texte, etape) => ({ le: il(n), par: 'Direction Essai', type, texte, etape });
+      l.contact = ['Marc', 'Julie', 'Éric', 'Sophie'][Number(l.id) % 4] + ' Exemple';
+      l.courriel = `client${l.id}@exemple.test`;
+      l.cree_le = il(24);
+      l.historique = [h(24, 'creation', 'Lead créé', 'nouveau'), h(23, 'note', 'A téléchargé la trousse de suivi des soumissions.'), h(18, 'activite', 'Appel : fait')];
+      if (l.etape !== 'nouveau') l.historique.push(h(12, 'etape', 'Changement d’étape', l.etape), h(9, 'note', 'Fait surtout ses soumissions lui-même; manque de temps pour relancer.'), h(2, 'activite', 'Courriel : fait'));
+    });
+    let suivant = 100, panne = false;
+    const fichiers = new Set(['suivi-des-soumissions.pdf']);
+    const requete = (table) => {
+      let lignes = (db[table] || []).slice(), une = false, ecrire = null;
+      const q = new Proxy({}, { get: (_, k) => k === 'then'
+        ? (ok, non) => { const erreur = panne && ecrire ? { message: 'Panne simulée' } : null; if (!erreur) ecrire?.(); return Promise.resolve({ data: une ? lignes[0] || null : lignes, error: erreur }).then(ok, non); }
+        : (...x) => {
+          if (k === 'eq') lignes = lignes.filter((l) => String(l[x[0]]) === String(x[1]));
+          if (k === 'ilike') lignes = lignes.filter((l) => String(l[x[0]]).toLowerCase() === String(x[1]).toLowerCase());
+          if (k === 'range') lignes = lignes.slice(x[0], x[1] + 1); // sans quoi la lecture paginée ne finit jamais
+          if (k === 'single' || k === 'maybeSingle') une = true;
+          if (k === 'upsert') ecrire = () => { const la = db[table].find((l) => (x[0].etape ? l.etape === x[0].etape : l.organisation === x[0].organisation)); if (la) Object.assign(la, x[0]); else db[table].push({ ...x[0] }); };
+          if (k === 'delete') ecrire = () => { db[table] = db[table].filter((l) => !lignes.includes(l)); };
+          if (k === 'insert') ecrire = () => db[table].unshift({ id: String(suivant++), historique: [], ...x[0] });
+          if (k === 'update') ecrire = () => lignes.forEach((l) => Object.assign(l, x[0]));
+          return q;
+        } });
+      return q;
+    };
+    const canal = { on: () => canal, subscribe: () => canal, send: async () => {}, unsubscribe: async () => {} };
+    const user = { id: 'u', email: { setter: 's@essai.test', rep: 'r@essai.test' }[role] || 'd@essai.test' };
+    window.__base = {
+      from: requete, rpc: () => requete('vide'), channel: () => canal, removeChannel: async () => {},
+      functions: { invoke: async (nom, options) => {
+        if (nom === 'assistant-lead') {
+          await pause(mode ? 1200 : 50);
+          const l = db.pipeline_leads.find((x) => String(x.id) === String(options.body.id));
+          const prenom = String(l.contact || '').split(' ')[0];
+          // Une réponse d’exemple par étape : la vraie IA rédige à partir du dossier
+          const [action, raison, objet, message, activite, jours] = ({
+            nouveau: ['Appeler aujourd’hui', 'la demande est nouvelle et personne ne lui a encore parlé.', 'Suite à votre demande', 'J’ai bien reçu votre demande et j’aimerais en savoir plus sur vos besoins. Quel moment vous convient pour un court appel ?', 'Appel', 0],
+            appele: ['Proposer une rencontre', 'un premier contact a eu lieu, mais aucune rencontre n’est fixée.', 'Une rencontre de 20 minutes ?', 'Suite à notre appel, seriez-vous disponible 20 minutes cette semaine pour voir comment un représentant pourrait prendre vos soumissions en charge ?', 'Rencontre', 3],
+            rendez_vous: ['Confirmer la rencontre', 'une rencontre est à l’étape suivante : la confirmer évite une absence.', 'Confirmation de notre rencontre', 'Je vous confirme notre rencontre. Y a-t-il un sujet que vous aimeriez que je prépare d’ici là ?', 'Rencontre', 1],
+            formation: ['Faire le suivi de la formation', 'la formation est en cours : c’est le moment de valider qu’elle répond aux attentes.', 'Votre formation', 'Comment se passe la formation jusqu’ici ? Y a-t-il un point que vous aimeriez approfondir ?', 'Appel', 7],
+            service: ['Faire le point sur le service', 'le service est actif : un suivi régulier aide à garder le client.', 'Petit point sur le mois', 'J’aimerais faire le point avec vous sur les premiers résultats. Avez-vous 15 minutes la semaine prochaine ?', 'Appel', 14],
+            perdu: ['Garder le contact dans trois mois', 'le dossier est fermé : aucun message pour l’instant.', '', '', 'Relance', 60]
+          })[l.etape] || ['Appeler', 'aucune action prévue.', '', '', 'Appel', 1];
+          return { data: { action, raison: `EXEMPLE INVENTÉ pour la maquette : ${raison}`, objet, message: message && `Bonjour ${prenom},\n\n${message}`, activite, dans_jours: jours }, error: null };
+        }
+        if (nom === 'ententes' && options.body.action === 'envoyer') {
+          const id = 'e' + suivant++;
+          (db.ententes ||= []).push({ id, entreprise_nom: options.body.entrepriseNom, courriel: options.body.courriel, statut: 'envoyee', cree_le: new Date().toISOString(), expire_le: new Date(Date.now() + 30 * 864e5).toISOString() });
+          return { data: { ok: true, id }, error: null };
+        }
+        const l = nom === 'recherche-lead' && db.pipeline_leads.find((x) => String(x.id) === String(options.body.id));
+        if (l) { await pause(mode ? 1500 : 50); l.historique = [...l.historique, { le: new Date().toISOString(), par: 'Recherche automatique', type: 'recherche', texte: `EXEMPLE INVENTÉ pour la maquette.\n${l.entreprise} : entreprise de construction de la région de Québec, environ 5 employés. Site web simple, avis clients positifs mais peu nombreux.\nPiste pour l’appel : demander comment les soumissions sans réponse sont relancées.\nSources : https://exemple.test/entreprise` }]; }
+        return { data: { ok: true }, error: null };
+      } },
+      storage: { from: (b) => ({ createSignedUrl: async () => ({ data: null }), createSignedUrls: async (noms) => ({ data: b === 'trousses' ? noms.map((p) => fichiers.has(p) ? { path: p, signedUrl: 'https://exemple.test/' + p } : { path: p, error: 'Object not found', signedUrl: null }) : [] }), upload: async (p) => { fichiers.add(p); return { error: null }; }, list: async () => ({ data: [] }), remove: async () => ({}) }) },
+      auth: { getSession: async () => ({ data: { session: { user } } }), getUser: async () => ({ data: { user } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), signOut: async () => ({}) }
+    };
+    const debut = '<script>window.korpoPipeIA=' + !mode + '<\/script><base href="' + new URL('../', location.href).href + '"><script>window.__erreurs=[];addEventListener("error",e=>{if(e.message)__erreurs.push(e.message)});const ce=console.error;console.error=(...a)=>{__erreurs.push(a.map(x=>x&&x.message||String(x)).join(" "));ce(...a)};localStorage.removeItem("korpo_cached_profiles_v1");localStorage.removeItem("korpo_admin_view_mode_v1");localStorage.setItem("korpo_theme_v1","light");window.supabase={createClient:()=>parent.__base};<\/script>';
+    const cadre = document.getElementById('app');
+    cadre.style.width = largeur + 'px';
+    if (mode === 'maquette') {
+      // Vue d'ordinateur même dans un panneau étroit : la page est réduite pour tenir
+      const ajuster = () => { const r = Math.min(1, innerWidth / 1100); cadre.style.cssText = `position:fixed;left:0;top:0;border:0;transform-origin:0 0;transform:scale(${r});width:${innerWidth / r}px;height:${innerHeight / r}px`; };
+      ajuster();
+      addEventListener('resize', ajuster);
+      document.body.style.overflow = 'hidden';
+    }
+    const charge = new Promise((ok) => (cadre.onload = ok));
+    cadre.srcdoc = html.replace(/<head>/i, '<head>' + debut);
+    await charge; await pause(2500);
+    const w = cadre.contentWindow, d = w.document;
+    [...d.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Passer')?.click();
+    w.switchTab('tab-pipeline'); await pause(600);
+    return { w, d, db, panne: (v) => (panne = v) };
+  }
+
+  for (const [role, largeur] of [['admin', 1200], ['admin', 390], ['rep', 390], ['setter', 390]]) {
+    const { w, d } = await ouvrir(role, largeur);
+    const qui = `${role}, ${largeur} px : `;
+    const page = d.getElementById('tab-formation');
+    w.switchTab('tab-formation'); await pause(500);
+    if (role === 'setter') {
+      note(page.classList.contains('hidden'), qui + 'la page reste fermée');
+      note(!d.querySelector('[data-pages="tab-formation"]'), qui + 'aucune entrée dans le menu');
+      continue;
+    }
+    note(!page.classList.contains('hidden'), qui + 'la page Formation s’ouvre');
+    note(!!d.querySelector('[data-pages="tab-formation"]') && !!d.getElementById('menu-formation'), qui + 'entrées de menu présentes');
+    note(page.querySelectorAll('.kx-form-carte').length === 3, qui + 'trois trousses');
+    note(page.querySelectorAll('a[href^="https://exemple.test/"]').length === 1 && page.textContent.includes('Pas encore déposée'), qui + 'PDF présent et PDF manquant distingués');
+    note(page.querySelectorAll('[data-depot]').length === (role === 'admin' ? 3 : 0), qui + (role === 'admin' ? 'la direction peut déposer' : 'aucun dépôt pour un représentant'));
+    note(page.scrollWidth <= page.clientWidth + 1, qui + 'rien ne déborde');
+    let copie = '';
+    Object.defineProperty(w.navigator, 'share', { configurable: true, value: undefined });
+    Object.defineProperty(w.navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { copie = t; } } });
+    page.querySelector('[data-envoyer]').click(); await pause(200);
+    note(copie.includes('https://exemple.test/suivi-des-soumissions.pdf'), qui + 'envoyer copie le message et le lien');
+    if (role === 'admin') {
+      const champ = page.querySelector('[data-depot="de-la-visite-au-depot"]');
+      const dt = new w.DataTransfer(); dt.items.add(new w.File(['%PDF'], 'x.pdf', { type: 'application/pdf' }));
+      champ.files = dt.files; champ.dispatchEvent(new w.Event('change', { bubbles: true })); await pause(400);
+      note(page.querySelectorAll('a[href^="https://exemple.test/"]').length === 2, qui + 'le PDF déposé apparaît');
+    }
+    page.querySelector('[data-vue="outils"]').click(); await pause(100);
+    note(!!page.querySelector('a[href="calculateur.html"]'), qui + 'le calculateur est là');
+    page.querySelector('[data-vue="textes"]').click(); await pause(100);
+    page.querySelector('[data-copier="1"]').click(); await pause(100);
+    note(page.querySelectorAll('[data-copier]').length === 4 && copie.startsWith('Bonjour [prénom], je reviens'), qui + 'les textes se copient');
+    note(!w.__erreurs.length, qui + 'aucune erreur JavaScript ' + w.__erreurs.join(' | '));
+  }
+  document.getElementById('resume').textContent = problemes ? `✗ ${problemes} problème(s)` : '✓ Tout passe';
+}
+</script>
+</body>
+</html>

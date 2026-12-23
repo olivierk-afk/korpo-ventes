@@ -206,7 +206,7 @@ iframe{display:block;border:0;width:390px;height:min(780px,calc(100vh - 70px))}
   nav('tab-overview').click(); await pause(500);
   note($('mb-outils').querySelectorAll('button').length === 3 && new Set([...$('mb-outils').querySelectorAll('button')].map((b) => Math.round(b.getBoundingClientRect().top + b.getBoundingClientRect().height / 2))).size === 1, 'accueil : trois outils sur une ligne');
   $('mb-hamburger').click(); await pause(500);
-  { const lignes = [...d.querySelectorAll('#mb-menu > button, #mb-menu summary')].filter(vu).map((e) => e.textContent.trim()); note(lignes.length === 5, 'menu : ' + lignes.join(', '));
+  { const lignes = [...d.querySelectorAll('#mb-menu > button, #mb-menu summary')].filter(vu).map((e) => e.textContent.trim()); note(lignes.length === 6 && lignes.includes('Formation'), 'menu : ' + lignes.join(', '));
     note(new Set([...d.querySelectorAll('#mb-menu > button, #mb-menu summary')].map((e) => w.getComputedStyle(e).font)).size === 1, 'menu : écriture uniforme'); }
   d.querySelector('#mb-menu [data-a="theme"]').click(); await pause(500);
   note(d.documentElement.classList.contains('dark'), 'menu : mode sombre fonctionne');

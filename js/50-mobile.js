@@ -28,13 +28,16 @@
       + bouton('data-tab="tab-mes-ventes"', '<path d="M12 3v18M16.5 7.5c-.8-1.3-2.4-2-4.5-2-2.6 0-4.3 1.2-4.3 3.1 0 4.400 9 2.200 9 6.600 0 2-1.900 3.300-4.700 3.300-2.300 0-4.100-.9-4.900-2.400"/>', 'Ventes')
       + '<button type="button" id="mb-plus-vente" aria-label="Déclarer une vente" class="kx-plus">+</button>'
       + bouton('data-tab="tab-classement"', '<path d="M5 20v-7M12 20V5M19 20v-10"/>', 'Performance')
-      + bouton('data-chat', '<path d="M21 11.500c0 4.100-4 7.500-9 7.500-1.200 0-2.400-.2-3.400-.6L4 20l1.300-3.600C3.900 15 3 13.300 3 11.500 3 7.400 7 4 12 4s9 3.400 9 7.500Z"/>', 'Équipe', '<span class="chat-unread-badge kx-nav-badge hidden">0</span>');
+      + bouton('data-chat', '<path d="M21 11.500c0 4.100-4 7.500-9 7.500-1.200 0-2.400-.2-3.400-.6L4 20l1.300-3.600C3.900 15 3 13.300 3 11.500 3 7.400 7 4 12 4s9 3.400 9 7.500Z"/>', 'Équipe', '<span class="chat-unread-badge kx-nav-badge hidden">0</span>')
+      // Vue Admin : ce bouton prend la place du chat (qui reste en haut)
+      + bouton('data-admin', '<path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6Z"/>', 'Admin');
     grille.onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
       closeMobileNavPopup();
       if (b.hasAttribute('data-chat')) { openTeamChatModal(); return; }
       closeTeamChatModal();
+      if (b.hasAttribute('data-admin')) { openMobileAdminDrawer(); return; }
       if (b.id === 'mb-plus-vente') { openNewSaleDrawer(); return; }
       switchTab(b.dataset.tab);
     };
@@ -47,6 +50,7 @@
   // ---------- Menu ☰ : cinq lignes au même format (l'entête de l'application est replié) ----------
   const icone = (trace) => `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${trace}</svg>`;
   const ICONES = {
+    livre: '<path d="M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5"/>',
     cloche: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"/>',
     lune: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.500Z"/>',
     aide: '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.700.300-1 .900-1 1.700M12 17h.01"/>',
@@ -72,6 +76,7 @@
       .map((id) => ligne(id, '', esc($(id).textContent.trim()))).join('');
     const push = /inactif/i.test($('menu-push-badge')?.textContent || '') ? 'Activer les notifications' : 'Notifications du téléphone : actives';
     liens.innerHTML = ligne('btn-admin-notif', 'cloche', 'Notifications')
+      + (currentProfile?.role === 'setter' ? '' : ligne('formation', 'livre', 'Formation'))
       + ligne('theme', 'lune', document.documentElement.classList.contains('dark') ? 'Mode clair' : 'Mode sombre')
       + groupe('aide', 'Aide', ligne('guide', '', 'Guide de démarrage') + ligne('glossaire', '', 'Glossaire'))
       + groupe('compte', 'Mon compte', ligne('push', '', push) + faceId + ligne('btn-open-pwd', '', 'Mot de passe') + ligne('kx-photo-input', '', 'Ma photo'))
@@ -93,6 +98,7 @@
         setTimeout(() => {
           if (a === 'theme') toggleColorTheme();
           else if (a === 'vue') toggleAdminViewMode();
+          else if (a === 'formation') switchTab('tab-formation');
           else (original[a] ? original[a]() : $(a))?.click();
         }, 0);
       };
@@ -475,6 +481,10 @@
     const avecBarre = media.matches && !!currentProfile && currentProfile.role !== 'setter';
     document.body.classList.toggle('kx-nav5', avecBarre);
     if (avecBarre) barre();
+    const vueAdmin = isEffectiveAdminView();
+    document.body.classList.toggle('kx-admin-bas', avecBarre && vueAdmin);
+    const chat = document.querySelector('#mb-nav [data-chat]'), admin = document.querySelector('#mb-nav [data-admin]');
+    if (chat && admin) { chat.style.display = vueAdmin ? 'none' : ''; admin.style.display = vueAdmin ? '' : 'none'; }
     // Le calendrier de la direction se dessine selon l'écran
     if (!oui) korpoSafe('renderOverviewCalendar', () => renderOverviewCalendar());
     if (!oui) {
@@ -513,6 +523,7 @@
         || (b.dataset.tab === 'tab-classement' && tab === 'tab-kpi');
       b.classList.toggle('bg-indigo-600', actifOnglet);
     });
+    document.querySelector('#mb-nav [data-admin]')?.classList.toggle('bg-indigo-600', tab.startsWith('tab-admin-') || ['tab-pipeline', 'tab-formation', 'tab-route'].includes(tab));
   });
   apres('renderOverviewDashboard', () => { if (actif()) accueil(); });
   apres('renderMesVentes', () => { if (actif()) ventes(); });
