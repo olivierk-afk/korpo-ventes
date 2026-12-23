@@ -70,8 +70,25 @@ iframe{display:block;border:0;width:390px;height:min(780px,calc(100vh - 70px))}
   const nav = (tab) => d.querySelector(`#mb-nav [data-tab="${tab}"]`);
   note(d.body.classList.contains('kx-mob'), 'vue téléphone activée');
   note(vu($('mb-nav')) && !vu($('mobile-bottom-nav-grid')), 'une seule barre du bas');
-  note(vu($('mb-objectif')) && $('mb-objectif').textContent.includes('Vendu'), 'accueil : carte d’objectif');
+  note(vu($('mb-objectif')) && $('mb-objectif').textContent.includes('Ma commission'), 'accueil : carte de commission');
+  { const tuiles = [...d.querySelectorAll('#mb-stats button')];
+    note(tuiles.map((t) => t.querySelector('small').textContent).join('|') === 'Vendu|Mon rang|Closing|Pas encore payé' && tuiles.every((t) => vu(t) && t.scrollWidth <= t.clientWidth + 1), 'accueil : quatre statistiques visibles, sans débordement'); }
+
   note(!vu($('kx-hype')) && !vu($('kx-rdv')), 'accueil : ancien bandeau masqué');
+  note($('mb-outils').getBoundingClientRect().bottom <= $('mb-stats').getBoundingClientRect().top && w.getComputedStyle(d.querySelector('[data-outil="rouge"]')).color === 'rgb(220, 38, 38)', 'accueil : outils au-dessus des statistiques, téléphone en rouge');
+  // Guide de démarrage : chaque étape montre un élément à l'écran, sans que sa carte le cache
+  { const perdues = []; let n = 0;
+    w.KorpoGuide.start();
+    for (; n < 16; n++) {
+      await pause(900);
+      const s = $('guide-spot').getBoundingClientRect(), c = $('guide-card').firstElementChild.getBoundingClientRect(), dernier = $('guide-next').textContent === 'Terminer';
+      if (n && !($('guide-spot').style.opacity === '1' && s.top >= 0 && s.bottom <= w.innerHeight + 8 && (s.bottom <= c.top + 8 || s.top >= c.bottom - 8))) perdues.push($('guide-title').textContent);
+      if ($('guide-next').getBoundingClientRect().right > c.right) perdues.push('bouton hors de la carte');
+      $('guide-next').click();
+      if (dernier) break;
+    }
+    note(n >= 8 && !perdues.length && !$('guide-card'), 'guide : chaque étape montre le bon endroit' + (perdues.length ? ' (problème : ' + perdues.join(', ') + ')' : ''));
+    w.switchTab('tab-overview'); w.scrollTo(0, 0); await pause(500); }
       // Photo choisie pendant une resynchronisation (retour de l'appareil photo) : elle reste et part à la base
       { const image = 'data:image/jpeg;base64,' + 'A'.repeat(200);
         const lecture = w.hydrateKv(); w.eval(`lsSet('korpo_profile_photo_v1', JSON.stringify({ [currentProfile.id]: '${image}' }))`); await lecture; await pause(200);
@@ -118,6 +135,7 @@ iframe{display:block;border:0;width:390px;height:min(780px,calc(100vh - 70px))}
     const carte = d.querySelector('#tab-mes-ventes > .kx-comm');
     note(!vu($('mb-ventes')) && vu(carte) && carte.getBoundingClientRect().top < w.innerHeight, 'commissions : le montant est visible sans défiler');
     note(!d.querySelector('#tab-mes-ventes > .mb-retour'), 'commissions : plus de barre « Vue simple »');
+    note($('filter-rep-period').nextElementSibling.getBoundingClientRect().top >= $('btn-rep-future-comm').getBoundingClientRect().bottom, 'commissions : le choix du mois est sous « Futures »');
     past('tab-mes-ventes').click(); await pause(700); note(vu($('mb-ventes')), 'ventes : retour par l’onglet'); }
   { const boite = (id) => { const b = d.querySelector('#' + id + ' > .mb-onglets').getBoundingClientRect(); return [b.left, b.top + w.scrollY, b.width, b.height].map(Math.round).join(); };
     const texte = (id) => [...d.querySelectorAll('#' + id + ' > .mb-onglets button')].map((x) => { const r = x.getBoundingClientRect(), s = w.getComputedStyle(x); return [Math.round(r.top + w.scrollY), Math.round(r.width), s.fontSize, s.fontWeight].join(); }).join('|');
@@ -134,7 +152,7 @@ iframe{display:block;border:0;width:390px;height:min(780px,calc(100vh - 70px))}
     const titre = [...sec.querySelectorAll('h1, h2.ui-h1')].find(vu), s = w.getComputedStyle(titre);
     note(s.fontSize === '24px' && s.fontWeight === '800', 'titre au même format : ' + id);
     const barre = sec.querySelector(':scope > .mb-onglets');
-    note(vu(barre) && Math.round(barre.getBoundingClientRect().height) === 42, 'onglets au même format : ' + id);
+    note(vu(barre) && Math.round(barre.getBoundingClientRect().height) === 36, 'onglets au même format : ' + id);
     const petits = [...sec.querySelectorAll('select, button[class*="px-"]')].filter((b) => vu(b) && !b.closest('.mb-onglets') && !/px-[01]/.test(b.className) && !b.classList.contains('rounded-lg') && b.getBoundingClientRect().height < 39);
     note(!petits.length, 'pastilles d’au moins 40 px : ' + id + (petits.length ? ' (' + petits.map((b) => b.textContent.trim().slice(0, 15)).join(', ') + ')' : ''));
     note(d.body.scrollWidth <= w.innerWidth, 'pas de débordement : ' + id);

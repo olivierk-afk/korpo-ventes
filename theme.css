@@ -858,6 +858,12 @@ body.kx-fiche-ouverte { overflow: hidden; }
   .mb-outils svg { width: 15px; height: 15px; flex: none; }
   html.dark .mb-outils button { background: #232325; color: #f4f2ea; }
   .mb-chiffres { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .7rem; }
+  .mb-chiffres:empty { display: none; }
+  .mb-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin-top: .6rem; }
+  .mb-stats button { display: block; min-width: 0; text-align: left; border: 0; border-radius: 18px; padding: .7rem .8rem; background: #fff; color: #242426; box-shadow: 0 6px 14px -12px #000; cursor: pointer; }
+  .mb-stats small, .mb-stats span { display: block; font-size: .72rem; font-weight: 600; opacity: .65; }
+  .mb-stats b { display: block; font-size: 1.3rem; font-weight: 800; line-height: 1.3; }
+  html.dark .mb-stats button { background: #232325; color: #f4f2ea; }
   .mb-chiffres > * { border-radius: 999px; background: rgba(255,255,255,.1); color: #fff; padding: .3rem .65rem; font-size: .72rem; font-weight: 600; }
   body.kx-mob #kx-photo-remove { display: none !important; }
   body.kx-mob #mb-hamburger.mb-alerte { box-shadow: 0 0 0 3px #ff5a4f; }
@@ -904,14 +910,12 @@ body.kx-fiche-ouverte { overflow: hidden; }
   .mb-hero small { font-size: .78rem; opacity: .7; }
   .mb-hero strong { display: block; font-size: 2.3rem; font-weight: 800; line-height: 1.15; }
   .mb-hero p { font-size: .78rem; margin-top: .4rem; opacity: .85; }
-  .mb-hero p b, .mb-paliers .ok { color: #ffd65a; }
+  .mb-hero p b { color: #ffd65a; }
   .mb-tete { display: flex; justify-content: space-between; align-items: center; gap: .5rem; position: relative; z-index: 1; }
   #mb-slot .kx-ov-periode { margin: 0; }
   html body.kx-mob #mb-slot .kx-ov-periode button { background: rgba(255,255,255,.12) !important; color: #fff !important; border: 0 !important; font-size: .72rem; padding: .25rem .7rem; min-height: 0; }
   .mb-jauge { height: 10px; border-radius: 9px; background: rgba(255,255,255,.18); overflow: hidden; margin: .5rem 0 .3rem; }
   .mb-jauge i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ffd65a, #ffb02e); }
-  .mb-paliers { display: flex; justify-content: space-between; font-size: .68rem; font-weight: 700; }
-  .mb-paliers span:not(.ok) { opacity: .6; }
   html body.kx-mob .mb-carte, html body.kx-mob .kx-todo, html body.kx-mob #kx-rdv { background: rgba(255,255,255,.85) !important; border: 1px solid #fff !important; border-radius: 22px !important; padding: 1rem !important; box-shadow: 0 6px 18px -12px rgba(0,0,0,.3) !important; color: #242426; }
   html.dark body.kx-mob .mb-carte, html.dark body.kx-mob .kx-todo, html.dark body.kx-mob #kx-rdv { background: #232325 !important; border-color: #2e2e30 !important; color: #f4f2ea; }
   body.kx-mob .kx-grid { display: block; }
@@ -1197,9 +1201,9 @@ html #tab-outils > .grid > button > span:nth-child(3) { line-height: 1.35; }
 }
 @media (max-width: 767px) {
   /* Onglets du haut : une pastille qui glisse, et le même gabarit exact sur les quatre pages */
-  html body.kx-mob main section > .mb-onglets { position: relative; box-sizing: border-box; display: flex; gap: 0; width: calc(100% - 52px); height: 42px; margin: .5rem 0 .25rem !important; padding: 4px; }
+  html body.kx-mob main section > .mb-onglets { position: relative; box-sizing: border-box; display: flex; gap: 0; width: calc(100% - 96px); height: 36px; margin: .5rem 0 .25rem !important; padding: 4px; }
   html body.kx-mob main section > .mb-onglets::before { content: ''; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 999px; background: #242426; transform: translateX(calc(var(--rang, 0) * 100%)); transition: transform .28s cubic-bezier(.3,.8,.3,1); }
-  html body.kx-mob main section > .mb-onglets button, html body.kx-mob main section > .mb-onglets button.on { position: relative; z-index: 1; flex: 1 1 0; display: grid; place-items: center; height: 34px; min-height: 0; margin: 0 !important; padding: 0; border: 0; background: transparent; font: 700 14px/1 'Outfit', system-ui, sans-serif; letter-spacing: 0; transition: color .2s; }
+  html body.kx-mob main section > .mb-onglets button, html body.kx-mob main section > .mb-onglets button.on { position: relative; z-index: 1; flex: 1 1 0; display: grid; place-items: center; height: 28px; min-height: 0; margin: 0 !important; padding: 0; border: 0; background: transparent; font: 700 13px/1 'Outfit', system-ui, sans-serif; letter-spacing: 0; transition: color .2s; }
   html body.kx-mob main section > .mb-onglets button { color: #242426; }
   html body.kx-mob main section > .mb-onglets button.on { color: #ffd65a; }
   html.dark body.kx-mob main section > .mb-onglets::before { background: #ffd65a; }
@@ -1263,3 +1267,70 @@ body.kx-mob .mb-hero .mb-clients li { align-items: center; }
 
 /* Deux touchers au même endroit ne zooment plus ; le zoom à deux doigts reste possible */
 html, body, button, a, input, select, textarea, label, summary { touch-action: manipulation; }
+
+/* ===================== Ordinateur : menu à gauche ===================== */
+#kx-rail, #kx-sous { display: none; }
+@media (min-width: 1024px) {
+  html body #screen-app { padding-left: 96px; }
+  #kx-rail { display: flex; flex-direction: column; position: fixed; left: 14px; top: 14px; bottom: 14px; z-index: 35; width: 68px; padding: 12px 10px; transition: width .28s cubic-bezier(.3,.8,.25,1); }
+  /* Le verre est sur un calque à part : le menu du compte peut ainsi dépasser */
+  #kx-rail::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 26px; background: rgba(255,255,255,.58); border: 1px solid rgba(255,255,255,.85); box-shadow: 0 20px 45px -25px rgba(0,0,0,.45); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); }
+  html.dark #kx-rail::before { background: rgba(52,52,56,.62); border-color: rgba(255,255,255,.12); }
+  #kx-rail:hover, #kx-rail:has(:focus-visible), #kx-rail:has(#user-menu-dropdown:not(.hidden)) { width: 232px; }
+  .kx-rail-logo { display: flex; align-items: center; gap: 12px; height: 46px; margin-bottom: 14px; overflow: hidden; white-space: nowrap; font-weight: 800; color: var(--text-primary); }
+  .kx-rail-logo i { flex: none; width: 46px; height: 46px; border-radius: 50%; background: #242426; color: #ffd65a; display: grid; place-items: center; font-style: normal; font-size: 20px; }
+  html body #desktop-sidebar-nav { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; }
+  .kx-liste { position: relative; display: flex; flex-direction: column; gap: 6px; }
+  .kx-glisse { position: absolute; left: 0; right: 0; top: 0; height: 46px; border-radius: 16px; background: #242426; transition: transform .32s cubic-bezier(.3,.8,.25,1), opacity .2s; }
+  html.dark .kx-glisse { background: #ffd65a; }
+  html body #desktop-sidebar-nav .kx-rb { position: relative; display: flex; flex: none; align-items: center; gap: 14px; width: 100%; height: 46px; padding: 0 12px; border: 0; border-radius: 16px; background: transparent !important; box-shadow: none; color: var(--text-primary) !important; font-size: .875rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-align: left; cursor: pointer; list-style: none; }
+  html body #desktop-sidebar-nav .kx-rb:not(.on):hover { background: rgba(255,214,90,.3) !important; }
+  html body #desktop-sidebar-nav .kx-liste > .kx-rb.on { color: #fff !important; }
+  html.dark body #desktop-sidebar-nav .kx-liste > .kx-rb.on { color: #242426 !important; }
+  .kx-rb .kx-rail-ico { flex: none; width: 22px; height: 22px; }
+  .kx-rb span, .kx-rail-logo span, .kx-sous-page { opacity: 0; transition: opacity .2s; }
+  #kx-rail:is(:hover, :has(:focus-visible), :has(#user-menu-dropdown:not(.hidden))) :is(.kx-rb span, .kx-rail-logo span, .kx-sous-page) { opacity: 1; transition-delay: .08s; }
+  .kx-rb .chat-unread-badge { position: absolute; top: 3px; left: 28px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: #ffd65a; color: #242426; font-style: normal; font-size: 11px; font-weight: 800; line-height: 17px; text-align: center; }
+  .kx-rb .chat-unread-badge.hidden { display: none; }
+  #desktop-sidebar-nav .kx-admin { margin-top: 18px; }
+  #desktop-sidebar-nav .kx-admin > summary::-webkit-details-marker { display: none; }
+  html body #desktop-sidebar-nav .kx-admin.on > summary { background: #242426 !important; color: #fff !important; }
+  html.dark body #desktop-sidebar-nav .kx-admin.on > summary { background: #ffd65a !important; color: #242426 !important; }
+  html body #desktop-sidebar-nav .kx-admin > div { position: static; display: grid; gap: 2px; min-width: 0; padding: 4px 0 0; background: transparent; box-shadow: none; }
+  #kx-rail:not(:hover):not(:has(:focus-visible)) .kx-admin > div { display: none; }
+  html body #desktop-sidebar-nav .kx-sous-page { display: block; width: 100%; padding: .45rem .5rem .45rem 48px; border: 0; border-radius: 12px; background: transparent; box-shadow: none; color: var(--text-primary); font-size: .8rem; font-weight: 500; text-align: left; white-space: nowrap; overflow: hidden; cursor: pointer; }
+  html body #desktop-sidebar-nav .kx-sous-page:hover { background: rgba(255,214,90,.3); }
+  html body #desktop-sidebar-nav .kx-sous-page.bg-indigo-600 { background: rgba(255,214,90,.55) !important; color: var(--text-primary) !important; font-weight: 700; }
+  #kx-rail-bas { flex: none; padding-top: 10px; border-top: 1px solid var(--hair); }
+  html body #kx-rail-bas > div { border: 0; padding: 0; }
+  #kx-rail-bas #header-avatar { flex: none; width: 46px; height: 46px; }
+  html body #kx-rail-bas #btn-user-menu > div.text-left { display: none !important; }
+  html body #kx-rail:is(:hover, :has(#user-menu-dropdown:not(.hidden))) #btn-user-menu > div.text-left { display: block !important; min-width: 0; overflow: hidden; white-space: nowrap; }
+  #kx-rail-bas #header-user-name { color: var(--text-primary) !important; }
+  html body #kx-rail:is(:hover, :has(#user-menu-dropdown:not(.hidden))) #header-user-name { display: block !important; font-size: .8125rem; }
+  html body #kx-rail-bas #user-menu-dropdown { position: absolute; left: calc(100% + 16px); right: auto; top: auto; bottom: 0; margin: 0; max-height: calc(100vh - 40px); overflow-y: auto; }
+  /* La marque est dans le menu : elle quitte l'en-tête, et le chat n'a plus besoin de bulle flottante */
+  html body #korpo-topbar > div:first-child > div:first-child, html body #korpo-topbar > div:first-child span.truncate { display: none !important; }
+  html body #korpo-topbar > div:first-child { border: 0; padding: 0; background: transparent; box-shadow: none; margin-right: auto; }
+  html body:not(.kx-setter) #btn-floating-chat-bubble { display: none !important; }
+  #kx-sous.actif { display: inline-flex; position: relative; padding: 4px; border-radius: 999px; background: var(--glass); border: 1px solid var(--hair); }
+  #kx-sous button { position: relative; z-index: 1; width: 150px; height: 34px; border: 0; background: transparent; color: var(--text-primary); font-size: .8125rem; font-weight: 700; cursor: pointer; }
+  #kx-sous button.on { color: #fff; }
+  html.dark #kx-sous button.on { color: #242426; }
+  #kx-sous b { position: absolute; top: 4px; left: 4px; width: 150px; height: 34px; border-radius: 999px; background: #242426; transition: transform .28s cubic-bezier(.3,.8,.25,1); }
+  html.dark #kx-sous b { background: #ffd65a; }
+}
+@media (prefers-reduced-motion: reduce) { #kx-rail, .kx-glisse, #kx-sous b { transition: none !important; } }
+
+/* Représentant : ni comparatif d'équipe, ni détail des collègues, ni chiffres par compagnie, ni vocabulaire de facturation */
+body.kx-rep #tab-kpi .ui-card-flush,
+body.kx-rep #kpi-rep-weekly-detail,
+body.kx-rep #tab-kpi .ui-card:has(> #kpi-entreprises-cards),
+body.kx-rep #kpi-client-objectives-section,
+body.kx-rep #kpi-select-rep,
+body.kx-rep #kpi-rep-ventes-mois-deplace-row,
+body.kx-rep dl > div:has(> #kpi-rep-ventes-mois-facturable) { display: none !important; }
+
+/* Téléphone : téléphone rouge en rouge ; dans Commissions, le choix de période passe sous « Futures » */
+html body.kx-mob .mb-outils button[data-outil="rouge"] { color: #dc2626; }
+body.kx-mob #tab-mes-ventes.mb-classique #filter-rep-period ~ :not(#btn-rep-future-comm) { order: 1; }

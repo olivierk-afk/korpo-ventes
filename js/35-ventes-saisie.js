@@ -115,6 +115,13 @@
           })()
         };
 
+        // Un représentant ne change ni le dépôt ni le paiement : la vente garde les siens
+        const avantModif = editId && currentProfile.role !== 'admin' ? findSaleById(editId) : null;
+        if (avantModif) {
+          payload.statut_depot = avantModif.statut_depot;
+          payload.statut_paiement = avantModif.statut_paiement;
+        }
+
         let insertedRow = null; // portée de toute la soumission (réconciliation des doublons plus bas)
         let proofRefSaved;      // valeur de preuve_url écrite : chemin Storage, null (supprimée) ou undefined (inchangée)
         if (editId) {

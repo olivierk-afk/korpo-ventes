@@ -218,31 +218,46 @@
     const vendu = somme(ventes, 'valeur');
     const objectif = ovSousMois() || periode.mode === 'all' ? 0
       : overviewPeriodMonths().reduce((s, ym) => s + (getSalesTargetForRep(monNom(), ym) || 150000), 0);
-    const k = (n) => `${Math.round(n / 1000)} k`;
-    const paliers = [1, 2, 3].map((i) => objectif * i / 3);
     const { liste, moi } = rang();
     const ecart = moi > 0 ? `${fmtMoney0(liste[moi - 1].total - liste[moi].total)} du ${moi === 1 ? '1er' : moi + 'e'}` : moi === 0 ? 'en tête' : 'pas encore classé';
     const serie = serieRdv();
-    if (!$('mb-slot')) haut.innerHTML = '<div class="mb-hero"><div class="mb-tete"><small id="mb-vendu-titre"></small><div id="mb-slot"></div></div><div id="mb-vendu"></div><div id="mb-chiffres" class="mb-chiffres"></div></div><div id="mb-outils" class="mb-outils"></div>';
+    if (!$('mb-slot')) haut.innerHTML = '<div class="mb-hero"><div class="mb-tete"><small id="mb-comm-titre"></small><div id="mb-slot"></div></div><div id="mb-comm"></div><div id="mb-chiffres" class="mb-chiffres"></div></div><div id="mb-outils" class="mb-outils"></div><div id="mb-stats" class="mb-stats"></div>';
     $('mb-outils').innerHTML = [['tab-route', 'trajet', 'Trajet'], ['recherche', 'loupe', 'Rechercher un client'], ['rouge', 'telephone', 'Téléphone rouge']]
       .map(([a, image, nom]) => `<button type="button" data-outil="${a}">${icone(ICONES[image])}<span>${nom}</span></button>`).join('');
     placerPeriode(true);
     const cloche = document.querySelector('#btn-admin-notif span');
     document.querySelectorAll('#mb-hamburger, .mb-menu-page:not(.mb-fermer)').forEach((b) => b.classList.toggle('mb-alerte', !!cloche && !cloche.classList.contains('hidden')));
-    $('mb-vendu-titre').textContent = `Vendu ${overviewPeriodText().sur}`;
-    $('mb-vendu').innerHTML = `
-      <strong>${fmtMoney0(vendu)}</strong>
-      ${objectif ? `<div class="mb-jauge"><i style="width:${Math.min(100, vendu / objectif * 100)}%"></i></div>
-      <div class="mb-paliers">${paliers.map((p, i) => `<span class="${vendu >= p ? 'ok' : ''}">${vendu >= p ? '✓ ' : ''}${k(p)}${i === 2 ? ' 🏁' : ''}</span>`).join('')}</div>
-      <p>${vendu >= objectif ? '<b>Objectif atteint, bravo !</b> 🎉' : `Encore <b>${fmtMoney0(objectif - vendu)}</b> pour atteindre votre objectif`}</p>` : ''}`;
+    // La commission en grand ; son objectif est mensuel, il ne paraît que pour un mois (comme dans Ventes)
+    const gagne = somme(ventes, 'commission_rep');
+    const cible = ['this_month', 'specific_month'].includes(periode.mode)
+      ? Number(getCommissionTargetForRep(monNom(), periode.mode === 'specific_month' ? periode.monthVal : currentMonthStr)) || 0 : 0;
+    $('mb-comm-titre').textContent = `Ma commission ${overviewPeriodText().sur}`;
+    $('mb-comm').innerHTML = `
+      <strong>${fmtMoney0(gagne)}</strong>
+      ${cible ? `<div class="mb-jauge"><i style="width:${Math.max(0, Math.min(100, gagne / cible * 100))}%"></i></div>
+      <p>${gagne >= cible ? '<b>Objectif de commission atteint, bravo !</b> 🎉' : `<b>${Math.round(gagne / cible * 100)} %</b> de l’objectif · encore ${fmtMoney0(cible - gagne)}`}</p>` : ''}`;
     // La série ne s'affiche que lorsqu'elle existe : « 0 jour » ne motive personne
-    $('mb-chiffres').innerHTML = `${serie ? `<span>🔥 ${serie} jour${serie > 1 ? 's' : ''} de suite</span>` : ''}
-      <button type="button" data-va="tab-classement">${['🥇', '🥈', '🥉'][moi] || '🏅'} ${moi < 0 ? ecart : moi === 0 ? '1er au classement' : `${moi + 1}e · ${ecart}`}</button>`;
+    $('mb-chiffres').innerHTML = serie ? `<span>🔥 ${serie} jour${serie > 1 ? 's' : ''} de suite</span>` : '';
+
+    // Closing : même règle que la tuile de l'accueil administrateur
+    let rdvFaits = 0, conclues = 0;
+    if (ovSousMois()) { rdvFaits = ovRdvDesJours(monNom()).fait; conclues = ventes.length; }
+    else overviewPeriodMonths().forEach((ym) => {
+      const r = kpiStore[ym]?.reps?.[monNom()];
+      rdvFaits += Number(r?.['RDV Réalisé']?.cumul || 0);
+      conclues += Number(r?.['Ventes OTS']?.cumul || 0) + Number(r?.['Ventes SUIVI']?.cumul || 0);
+    });
+    const du = somme(ventes.filter((v) => v.statut_paiement !== 'paye'), 'commission_rep');
+    const tuile = (va, nom, valeur, detail) => `<button type="button" data-va="${va}"><small>${nom}</small><b>${valeur}</b><span>${detail}</span></button>`;
+    $('mb-stats').innerHTML = tuile('tab-mes-ventes', 'Vendu', fmtMoney0(vendu), objectif ? `${Math.round(vendu / objectif * 100)} % de ${fmtMoney0(objectif)}` : `${ventes.length} vente${ventes.length > 1 ? 's' : ''}`)
+      + tuile('tab-classement', 'Mon rang', moi < 0 ? '—' : `${moi === 0 ? '1er' : moi + 1 + 'e'} / ${liste.length}`, `${['🥇', '🥈', '🥉'][moi] || '🏅'} ${ecart}`)
+      + tuile('tab-kpi', 'Closing', rdvFaits > 0 ? `${Math.round(conclues / rdvFaits * 100)} %` : '—', rdvFaits > 0 ? `${conclues} vente${conclues > 1 ? 's' : ''} / ${rdvFaits} RDV` : 'aucun RDV noté')
+      + tuile('tab-mes-commissions', 'Pas encore payé', fmtMoney0(du), du > 0 ? 'voir le détail' : 'tout est réglé');
 
     const attente = ventes.filter((v) => v.statut_depot !== 'depot_recu');
     const jour = getTodayDailyRdvEntry(monNom());
     const rdvNotes = Number(jour.booke) + Number(jour.rdv) > 0;
-    $('kx-todo').innerHTML = (attente.length ? `<div class="mb-faire"><span>Confirmer ${attente.length} dépôt${attente.length > 1 ? 's' : ''}<small>${attente.slice(0, 3).map((v) => esc(client(v))).join(', ')}${attente.length > 3 ? '…' : ''}</small></span><button type="button" data-va="depots">Voir</button></div>` : '')
+    $('kx-todo').innerHTML = (attente.length ? `<div class="mb-faire"><span>${attente.length} dépôt${attente.length > 1 ? 's' : ''} en attente<small>À confirmer par la direction · ${attente.slice(0, 3).map((v) => esc(client(v))).join(', ')}${attente.length > 3 ? '…' : ''}</small></span><button type="button" data-va="depots">Voir</button></div>` : '')
       + `<div class="mb-faire"><span>Noter mes RDV<small>${rdvNotes ? `${jour.booke} bookés · ${jour.rdv} réalisés` : 'rien de saisi aujourd’hui'}</small></span><button type="button" data-va="rdv">Noter</button></div>`;
 
     const recentes = ventes.slice().sort((a, b) => String(b.date_vente).localeCompare(String(a.date_vente))).slice(0, 3);
@@ -442,7 +457,7 @@
       liste.after(zone);
       liste.classList.add('mb-liste');
     }
-    const html = [...liste.options].filter((o) => o.value).map((o) =>
+    const html = [...liste.options].filter((o) => o.value && (!o.disabled || o.selected)).map((o) =>
       `<button type="button" data-v="${esc(o.value)}" class="${o.value === liste.value ? 'on' : ''}">${esc(o.textContent.replace(/^[^\p{L}\p{N}]+/u, ''))}</button>`).join('');
     if (zone.dataset.html !== html) { zone.dataset.html = html; zone.innerHTML = html; }
   }

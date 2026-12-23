@@ -38,9 +38,9 @@
       },
       {
         key: 'depot',
-        get prompt() { return companyNoDeposit() ? '5. Dépôt : aucun requis pour cette entreprise' : '5. Dépôt : Reçu ou À confirmer'; },
-        get spokenPrompt() { return companyNoDeposit() ? 'Cette entreprise ne demande aucun dépôt. Dites suivant pour continuer.' : 'Dépôt reçu ou à confirmer ?'; },
-        get hint() { return companyNoDeposit() ? 'Dites « Suivant »' : 'Dites « Reçu » ou « À confirmer »'; }
+        get prompt() { return companyNoDeposit() ? '5. Dépôt : aucun requis pour cette entreprise' : depotParDirection() ? '5. Dépôt : confirmé par la direction' : '5. Dépôt : Reçu ou À confirmer'; },
+        get spokenPrompt() { return companyNoDeposit() ? 'Cette entreprise ne demande aucun dépôt. Dites suivant pour continuer.' : depotParDirection() ? 'La direction confirmera le dépôt. Dites suivant pour continuer.' : 'Dépôt reçu ou à confirmer ?'; },
+        get hint() { return companyNoDeposit() || depotParDirection() ? 'Dites « Suivant »' : 'Dites « Reçu » ou « À confirmer »'; }
       },
       {
         key: 'mois_comm',
@@ -177,7 +177,7 @@
       } else if (step.key === 'depot') {
         chips = companyNoDeposit()
           ? [{ label: '🚫 Aucun dépôt requis', say: 'Aucun dépôt requis' }]
-          : [
+          : depotParDirection() ? [{ label: '⏳ À confirmer par la direction', say: 'À confirmer' }] : [
             { label: '✅ Dépôt reçu', say: 'Dépôt reçu' },
             { label: '⏳ À confirmer', say: 'À confirmer' }
           ];

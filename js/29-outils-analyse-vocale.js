@@ -612,6 +612,10 @@
           if (summaryEl) summaryEl.textContent = '✓ Dépôt : aucun requis (entreprise)';
           return { ok: true, spokenAck: 'Aucun dépôt requis' };
         }
+        if (depotParDirection()) {
+          if (summaryEl) summaryEl.textContent = '✓ Dépôt : la direction le confirmera';
+          return { ok: true, spokenAck: 'La direction confirmera le dépôt' };
+        }
         for (const alt of alts) {
           const n = normalizePhoneticFr(alt);
           if (/\b(?:aucun depot|sans depot|pas de depot|depot non requis|non requis|pas requis|aucun requis)\b/i.test(n)) {

@@ -911,7 +911,9 @@
       const entFilter = entSelEl ? entSelEl.value : 'ALL';
       const isEntFiltered = entFilter && entFilter !== 'ALL';
       const repSelEl = document.getElementById('kpi-select-rep');
-      const repFilter = repSelEl ? repSelEl.value : 'ALL';
+      // Un représentant ne voit que ses propres chiffres
+      const soiSeul = currentProfile?.role !== 'admin';
+      const repFilter = soiSeul ? (resolveKpiRepName(currentProfile?.nom || '') || currentProfile?.nom || 'ALL') : repSelEl ? repSelEl.value : 'ALL';
       const { isYear, data: mObj, monthsIncluded } = getAggregatedKpiForSelection(selVal);
       if (!mObj) return;
 
@@ -942,7 +944,7 @@
 
       // 1. Cartes synthèse (4 étapes de l'entonnoir de vente)
       let booke = 0, rdv = 0, ots = 0, suivi = 0, ventesDol = 0, objDol = 0, objRdv = 0, objVentesCnt = 0;
-      if (repFilter === 'ALL' || !mObj.reps?.[repFilter]) {
+      if (repFilter === 'ALL' || (!mObj.reps?.[repFilter] && !soiSeul)) {
         booke = mObj.team?.['Booké']?.cumul || 0;
         rdv = mObj.team?.['RDV RÉA']?.cumul || 0;
         ots = mObj.team?.['VENTE OTS']?.cumul || 0;
@@ -952,7 +954,7 @@
         objRdv = mObj.team?.['RDV RÉA']?.objectif || 0;
         objVentesCnt = mObj.team?.['VENTE TOTAL']?.objectif || 76;
       } else {
-        const r = mObj.reps[repFilter];
+        const r = mObj.reps?.[repFilter] || {};
         booke = r['Booké']?.cumul || 0;
         rdv = r['RDV Réalisé']?.cumul || 0;
         ots = r['Ventes OTS']?.cumul || 0;
@@ -1233,7 +1235,7 @@
 
       // 3. Détail ciblé d'un représentant (Mois par mois sur vue annuelle, OU décomposition Base condensée + Ventes enregistrées sur vue mensuelle)
       const weeklyContainer = document.getElementById('kpi-rep-weekly-detail');
-      if (repFilter === 'ALL') {
+      if (repFilter === 'ALL' || soiSeul) {
         weeklyContainer.innerHTML = '';
       } else if (isYear) {
         const rData = mObj.reps[repFilter];

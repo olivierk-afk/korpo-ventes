@@ -40,6 +40,10 @@
       const e = ent || getSelectedEntreprise();
       return !!e && e.depot_requis === false;
     }
+    // Seule la direction confirme un dépôt : la base refuse le changement venant d'un représentant
+    function depotParDirection() {
+      return currentProfile?.role !== 'admin';
+    }
     // La règle de dépôt vient de la fiche de l'entreprise partenaire.
     function applyCompanyDepositRule() {
       const sel = document.getElementById('vente-statut-depot');
@@ -47,11 +51,13 @@
       const noDep = companyNoDeposit();
       const opt = sel.querySelector('option[value="sans_depot"]');
       if (opt) { opt.disabled = !noDep; opt.hidden = !noDep; }
+      const recu = sel.querySelector('option[value="depot_recu"]');
+      if (recu) recu.disabled = recu.hidden = depotParDirection();
       if (noDep) {
         sel.value = 'sans_depot';
         sel.disabled = true;
       } else {
-        sel.disabled = false;
+        sel.disabled = depotParDirection();
         if (sel.value === 'sans_depot') sel.value = 'a_confirmer';
       }
       document.getElementById('drawer-depot-company-note')?.classList.toggle('hidden', !noDep);

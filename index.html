@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=20261222c3" />
-  <link rel="stylesheet" href="theme.css?v=20261223g" />
+  <link rel="stylesheet" href="theme.css?v=20261223l" />
   <script>
     (function() {
       try {
@@ -1231,9 +1231,6 @@
           </div>
         </div>
 
-        <!-- NAVIGATION EN PASTILLES (ORDINATEUR >= 1024px) -->
-        <div id="desktop-sidebar-nav" class="hidden lg:flex"></div>
-
         <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           <!-- RECHERCHE GLOBALE RAPIDE PAR CLIENT (BULLE LOUPE DANS L'EN-TÊTE) -->
           <div id="global-search-wrapper" class="relative">
@@ -1347,6 +1344,13 @@
       </div>
 
     </header>
+
+    <!-- MENU À GAUCHE (ORDINATEUR >= 1024px) -->
+    <aside id="kx-rail" class="no-print" aria-label="Menu principal">
+      <div class="kx-rail-logo"><i>K</i><span>Korpo Solutions</span></div>
+      <nav id="desktop-sidebar-nav"></nav>
+      <div id="kx-rail-bas"></div>
+    </aside>
 
     <div class="flex-1 flex min-w-0">
 
@@ -3100,7 +3104,7 @@
   </div>
 
   <script src="route-optimizer.js?v=20261221cmd8lightclean" defer></script>
-  <script src="guide.js?v=20261221cmd8lightclean" defer></script>
+  <script src="guide.js?v=20261223a" defer></script>
   <script src="js/01-socle-config-utilitaires.js?v=20261222c3" defer></script>
   <script src="js/02-socle-synchronisation.js?v=20261222pf1" defer></script>
   <script src="js/03-socle-preuves-stockage.js?v=20261222c3" defer></script>
@@ -3110,32 +3114,32 @@
   <script src="js/07-app-vue-admin-vendeur.js?v=20261222fi3" defer></script>
   <script src="js/08-notifications-push.js?v=20261222c3" defer></script>
   <script src="js/09-telephone-rouge.js?v=20261222c3" defer></script>
-  <script src="js/10-app-connexion-navigation.js?v=20261223d" defer></script>
+  <script src="js/10-app-connexion-navigation.js?v=20261223f" defer></script>
   <script src="js/11-kpi-tableau-affichage.js?v=20261222c3" defer></script>
   <script src="js/12-objectifs-clients.js?v=20261222c3" defer></script>
   <script src="js/13-notifications-temps-reel.js?v=20261222pf1" defer></script>
   <script src="js/14-ventes-preuves.js?v=20261222c3" defer></script>
   <script src="js/15-equipe-cadence-bonus.js?v=20261223d" defer></script>
-  <script src="js/16-kpi-moteur.js?v=20261222c3" defer></script>
+  <script src="js/16-kpi-moteur.js?v=20261223a" defer></script>
   <script src="js/17-kpi-import.js?v=20261222c3" defer></script>
   <script src="js/18-chat.js?v=20261222ch1" defer></script>
   <script src="js/19-chat-avatars-affichage.js?v=20261223a" defer></script>
   <script src="js/20-app-chargement-donnees.js?v=20261222c3" defer></script>
-  <script src="js/21-equipe-objectifs.js?v=20261222c3" defer></script>
-  <script src="js/22-equipe-relances-resume.js?v=20261222c3" defer></script>
+  <script src="js/21-equipe-objectifs.js?v=20261223a" defer></script>
+  <script src="js/22-equipe-relances-resume.js?v=20261223a" defer></script>
   <script src="js/23-classement.js?v=20261222c3" defer></script>
   <script src="js/24-ventes-commissions-formulaire.js?v=20261222c3" defer></script>
   <script src="js/25-ventes-tableau-admin.js?v=20261222c3" defer></script>
   <script src="js/26-admin-tableau-de-bord.js?v=20261222c3" defer></script>
   <script src="js/27-admin-releves-courriel.js?v=20261222en13" defer></script>
-  <script src="js/28-outils-assistant-vocal.js?v=20261222c3" defer></script>
-  <script src="js/29-outils-analyse-vocale.js?v=20261222c3" defer></script>
+  <script src="js/28-outils-assistant-vocal.js?v=20261223a" defer></script>
+  <script src="js/29-outils-analyse-vocale.js?v=20261223a" defer></script>
   <script src="js/30-finances.js?v=20261222c3" defer></script>
   <script src="js/31-finances-wave.js?v=20261222c3" defer></script>
   <script src="js/32-app-session.js?v=20261222c3" defer></script>
   <script src="js/33-app-filtres-periodes.js?v=20261222c3" defer></script>
   <script src="js/34-recherche-globale.js?v=20261222mb6" defer></script>
-  <script src="js/35-ventes-saisie.js?v=20261222fi1" defer></script>
+  <script src="js/35-ventes-saisie.js?v=20261223a" defer></script>
   <script src="js/36-ventes-import-csv.js?v=20261222c3" defer></script>
   <script src="js/37-admin-cloture-mois.js?v=20261222c3" defer></script>
   <script src="js/38-app-aide-mot-de-passe.js?v=20261222c3" defer></script>
@@ -3149,11 +3153,12 @@
   <script src="js/47-ententes.js?v=20261223a" defer></script>
   <script src="js/48-setters.js?v=20261222fs1" defer></script>
   <script src="js/49-fiches.js?v=20261222fi1" defer></script>
-  <script src="js/50-mobile.js?v=20261223f" defer></script>
+  <script src="js/50-mobile.js?v=20261223i" defer></script>
   <script src="js/51-entreprises.js?v=20261222ent2" defer></script>
   <script src="js/52-ententes-suivi.js?v=20261222es1" defer></script>
   <script src="js/53-icones.js?v=20261223a" defer></script>
   <script src="js/54-fenetres.js?v=20261223d" defer></script>
+  <script src="js/55-menu-bureau.js?v=20261223a" defer></script>
   <script src="js/99-demarrage.js?v=20261222c3" defer></script>
 
 

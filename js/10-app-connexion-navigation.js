@@ -200,6 +200,8 @@
       syncAdminViewModeUI();
 
       document.body.classList.toggle('kx-setter', profile.role === 'setter');
+      // Représentant : les blocs de direction sont masqués (theme.css, « kx-rep »)
+      document.body.classList.toggle('kx-rep', profile.role !== 'admin' && profile.role !== 'setter');
       if (profile.role === 'setter') {
         buildNavigation();
         showScreen('screen-app');
@@ -336,16 +338,23 @@
         `).join('');
       }
 
-      // 3. Menu latéral gauche sur ordinateur (>= 1024px)
+      // 3. Menu à gauche sur ordinateur (>= 1024px) : voir js/55-menu-bureau.js
       const desktopNav = document.getElementById('desktop-sidebar-nav');
       if (desktopNav) {
-        const pill = (id, label) => `<button type="button" data-tab="${id}" class="nav-btn kx-tab text-slate-300">${label}</button>`;
+        const svg = (d) => `<svg class="kx-rail-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+        const item = (id, label, d, pages = id) => `<button type="button" data-tab="${id}" data-pages="${pages}" title="${label}" class="nav-btn kx-rb">${svg(d)}<span>${label}</span></button>`;
+        const chat = `<button type="button" onclick="openTeamChatModal()" title="Chat d’équipe" class="kx-rb">${svg('<path d="M21 11.5c0 4.1-4 7.5-9 7.5-1.2 0-2.4-.2-3.4-.6L4 20l1.3-3.6C3.9 15 3 13.3 3 11.5 3 7.4 7 4 12 4s9 3.4 9 7.5Z"/>')}<span>Chat d’équipe</span><em class="chat-unread-badge hidden">0</em></button>`;
         const adminShort = { 'tab-admin-ventes': 'Toutes les ventes', 'tab-admin-dashboard': 'Tableau de bord' };
-        desktopNav.innerHTML = currentProfile?.role === 'setter' ? `<div class="kx-tabs">${pill('tab-setter', 'Mes rendez-vous')}</div>` : `<div class="kx-tabs">${
-          [['tab-overview', 'Accueil'], ['tab-mes-ventes', 'Ventes'], ['tab-mes-commissions', 'Commissions'], ['tab-kpi', 'KPI'],
-           ['tab-classement', 'Classement'], ['tab-outils', 'Outils'], ['tab-route', 'Trajet']].map(([id, l]) => pill(id, l)).join('')
-        }</div>${adminItems.length ? `<details class="kx-admin"><summary>Admin ▾</summary><div>${
-          adminItems.map(t => pill(t.id, adminShort[t.id] || t.shortLabel)).join('')
+        const pages = currentProfile?.role === 'setter'
+          ? item('tab-setter', 'Mes rendez-vous', '<path d="M4 6h16v15H4zM4 10h16M8 3v5M16 3v5"/>')
+          : item('tab-overview', 'Accueil', '<path d="M3 11.5 12 4l9 7.5M6 10v10h12V10"/>')
+            + item('tab-mes-ventes', 'Ventes et commissions', '<path d="M12 3v18M16.5 7.5c-.8-1.3-2.4-2-4.5-2-2.6 0-4.3 1.2-4.3 3.1 0 4.4 9 2.2 9 6.6 0 2-1.9 3.3-4.7 3.3-2.3 0-4.1-.9-4.9-2.4"/>', 'tab-mes-ventes tab-mes-commissions')
+            + item('tab-classement', 'Performance', '<path d="M5 20v-7M12 20V5M19 20v-10"/>', 'tab-classement tab-kpi')
+            + chat
+            + item('tab-route', 'Trajet', '<path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/>')
+            + (currentProfile?.role !== 'admin' ? '' : item('tab-outils', 'Outils', '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>'));
+        desktopNav.innerHTML = `<div class="kx-liste"><b class="kx-glisse"></b>${pages}</div>${adminItems.length ? `<details class="kx-admin"><summary class="kx-rb" title="Administration">${svg('<path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6Z"/><path d="m9 12 2 2 4-4"/>')}<span>Admin</span></summary><div>${
+          adminItems.map(t => `<button type="button" data-tab="${t.id}" class="nav-btn kx-sous-page">${adminShort[t.id] || t.shortLabel}</button>`).join('')
         }</div></details>` : ''}`;
         desktopNav.querySelector('.kx-admin')?.addEventListener('click', (e) => {
           if (e.target.closest('.nav-btn')) e.currentTarget.open = false;
@@ -476,6 +485,7 @@
       if (tabId === 'tab-kpi') korpoSafe('renderKpiDashboard', () => renderKpiDashboard());
       if (tabId === 'tab-route') window.KorpoRoute?.render();
       window.fermerFiche?.(); // une fiche ouverte ne suit pas d’une page à l’autre
+      window.kxMenu?.(tabId);
       if (tabId === 'tab-setter') korpoSafe('renderSetter', () => renderSetter());
       if (tabId === 'tab-admin-setters') korpoSafe('renderAdminSetters', () => renderAdminSetters());
       if (tabId === 'tab-admin-equipe') korpoSafe('renderEquipeSetters', () => renderEquipeSetters());

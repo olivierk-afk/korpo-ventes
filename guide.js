@@ -5,24 +5,29 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const nav = t => ['.nav-btn[data-tab="' + t + '"]'];
+  // Chaque étape nomme d'abord le bouton du téléphone, puis celui de l'ordinateur : le premier visible gagne
+  const mob = id => '#mb-nav [data-tab="' + id + '"]';
+  const bureau = id => '#desktop-sidebar-nav .nav-btn[data-tab="' + id + '"]';
+  const outil = id => '#mb-outils [data-outil="' + id + '"]';
   const W = { // étapes communes
-    welcome: { tab: 'tab-mes-ventes', icon: '👋', t: 'Bienvenue sur Korpo Ventes', d: 'Ce guide rapide te montre où déclarer tes ventes, suivre tes commissions et planifier ta journée. Tu pourras le revoir en tout temps depuis le menu de ton compte.' },
-    route: { tab: 'tab-route', icon: '🧭', t: 'Optimiseur de trajet', sel: nav('tab-route'), d: 'Entre ton adresse de départ et jusqu\'à 8 arrêts : l\'app trouve l\'ordre le plus court et ouvre le trajet dans Waze ou Google Maps. Choisis chaque adresse dans les suggestions pour plus de précision.' },
-    chat: { icon: '🏆', t: 'Chat d\'équipe', sel: ['#btn-nav-outils', '#btn-floating-chat-bubble', '#desktop-sidebar button[onclick="openTeamChatModal()"]'], d: 'Korpo Top Earner : le chat de l\'équipe, pour échanger et partager les bonnes nouvelles.' },
-    phone: { icon: '☎️', t: 'Téléphone rouge', req: 1, sel: ['#btn-header-red-phone'], d: 'Un deal urgent à closer ? Ce bouton appelle directement le directeur pour t\'aider.' },
-    bell: { icon: '🔔', t: 'Notifications', req: 1, sel: ['#btn-admin-notif'], d: 'Les mentions du chat et les ventes à confirmer apparaissent ici.' },
-    refresh: { icon: '🔄', t: 'Actualiser', sel: ['#btn-refresh'], d: 'Si les données semblent en retard, appuie ici pour les recharger.' },
-    account: { icon: '👤', t: 'Ton compte', sel: ['#btn-user-menu'], d: 'Change ton mot de passe, consulte le glossaire des termes, revois ce guide ou déconnecte-toi.' }
+    welcome: { tab: 'tab-overview', icon: '👋', t: 'Bienvenue sur Korpo Ventes', d: 'Une visite rapide : déclarer une vente, voir vos chiffres et joindre l\'équipe. Vous pourrez la revoir en tout temps depuis le menu.' },
+    route: { tab: 'tab-overview', icon: '🧭', t: 'Trajet', sel: [outil('tab-route'), bureau('tab-route')], d: 'Entrez votre adresse de départ et jusqu\'à 8 arrêts : l\'application trouve l\'ordre le plus court et l\'ouvre dans Waze ou Google Maps.' },
+    chat: { tab: 'tab-overview', icon: '🏆', t: 'Chat d\'équipe', sel: ['#mb-nav [data-chat]', '#desktop-sidebar-nav [onclick="openTeamChatModal()"]', '#btn-floating-chat-bubble', '[onclick="openTeamChatModal()"]'], d: 'Le chat de l\'équipe, pour échanger et partager les bonnes nouvelles.' },
+    phone: { tab: 'tab-overview', icon: '☎️', t: 'Téléphone rouge', req: 1, sel: [outil('rouge'), '#btn-header-red-phone'], d: 'Un dossier urgent à conclure ? Ce bouton appelle directement le directeur pour vous aider.' },
+    bell: { icon: '🔔', t: 'Notifications', req: 1, bureauSeul: 1, sel: ['#btn-admin-notif'], d: 'Les mentions du chat et les ventes à confirmer apparaissent ici.' },
+    refresh: { icon: '🔄', t: 'Actualiser', req: 1, bureauSeul: 1, sel: ['#btn-refresh'], d: 'Si les données semblent en retard, appuyez ici pour les recharger.' },
+    account: { tab: 'tab-overview', icon: '👤', t: 'Votre menu', sel: ['#mb-hamburger', '#btn-user-menu'], d: 'Notifications, mode sombre, photo, mot de passe, glossaire, ce guide et déconnexion.' }
   };
   const REP = [
     W.welcome,
-    { tab: 'tab-mes-ventes', icon: '💵', t: 'Déclarer une vente', sel: ['#btn-nav-sale', '#btn-mobile-fab-sale', '#desktop-sidebar button[onclick="openNewSaleDrawer()"]'], d: 'Appuie sur « Déclarer une vente ». Tous les champs sont obligatoires, car ils servent à la comptabilité. Ta commission estimée s\'affiche avant d\'enregistrer. Tu peux aussi dicter la vente à la voix.' },
-    { tab: 'tab-mes-commissions', icon: '💰', t: 'Mes commissions', sel: nav('tab-mes-commissions'), d: 'Le détail de tes commissions, vente par vente, avec leur statut (payé ou non payé).' },
-    { tab: 'tab-kpi', icon: '📊', t: 'Tableau KPI', sel: nav('tab-kpi'), d: 'Suis tes objectifs du mois. Chaque jour, note tes rendez-vous bookés et réalisés : les compteurs du jour se remettent à zéro à minuit.' },
-    { tab: 'tab-classement', icon: '🏆', t: 'Classement de l\'équipe', sel: nav('tab-classement'), d: 'Les volumes signés et la progression vers les objectifs de l\'équipe. Les commissions de chacun restent privées.' },
-    W.route, W.chat, W.phone, W.bell, W.refresh, W.account
+    { tab: 'tab-overview', icon: '💵', t: 'Déclarer une vente', sel: ['#mb-plus-vente', '#btn-nav-sale', '#btn-mobile-fab-sale', '[onclick="openNewSaleDrawer()"]'], d: 'Ce bouton ouvre une nouvelle vente. Votre commission estimée s\'affiche avant l\'enregistrement, et vous pouvez dicter la vente à la voix.' },
+    { tab: 'tab-overview', icon: '📈', t: 'Vos chiffres', sel: ['#mb-objectif .mb-hero', '#kx-stack'], d: 'Votre commission et vos résultats sont sur l\'accueil. Changez la période pour voir un autre mois.' },
+    { tab: 'tab-overview', icon: '💰', t: 'Ventes et commissions', sel: [mob('tab-mes-ventes'), bureau('tab-mes-ventes')], d: 'Chaque vente, son dépôt et son paiement. La direction confirme les dépôts.' },
+    { tab: 'tab-overview', icon: '🏅', t: 'Performance', sel: [mob('tab-classement'), bureau('tab-classement')], d: 'Le classement de l\'équipe et vos KPI. Les commissions de chacun restent privées.' },
+    { tab: 'tab-overview', icon: '✅', t: 'À faire', sel: ['#kx-todo'], d: 'Vos tâches et vos rendez-vous du jour. Notez chaque jour vos rendez-vous bookés et réalisés.' },
+    W.chat, W.route, W.phone, W.bell, W.refresh, W.account
   ];
-  const adm = (tab, icon, t, d) => ({ tab, icon, t, d, sel: nav(tab).concat(['#btn-mobile-admin-trigger']) });
+  const adm = (tab, icon, t, d) => ({ tab, icon, t, d, sel: nav(tab).concat(['#desktop-sidebar-nav .kx-admin > summary', '#btn-mobile-admin-trigger']) });
   const ADMIN = [
     W.welcome,
     adm('tab-admin-ventes', '📋', 'Registre des ventes', 'Toutes les ventes de l\'équipe : valide et gère les dossiers.'),
@@ -41,7 +46,7 @@
   const find = s => {
     for (const sel of s.sel || []) for (const el of document.querySelectorAll(sel)) {
       const r = el.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) return el;
+      if (r.width > 0 && r.height > 0 && (!el.checkVisibility || el.checkVisibility({ visibilityProperty: true }))) return el;
     }
     return null;
   };
@@ -65,7 +70,7 @@
     Object.assign(sp.style, { opacity: '1', top: r.top - p + 'px', left: r.left - p + 'px', width: r.width + 2 * p + 'px', height: r.height + 2 * p + 'px' });
     ov.classList.remove('guide-dim');
   }
-  let raf = 0;
+  let raf = 0, suivi = 0;
   const onMove = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(place); };
   function onKey(e) {
     if (e.key === 'Escape') close();
@@ -81,6 +86,7 @@
   }
   function close() {
     markDone();
+    clearInterval(suivi);
     document.removeEventListener('keydown', onKey);
     window.removeEventListener('resize', onMove);
     window.removeEventListener('scroll', onMove, true);
@@ -88,24 +94,25 @@
     cur = null; placed = false;
     try { prevFocus?.focus?.(); } catch (e) {}
     prevFocus = null;
-    if (typeof switchTab === 'function') switchTab('tab-mes-ventes');
+    if (typeof switchTab === 'function') switchTab('tab-overview');
+    window.scrollTo(0, 0);
   }
 
   function show() {
     const s = steps[i], last = i === steps.length - 1;
     if (s.tab && typeof switchTab === 'function') switchTab(s.tab);
     cur = find(s);
-    if (cur) cur.scrollIntoView({ block: 'nearest' });
+    // Un élément de la page remonte près du haut : la carte du guide se place dessous sans le cacher
+    if (cur && !cur.closest('#mobile-bottom-nav, #kx-rail, header')) { cur.scrollIntoView({ block: 'start' }); window.scrollBy(0, -70); }
     place();
     const low = cur && cur.getBoundingClientRect().top + cur.offsetHeight / 2 > innerHeight * 0.55;
     const el = $('guide-card');
     el.className = 'fixed z-[80] inset-x-3 lg:inset-x-auto lg:right-6 lg:w-96 no-print ' + (low ? 'top-20 lg:top-24' : 'bottom-24 lg:bottom-6');
-    const dots = steps.map((_, k) => '<span class="h-1.5 rounded-full ' + (k === i ? 'w-4 bg-indigo-600' : 'w-1.5 bg-slate-300') + '"></span>').join('');
     const b = 'px-3.5 py-2 text-xs font-bold rounded-xl ';
     el.innerHTML = '<div class="bg-white rounded-3xl border border-slate-200 shadow-2xl p-5 space-y-3">' +
       '<div class="flex items-start gap-3"><span class="guide-ico w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center text-lg shrink-0">' + s.icon + '</span>' +
       '<div class="min-w-0"><h3 id="guide-title" class="text-base font-extrabold text-slate-900">' + s.t + '</h3><p class="text-sm text-slate-600 mt-1 leading-relaxed">' + s.d + '</p></div></div>' +
-      '<div class="flex items-center justify-between gap-2"><span class="sr-only" aria-live="polite">Étape ' + (i + 1) + ' sur ' + steps.length + '</span><div class="flex items-center gap-1" aria-hidden="true">' + dots + '</div><div class="flex items-center gap-1.5">' +
+      '<div class="flex items-center justify-between gap-2"><span class="sr-only" aria-live="polite">Étape ' + (i + 1) + ' sur ' + steps.length + '</span><span class="text-xs font-bold text-slate-400 whitespace-nowrap" aria-hidden="true">' + (i + 1) + ' / ' + steps.length + '</span><div class="flex items-center gap-1.5">' +
       (last ? '' : '<button type="button" id="guide-skip" class="' + b + 'text-slate-500 hover:bg-slate-100">Passer</button>') +
       (i ? '<button type="button" id="guide-prev" class="' + b + 'text-slate-700 bg-slate-100 hover:bg-slate-200">Précédent</button>' : '') +
       '<button type="button" id="guide-next" class="' + b + 'text-white bg-indigo-600 hover:bg-indigo-700">' + (last ? 'Terminer' : 'Suivant') + '</button></div></div></div>';
@@ -117,7 +124,7 @@
 
   function start() {
     if ($('guide-card')) return;
-    steps = (who().role === 'admin' ? ADMIN : REP).filter(s => tabExists(s.tab) && (!s.req || find(s)));
+    steps = (who().role === 'admin' ? ADMIN : REP).filter(s => tabExists(s.tab) && !(s.bureauSeul && document.body.classList.contains('kx-mob')) && (!s.req || find(s)));
     i = 0; placed = false; prevFocus = document.activeElement;
     const st = document.createElement('style'); st.id = 'guide-style'; st.textContent = CSS; document.head.appendChild(st);
     const ov = document.createElement('div'); ov.id = 'guide-overlay'; ov.className = 'guide-dim no-print';
@@ -129,6 +136,7 @@
     document.addEventListener('keydown', onKey);
     window.addEventListener('resize', onMove);
     window.addEventListener('scroll', onMove, true);
+    suivi = setInterval(place, 300);
     show();
   }
 

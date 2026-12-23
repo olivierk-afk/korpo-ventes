@@ -75,6 +75,23 @@
     for (let i = 0; i < 50 && !w._initialDataSynced; i++) await pause(200);
     note(!!w._initialDataSynced, role + ' : connexion et chargement des données');
     note((window.__neq || []).includes('korpo_store:store:chat_media'), role + ' : les photos et vocaux du chat ne sont pas téléchargés à l’ouverture');
+      { // Menu à gauche (la fenêtre d'essai fait 1280 px)
+        const d = w.document, rail = d.getElementById('kx-rail'), r = rail.getBoundingClientRect();
+        const bouton = (id) => d.querySelector(`#desktop-sidebar-nav .nav-btn[data-tab="${id}"]`);
+        note(r.width >= 60 && r.width <= 80 && r.left < 20, role + ' : menu à gauche, icônes seules');
+        note(d.querySelector('#screen-app main').getBoundingClientRect().left >= r.right, role + ' : la page ne passe pas sous le menu');
+        note(rail.contains(d.getElementById('btn-user-menu')), role + ' : la photo est au bas du menu');
+        bouton('tab-mes-ventes').click();
+        const sous = () => d.getElementById('kx-sous');
+        note(sous().classList.contains('actif') && sous().textContent === 'VentesCommissions', role + ' : onglets Ventes et Commissions');
+        sous().querySelectorAll('button')[1].click();
+        note(bouton('tab-mes-ventes').classList.contains('on') && sous().querySelector('button.on').textContent === 'Commissions', role + ' : sur Commissions, la pastille reste sur Ventes');
+        bouton('tab-classement').click(); sous().querySelectorAll('button')[1].click();
+        note(!d.getElementById('tab-kpi').classList.contains('hidden') && bouton('tab-classement').classList.contains('on'), role + ' : Performance mène au classement et aux KPI');
+        bouton('tab-overview').click();
+        note(!sous().classList.contains('actif') && d.querySelectorAll('#desktop-sidebar-nav .kx-rb.on').length === 1, role + ' : retour à l’accueil, une seule page active');
+      }
+
       { const avant = w.localStorage.getItem('korpo_admin_photos_v1'); w.localStorage.setItem('korpo_admin_photos_v1', JSON.stringify({ 'rep:essai-photo': 'data:image/png;base64,AAAA' }));
         note(role !== 'admin' || w.photoAuteurCss({ authorId: 'essai-photo', authorName: 'Autre Nom' }).includes('AAAA'), role + ' : le chat montre la photo de l’auteur, retrouvée par son identifiant');
         avant === null ? w.localStorage.removeItem('korpo_admin_photos_v1') : w.localStorage.setItem('korpo_admin_photos_v1', avant); }
@@ -99,6 +116,46 @@
       const id = await w.eval("getOrCreateClient('Nouveau client essai', 'e1')").catch(e => e.message);
       note(id === 'c2', 'rep : création d’un client par la fonction protégée');
     }
+
+    // Seule la direction confirme un dépôt ; un représentant peut tout de même modifier sa vente en attente
+    { const $ = (id) => w.document.getElementById(id);
+      const lire = () => { const s = $('vente-statut-depot'); return [s.value, s.disabled, s.querySelector('[value="depot_recu"]').disabled].join(); };
+      w.openNewSaleDrawer(); await pause(400);
+      note(lire() === (role === 'rep' ? 'a_confirmer,true,true' : 'a_confirmer,false,false'), role + ' : choix du dépôt dans une nouvelle vente (' + lire() + ')');
+      $('btn-cancel-drawer').click(); await pause(300);
+      if (role === 'rep') {
+        const ent = w.eval("state.entreprises.find(e => e.id === 'e1')");
+        ent.depot_requis = false; window.__maj = [];
+        w.openEditVenteDrawer('v1'); await pause(300);
+        $('vente-note').value = 'note du représentant';
+        $('vente-valeur').form.requestSubmit();
+        for (let i = 0; i < 25 && !window.__maj.length; i++) await pause(200);
+        await pause(800);
+        const envoi = window.__maj.find(m => 'statut_depot' in m);
+        note(envoi?.statut_depot === 'a_confirmer' && envoi?.statut_paiement === 'non_paye', 'rep : modifier une vente en attente ne change ni le dépôt ni le paiement');
+        ent.depot_requis = true;
+      }
+    }
+
+    // Guide de démarrage : chaque étape, sauf l'accueil, met un élément visible en évidence
+    { const $ = (id) => w.document.getElementById(id), perdues = []; let n = 0;
+      w.KorpoGuide.start();
+      for (; n < 16; n++) {
+        await pause(700);
+        const s = $('guide-spot').getBoundingClientRect();
+        if (n && !($('guide-spot').style.opacity === '1' && s.bottom > 0 && s.top < w.innerHeight && s.right > 0 && s.left < w.innerWidth)) perdues.push($('guide-title').textContent);
+        const dernier = $('guide-next').textContent === 'Terminer';
+        $('guide-next').click();
+        if (dernier) break;
+      }
+      note(n >= 8 && !perdues.length && !$('guide-card'), role + ' : guide de démarrage' + (perdues.length ? ', sans repère : ' + perdues.join(', ') : ', ' + (n + 1) + ' étapes'));
+    }
+
+    // Un représentant ne voit que ses chiffres : ni les collègues, ni les blocs de direction
+    { w.switchTab('tab-kpi'); await pause(600);
+      const d = w.document, vu = (s) => !!d.querySelector(s)?.checkVisibility();
+      const blocs = ['#kpi-select-rep', '#table-kpi-team-compare', '#kpi-entreprises-cards', '#kpi-client-objectives-section'].filter(vu);
+      note(role === 'rep' ? !blocs.length && vu('#kpi-summary-cards') && !d.querySelector('[data-tab="tab-outils"].kx-rb') : blocs.length === 4, role + ' : page KPI' + (role === 'rep' ? ' limitée à ses chiffres' : ' complète')); }
 
     // Directeur : la tuile montre la part des représentants, le relevé suit la période, la dictée sépare compagnie et client
     if (role === 'admin') {

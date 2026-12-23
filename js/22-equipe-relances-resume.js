@@ -149,7 +149,8 @@
             .filter(v => v.statut_depot === 'a_confirmer' && !getProofRef(v))
             .sort((a, b) => String(a.date_vente || '').localeCompare(String(b.date_vente || '')));
 
-      if (!targetList.length) {
+      // La photo de preuve n'est pas demandée au représentant ; l'avis de fin de mois reste
+      if (!targetList.length || (!isPenultimate && currentProfile.role !== 'admin')) {
         banner.classList.add('hidden');
         return;
       }
