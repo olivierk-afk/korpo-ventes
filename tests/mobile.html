@@ -76,6 +76,31 @@ iframe{display:block;border:0;width:390px;height:min(780px,calc(100vh - 70px))}
       { const image = 'data:image/jpeg;base64,' + 'A'.repeat(200);
         const lecture = w.hydrateKv(); w.eval(`lsSet('korpo_profile_photo_v1', JSON.stringify({ [currentProfile.id]: '${image}' }))`); await lecture; await pause(200);
         note(w.getProfilePhoto() === image, 'photo choisie pendant une resynchronisation : elle n’est pas effacée'); }
+  // Mode sombre : l'onglet actif reste lisible, et chaque page a son menu
+  { const sombre = d.documentElement.classList.contains('dark'); if (!sombre) w.toggleColorTheme();
+    for (const id of ['tab-mes-ventes', 'tab-classement', 'tab-route']) {
+      w.switchTab(id); await pause(500);
+      const actif = d.querySelector('#mb-nav button.bg-indigo-600');
+      if (actif) { const s = w.getComputedStyle(actif); note(s.color !== s.backgroundColor && s.backgroundColor !== 'rgb(255, 214, 90)', 'sombre : onglet actif lisible sur ' + id); }
+      note(vu(d.querySelector('#' + id + ' > .mb-menu-page')), 'menu ☰ visible sur ' + id);
+    }
+    if (!sombre) w.toggleColorTheme(); w.switchTab('tab-overview'); await pause(500); }
+  // Recherche de client et trajet sur téléphone
+  { w.switchTab('tab-route'); await pause(600);
+    const fermer = d.querySelector('#tab-route > .mb-fermer'); note(vu(fermer), 'trajet : bouton pour fermer');
+    fermer?.click(); await pause(500); note(!d.getElementById('tab-overview').classList.contains('hidden'), 'trajet : ✕ revient à l’accueil');
+    w.openGlobalClientSearch(); await pause(500);
+    note(!d.querySelector('#global-client-search-results .ck-item:not([data-nav-sale-id])'), 'recherche : seulement les clients');
+    d.querySelector('#global-client-search-results [data-nav-sale-id]')?.click(); await pause(700);
+    note(!!d.getElementById('vente-edit-id').value && vu(d.getElementById('form-new-vente')), 'recherche : toucher un résultat ouvre le dossier');
+    w.closeSaleDrawer?.(); d.getElementById('sale-drawer-backdrop').classList.add('hidden'); await pause(400); }
+  // La pastille de l'onglet choisi reste dans la barre, arrondie, et le texte tient dedans
+  for (const id of ['tab-overview', 'tab-mes-ventes', 'tab-classement']) {
+    w.switchTab(id); await pause(400);
+    const b = d.querySelector('#mb-nav button.bg-indigo-600'), r = b.getBoundingClientRect(), nav = d.getElementById('mobile-bottom-nav').getBoundingClientRect();
+    note(r.top >= nav.top - 1 && r.bottom <= nav.bottom + 1 && r.left >= nav.left - 1 && r.right <= nav.right + 1 && b.scrollWidth <= b.clientWidth + 1 && parseFloat(w.getComputedStyle(b).borderTopLeftRadius) >= 20, 'pastille contenue et arrondie : ' + id);
+  }
+  w.switchTab('tab-overview'); await pause(400);
   nav('tab-mes-ventes').click(); await pause(700);
   note(vu($('mb-ventes')) && $('mb-ventes').querySelectorAll('[data-vente]').length > 0, 'ventes : liste');
   $('mb-ventes').querySelector('[data-filtre="payees"]').click();
@@ -92,6 +117,12 @@ iframe{display:block;border:0;width:390px;height:min(780px,calc(100vh - 70px))}
   nav('tab-classement').click(); await pause(800);
   note(vu($('mb-perf')) && vu(d.querySelector('.mb-podium')) && d.querySelectorAll('.mb-cal button').length > 27, 'performance : podium et calendrier');
   note(!vu(d.querySelector('#tab-classement > .mb-retour')), 'performance : vue simple sans bouton de retour');
+  { const comm = $('mb-commission')?.textContent || ''; note(/Ma commission/.test(comm) && /objectif/.test(comm), 'ventes : commission du mois sur l’objectif');
+    const pastille = (p) => [...d.querySelectorAll('.mb-onglets [data-p="' + p + '"]')].find(vu);
+    note(!!pastille('tab-kpi') && !d.querySelector('#tab-classement [data-detail]'), 'performance : pastille KPI, sans « Voir tout le détail »');
+    pastille('tab-kpi')?.click(); await pause(600); note(!d.getElementById('tab-kpi').classList.contains('hidden') && !!pastille('tab-classement'), 'performance : la pastille ouvre les KPI');
+    pastille('tab-classement')?.click(); await pause(600); note(vu($('mb-perf')), 'performance : retour au classement'); }
+  note(!d.querySelector('.nf'), 'aucune animation de chiffres');
   nav('tab-overview').click(); await pause(500);
   note(d.body.scrollWidth <= w.innerWidth, 'aucun débordement horizontal');
   cadre.style.width = '1100px'; await pause(1200);
@@ -103,7 +134,6 @@ iframe{display:block;border:0;width:390px;height:min(780px,calc(100vh - 70px))}
   note(d.querySelectorAll('.mb-cal button small').length > 0, 'calendrier : commission par jour');
   note([...d.querySelectorAll('.mb-podium .face')].every((f) => f.style.background.includes('data:image')), 'podium : photos');
   nav('tab-overview').click(); await pause(500);
-  { const larg = () => { const r = d.createRange(); r.selectNodeContents(d.querySelector('#mb-vendu strong')); return r.getBoundingClientRect().width; }; w.rejouerChiffres(); await pause(150); const pendant = larg(); await pause(1500); note(Math.abs(larg() - pendant) < 1, 'chiffres : aucun saut à la fin du roulement'); }
   note($('mb-outils').querySelectorAll('button').length === 3 && new Set([...$('mb-outils').querySelectorAll('button')].map((b) => Math.round(b.getBoundingClientRect().top))).size === 1, 'accueil : trois outils sur une ligne');
   $('mb-hamburger').click(); await pause(500);
   { const lignes = [...d.querySelectorAll('#mb-menu > button, #mb-menu summary')].filter(vu).map((e) => e.textContent.trim()); note(lignes.length === 5, 'menu : ' + lignes.join(', '));

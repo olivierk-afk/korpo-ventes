@@ -473,7 +473,6 @@
       if (tabId === 'tab-kpi') korpoSafe('renderKpiDashboard', () => renderKpiDashboard());
       if (tabId === 'tab-route') window.KorpoRoute?.render();
       window.fermerFiche?.(); // une fiche ouverte ne suit pas d’une page à l’autre
-      setTimeout(() => window.rejouerChiffres?.(), 0); // les chiffres de la page roulent en arrivant
       if (tabId === 'tab-setter') korpoSafe('renderSetter', () => renderSetter());
       if (tabId === 'tab-admin-setters') korpoSafe('renderAdminSetters', () => renderAdminSetters());
       if (tabId === 'tab-admin-equipe') korpoSafe('renderEquipeSetters', () => renderEquipeSetters());

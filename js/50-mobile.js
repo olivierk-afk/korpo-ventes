@@ -106,9 +106,33 @@
       b.className = 'mb-rond';
       b.setAttribute('aria-label', 'Menu');
       b.textContent = '☰';
-      b.onclick = (e) => { e.stopPropagation(); remplirMenu(); $('btn-user-menu')?.click(); };
+      b.onclick = ouvrirMenu;
       titre.appendChild(b);
     }
+  }
+
+  function ouvrirMenu(e) {
+    e.stopPropagation();
+    window.scrollTo(0, 0); // le menu s'ouvre en haut de la page
+    remplirMenu();
+    $('btn-user-menu')?.click();
+  }
+
+  // Les autres pages ont aussi leur bouton ☰
+  function menuDePage(tab) {
+    const section = $(tab);
+    if (!section || tab === 'tab-overview' || section.querySelector(':scope > .mb-menu-page')) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mb-rond mb-menu-page';
+    // Le trajet s'ouvre depuis un raccourci : il se ferme, au lieu d'avoir le menu
+    const fermer = tab === 'tab-route';
+    b.setAttribute('aria-label', fermer ? 'Fermer le trajet' : 'Menu');
+    b.textContent = fermer ? '✕' : '☰';
+    if (fermer) b.classList.add('mb-fermer');
+    else b.classList.toggle('mb-alerte', !!$('mb-hamburger')?.classList.contains('mb-alerte'));
+    b.onclick = fermer ? () => switchTab('tab-overview') : ouvrirMenu;
+    section.appendChild(b);
   }
 
   // Le choix de période de l'accueil se loge dans la carte foncée (et retourne en haut sur ordinateur)
@@ -145,6 +169,18 @@
       else if (e.target.dataset.p) { switchTab(e.target.dataset.p); if (e.target.dataset.p === section) parent.classList.add('mb-classique'); }
     };
     parent.prepend(barreRetour);
+  }
+
+  // Performance : deux pastilles pour passer du classement aux KPI d'un toucher
+  function onglets(section) {
+    const parent = $(section);
+    if (!parent || parent.querySelector(':scope > .mb-onglets')) return;
+    const barre = document.createElement('div');
+    barre.className = 'mb-onglets';
+    barre.innerHTML = [['tab-classement', 'Classement'], ['tab-kpi', 'KPI']].map(([p, n]) =>
+      `<button type="button" data-p="${p}" class="${p === section ? 'on' : ''}">${n}</button>`).join('');
+    barre.onclick = (e) => { const p = e.target.dataset.p; if (p && p !== section) switchTab(p); };
+    parent.prepend(barre);
   }
 
   // ---------- Accueil ----------
@@ -199,7 +235,7 @@
       .map(([a, image, nom]) => `<button type="button" data-outil="${a}">${icone(ICONES[image])}<span>${nom}</span></button>`).join('');
     placerPeriode(true);
     const cloche = document.querySelector('#btn-admin-notif span');
-    $('mb-hamburger')?.classList.toggle('mb-alerte', !!cloche && !cloche.classList.contains('hidden'));
+    document.querySelectorAll('#mb-hamburger, .mb-menu-page:not(.mb-fermer)').forEach((b) => b.classList.toggle('mb-alerte', !!cloche && !cloche.classList.contains('hidden')));
     $('mb-vendu-titre').textContent = `Vendu ${overviewPeriodText().sur}`;
     $('mb-vendu').innerHTML = `
       <strong>${fmtMoney0(vendu)}</strong>
@@ -232,17 +268,29 @@
     const toutes = mesVentes();
     const liste = toutes.filter((v) => matchesSalePeriod(v, periode, true))
       .sort((a, b) => String(b.date_vente).localeCompare(String(a.date_vente)));
-    const aRecevoir = somme(toutes.filter((v) => v.statut_paiement !== 'paye'), 'commission_rep');
-    const recuMois = somme(toutes.filter((v) => v.statut_paiement === 'paye' && getSaleStatsMonth(v) === currentMonthStr), 'commission_rep');
+    // La commission d'un mois suit le « mois de commission » de chaque vente, payée ou non
+    const mois = periode.singleMonth || currentMonthStr;
+    const nomMois = new Date(Number(mois.slice(0, 4)), Number(mois.slice(5, 7)) - 1, 1).toLocaleDateString('fr-CA', { month: 'long' });
+    const duMoisComm = toutes.filter((v) => getSaleStatsMonth(v) === mois);
+    const gagne = somme(duMoisComm, 'commission_rep');
+    const recu = somme(duMoisComm.filter((v) => v.statut_paiement === 'paye'), 'commission_rep');
+    const objectif = Number(getCommissionTargetForRep(monNom(), mois)) || 0;
+    const nonPayes = toutes.filter((v) => v.statut_paiement !== 'paye');
+    const avant = somme(nonPayes.filter((v) => getSaleStatsMonth(v) < mois), 'commission_rep');
+    const apres = somme(nonPayes.filter((v) => getSaleStatsMonth(v) > mois), 'commission_rep');
+    const autres = [avant > 0 ? `Mois précédents non marqués payés : ${fmtMoney0(avant)}` : '', apres > 0 ? `Mois suivants : ${fmtMoney0(apres)}` : ''].filter(Boolean);
     const par = {};
     liste.forEach((v) => { par[compagnie(v)] = (par[compagnie(v)] || 0) + Number(v.valeur || 0); });
     const entreprises = Object.entries(par).sort((a, b) => b[1] - a[1]);
     const vues = liste.filter((v) => filtre === 'toutes' || (filtre === 'payees' ? v.statut_paiement === 'paye' : v.statut_depot !== 'depot_recu'));
     box.innerHTML = `
-      <div class="mb-hero">
-        <small>Commissions à recevoir</small>
-        <strong>${fmtMoney0(aRecevoir)}</strong>
-        <p>Déjà reçu ce mois-ci : <b>${fmtMoney0(recuMois)}</b></p>
+      <div class="mb-hero" id="mb-commission">
+        <small>Ma commission ${/^[aeiouéàâ]/i.test(nomMois) ? 'd’' : 'de '}${nomMois}</small>
+        <strong>${fmtMoney0(gagne)}</strong>
+        ${objectif ? `<div class="mb-jauge"><i style="width:${Math.min(100, gagne / objectif * 100)}%"></i></div>
+        <p><b>${Math.round(gagne / objectif * 100)} %</b> de votre objectif de ${fmtMoney0(objectif)}${gagne < objectif ? ` · encore ${fmtMoney0(objectif - gagne)}` : ' 🎉'}</p>` : ''}
+        <p>Déjà reçu : <b>${fmtMoney0(recu)}</b> · À recevoir : <b>${fmtMoney0(gagne - recu)}</b></p>
+        ${autres.length ? `<p>${autres.join(' · ')}</p>` : ''}
       </div>
       <div class="mb-hero"><h3>Mes ventes, 6 mois</h3><div class="kx-months" id="mb-courbe"></div></div>
       ${entreprises.length ? `<div class="mb-carte"><h3>Par entreprise</h3>${entreprises.map(([nom, total]) =>
@@ -268,7 +316,7 @@
   function performance() {
     const box = ecran('mb-perf', 'tab-classement');
     if (!box) return;
-    retour('tab-classement', [['tab-classement', 'Classement'], ['tab-kpi', 'Mes KPI']]);
+    onglets('tab-classement');
     const periode = readPeriodFilterState('filter-rank');
     const liste = computeRanking(periode).filter((r) => r.total > 0);
     const moi = liste.findIndex((r) => resolveKpiRepName(r.nom) === resolveKpiRepName(monNom()));
@@ -297,7 +345,7 @@
       <h1>Ma performance</h1>
       <div class="mb-filtres">${[['this_month', 'Ce mois'], ['this_quarter', 'Trimestre'], ['this_year', 'Année']].map(([c, n]) =>
         `<button type="button" data-rang="${c}" class="${periode.mode === c ? 'on' : ''}">${n}</button>`).join('')}</div>
-      <div class="mb-carte"><h3>Podium</h3>${liste.length ? `<div class="mb-podium">${marche(1)}${marche(0)}${marche(2)}</div>
+      <div class="mb-carte"><h3>Podium</h3>${liste.length ? `<div class="mb-podium">${marche(1)}${marche(0)}${marche(2)}</div>${liste.slice(3).map((r, i) => `<div class="mb-faire"><span>${i + 4}. ${esc(r.nom)}</span><b>${fmtMoney0(r.total)}</b></div>`).join('')}
         <p class="mb-vide">${moi > 0 ? `Une vente de ${fmtMoney0(liste[moi - 1].total - liste[moi].total)} et vous rejoignez ${esc(String(liste[moi - 1].nom).split(/\s+/)[0])}.`
           : moi === 0 ? 'Vous êtes en tête 🎉' : 'Aucune vente de votre part sur cette période.'}</p>` : '<p class="mb-vide">Aucune vente : la première place est libre.</p>'}</div>
       <div class="mb-carte"><h3>Mon mois</h3><div class="mb-cal">${cases}</div>
@@ -305,7 +353,7 @@
       <div class="mb-carte"><h3>Mes rendez-vous</h3>
         ${[['Bookés', rdv('Booké')], ['Réalisés', rdv('RDV Réalisé')], ['Vendus', rdv('RDV Réalisé') ? `${vendus} (${Math.round(vendus / rdv('RDV Réalisé') * 100)} %)` : vendus]]
           .map(([n, v]) => `<div class="mb-faire"><span>${n}</span><b>${v}</b></div>`).join('')}</div>
-      ${detail('tab-classement')}`;
+      `;
   }
 
   // ---------- Nouvelle vente : l'essentiel d'abord ----------
@@ -398,6 +446,8 @@
     if (tab === 'tab-mes-commissions') $('tab-mes-ventes')?.classList.add('mb-classique');
     else if (tab === 'tab-overview') ['tab-mes-ventes', 'tab-classement'].forEach((s) => $(s)?.classList.remove('mb-classique'));
     appliquer();
+    menuDePage(tab);
+    if (tab === 'tab-kpi' && actif()) onglets('tab-kpi');
     document.querySelectorAll('#mb-nav [data-tab]').forEach((b) => {
       const actifOnglet = b.dataset.tab === tab
         || (b.dataset.tab === 'tab-mes-ventes' && tab === 'tab-mes-commissions')

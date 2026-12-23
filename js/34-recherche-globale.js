@@ -7,6 +7,7 @@
       if (!modal || !input) return;
       modal.classList.remove('hidden');
       input.value = '';
+      if (document.body.classList.contains('kx-mob')) input.placeholder = 'Nom du client…';
       renderGlobalClientSearchResults('');
       setTimeout(() => input.focus(), 60);
     };
@@ -59,7 +60,9 @@
       }
 
       const plain = (s) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-      const commandes = [
+      // Sur téléphone, la recherche ne montre que les clients : les pages sont dans la barre du bas
+      const telephone = document.body.classList.contains('kx-mob');
+      const commandes = telephone ? [] : [
         ...[...document.querySelectorAll('#desktop-sidebar-nav .nav-btn')].map(b => ({ label: b.textContent.trim(), action: `switchTab('${b.dataset.tab}')` })),
         { label: 'Déclarer une vente', action: 'openNewSaleDrawer()' },
         { label: 'Canal d’équipe', action: 'openTeamChatModal()' }
@@ -143,6 +146,8 @@
         || (state.mesVentes || []).find(x => String(x.id) === sid)
         || (state.ventes || []).find(x => String(x.id) === sid);
       if (!v) return;
+      // Sur téléphone, le dossier s'ouvre directement, comme en touchant une vente dans la liste
+      if (document.body.classList.contains('kx-mob')) return openEditVenteDrawer(v.id);
 
       const cliNom = v.client_nom || state.clients.find(c => String(c.id) === String(v.client_id))?.nom || '';
 

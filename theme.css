@@ -473,8 +473,6 @@ html .ck-item:hover, html .ck-item.is-sel { background: rgba(255,214,90,.28); }
 .ck-item.is-sel .ck-hint { opacity: 1; }
 .ck-empty { padding: 2.2rem; text-align: center; font-size: .82rem; color: var(--text-muted); }
 .ck-foot { display: flex; justify-content: space-between; gap: .5rem; padding: .55rem 1rem; border-top: 1px solid var(--hair); font-size: .68rem; color: var(--text-muted); }
-.nf { display: inline-block; position: relative; clip-path: inset(0 -.06em); font-variant-numeric: tabular-nums; -webkit-text-fill-color: transparent; }
-.nf::before { content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9"; position: absolute; top: 0; left: 0; right: 0; white-space: pre; text-align: center; -webkit-text-fill-color: currentColor; will-change: transform; }
 
 /* Barres d'avancement : on les déplace (transform), sans recalculer la mise en page à chaque image */
 html body #korpo-startup-splash { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: #161617 !important; }
@@ -838,7 +836,7 @@ body.kx-fiche-ouverte { overflow: hidden; }
 .kx-entente .kx-suivi li.fait { border-top-color: #ffd65a; opacity: 1; }
 
 /* Téléphone, vue vendeur : reproduit maquettes/trois-onglets.html (js/50-mobile.js) */
-.mb, .mb-retour, #mb-nav, #mb-menu, #mb-hamburger, .mb-puces { display: none; }
+.mb, .mb-retour, .mb-onglets, #mb-nav, #mb-menu, #mb-hamburger, .mb-menu-page, .mb-puces { display: none; }
 @media (max-width: 767px) {
   /* Fond crème et entête replié */
   html body.kx-mob { background: linear-gradient(180deg, #fff3c4 0, #fbf8ee 260px, #fbf8ee 100%) fixed !important; color: #242426; }
@@ -871,17 +869,20 @@ body.kx-fiche-ouverte { overflow: hidden; }
 
   /* Barre du bas : pilule sombre, « + » au centre */
   html body.kx-mob #mobile-bottom-nav { left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); padding: .4rem !important; border: 0 !important; border-radius: 999px; background: rgba(36,36,38,.93) !important; box-shadow: 0 12px 28px -12px rgba(0,0,0,.6); }
-  body.kx-mob #mb-nav { display: grid; grid-template-columns: 1fr 1fr 70px 1fr 1fr; align-items: center; gap: 0; }
+  body.kx-mob #mb-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 66px minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 0; }
+  /* Pastille de l'onglet choisi : bien arrondie et contenue dans la barre */
+  html body.kx-mob #mobile-bottom-nav #mb-nav button:not(.kx-plus) { width: 100%; min-width: 0; height: 50px; min-height: 0; margin: 0; padding: 0; border: 0 !important; border-radius: 999px !important; font-size: 10px; letter-spacing: -.01em; }
   html body.kx-mob #mb-nav button { background: transparent !important; color: rgba(255,255,255,.6) !important; gap: .15rem; font-weight: 500; box-shadow: none !important; }
-  html body.kx-mob #mb-nav button.bg-indigo-600 { color: #ffd65a !important; }
+  /* Assez précis pour passer devant la règle générale de la barre : sinon jaune sur jaune en mode sombre */
+  html body.kx-mob #mobile-bottom-nav #mb-nav button.bg-indigo-600 { color: #ffd65a !important; background: rgba(255,255,255,.1) !important; }
   html body.kx-mob #mb-nav button.kx-plus { width: 58px; height: 58px; margin: 0; background: #ffd65a !important; color: #242426 !important; box-shadow: none !important; }
   html body.kx-mob #mb-nav .kx-nav-badge { background: #ff5a4f; color: #fff; right: .6rem; }
   body.kx-mob.mb-chat #mobile-bottom-nav { z-index: 50; }
 
   /* Écrans */
   body.kx-mob .mb { display: flex; flex-direction: column; gap: .7rem; margin-bottom: .7rem; }
-  body.kx-mob #tab-mes-ventes:not(.mb-classique) > :not(.mb):not(.ui-head),
-  body.kx-mob #tab-classement:not(.mb-classique) > :not(.mb):not(.mb-retour),
+  body.kx-mob #tab-mes-ventes:not(.mb-classique) > :not(.mb):not(.ui-head):not(.mb-menu-page),
+  body.kx-mob #tab-classement:not(.mb-classique) > :not(.mb):not(.mb-retour):not(.mb-onglets):not(.mb-menu-page),
   body.kx-mob #tab-mes-ventes:not(.mb-classique) #filter-rep-statut, body.kx-mob #tab-mes-ventes:not(.mb-classique) #filter-rep-statut + * { display: none !important; }
   body.kx-mob .mb-classique > .mb { display: none; }
   body.kx-mob .mb-classique > .mb-retour { display: flex; gap: .4rem; }
@@ -896,7 +897,7 @@ body.kx-fiche-ouverte { overflow: hidden; }
   body.kx-mob .kx-photo-face:not([style*="url"]) { background: linear-gradient(135deg, #ffd65a, #ff9f43) !important; color: #242426 !important; }
   body.kx-mob #ov-greeting-title { font-size: 1.5rem !important; font-weight: 800; line-height: 1.15; margin: 0; }
   body.kx-mob #ov-greeting-title::before { content: attr(data-date); display: block; font-size: .78rem; font-weight: 400; opacity: .65; }
-  body.kx-mob #mb-hamburger, body.kx-mob .mb-rond { display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%; background: #ffd65a; color: #242426; font-weight: 800; }
+  body.kx-mob #mb-hamburger, body.kx-mob .mb-rond { display: grid; cursor: pointer; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%; background: #ffd65a; color: #242426; font-weight: 800; }
 
   /* Cartes */
   .mb-hero { border-radius: 22px; padding: 1rem; background: radial-gradient(circle at 100% 0, rgba(255,214,90,.26), transparent 45%), linear-gradient(145deg, #2f2f33, #1c1c1e); color: #fff; box-shadow: 0 10px 22px -14px rgba(0,0,0,.6); }
@@ -961,6 +962,47 @@ body.kx-fiche-ouverte { overflow: hidden; }
   body.kx-mob #chat-modal-backdrop { padding: 0; background: #f4efe0; }
   body.kx-mob #chat-modal-backdrop .chat-shell { height: 100dvh; max-height: none; border-radius: 0; border: 0; padding-bottom: 84px; background: #f4efe0; }
   html.dark body.kx-mob #chat-modal-backdrop, html.dark body.kx-mob #chat-modal-backdrop .chat-shell { background: #161617; }
+
+  /* Le menu ☰ sur chaque page, au même endroit que sur l'accueil */
+  body.kx-mob main > section:not(#tab-overview) { position: relative; }
+  body.kx-mob .mb-menu-page { position: absolute; top: .5rem; right: 0; z-index: 20; margin: 0 !important; }
+  body.kx-mob #tab-kpi h1, body.kx-mob #tab-kpi h2 { font-size: 1.3rem !important; font-weight: 800; line-height: 1.2; }
+  body.kx-mob #mb-hamburger.mb-alerte, body.kx-mob .mb-menu-page.mb-alerte { box-shadow: 0 0 0 3px #ff5a4f; }
+
+  /* Trajet : le titre laisse la place au ✕ */
+  body.kx-mob #tab-route .mb-menu-page { top: .9rem; right: .9rem; }
+  body.kx-mob #tab-route h2 { font-size: 1.25rem !important; font-weight: 800; line-height: 1.2; }
+  body.kx-mob #tab-route h2, body.kx-mob #tab-route h2 + p { padding-right: 2.8rem; }
+
+  /* Recherche d'un client : plein écran, au style du portail */
+  html body.kx-mob #global-client-search-modal { padding: 0; background: #fbf8ee; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  body.kx-mob #global-client-search-modal .ck-box { display: flex; flex-direction: column; height: 100dvh; max-width: none; border: 0; border-radius: 0; background: transparent; box-shadow: none; padding: 1rem 1rem 0; }
+  body.kx-mob #global-client-search-modal .ck-box::before { content: 'Rechercher un client'; font-size: 1.5rem; font-weight: 800; line-height: 42px; margin-bottom: .8rem; padding-right: 3.2rem; }
+  body.kx-mob .ck-head { border: 1px solid #ddd6c2; border-radius: 999px; background: #fff; color: #9c998f; padding: 0 1rem; }
+  html body.kx-mob .ck-head input { font-size: 1rem; color: #242426 !important; }
+  html body.kx-mob #global-client-search-modal button.ck-kbd { position: fixed; top: 1rem; right: 1rem; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 50%; background: #ffd65a; color: #242426; font-size: 0; }
+  body.kx-mob #global-client-search-modal button.ck-kbd::after { content: '✕'; font-size: 1rem; font-weight: 800; }
+  body.kx-mob #global-client-search-modal .ck-list { flex: 1; max-height: none; padding: .6rem 0 2rem; }
+  body.kx-mob #global-client-search-modal #global-client-search-meta, body.kx-mob #global-client-search-modal .ck-group { display: none; }
+  html body.kx-mob .ck-item { margin-bottom: .5rem; padding: .85rem 1rem; border: 1px solid #fff; border-radius: 22px; background: rgba(255,255,255,.85); box-shadow: 0 6px 18px -14px rgba(0,0,0,.4); }
+  html.dark body.kx-mob #global-client-search-modal { background: #161617; }
+  html.dark body.kx-mob .ck-head { background: #2e2e30; border-color: #3a3a40; }
+  html.dark body.kx-mob .ck-head input { color: #f4f2ea !important; }
+  html.dark body.kx-mob .ck-item { background: #232325; border-color: #2e2e30; }
+
+  /* Performance : pastilles Classement / KPI */
+  body.kx-mob .mb-onglets { display: flex; gap: .25rem; width: max-content; margin: .5rem 0 .8rem; padding: .25rem; border-radius: 999px; background: #fff; box-shadow: 0 2px 10px -6px rgba(0,0,0,.45); }
+  body.kx-mob .mb-onglets button { border: 0; border-radius: 999px; padding: .55rem 1.2rem; font-size: .85rem; font-weight: 700; background: transparent; color: #242426; }
+  body.kx-mob .mb-onglets button.on { background: #242426; color: #ffd65a; }
+  html.dark body.kx-mob .mb-onglets { background: #2e2e30; }
+  html.dark body.kx-mob .mb-onglets button { color: #f4f2ea; }
+  html.dark body.kx-mob .mb-onglets button.on { background: #ffd65a; color: #242426; }
+
+  /* Mode sombre : boutons, calendrier et podium lisibles */
+  html.dark body.kx-mob :is(.mb-filtres button:not(.on), .mb-retour button, .mb-puces button:not(.on)) { background: #2e2e30; color: #f4f2ea; }
+  html.dark body.kx-mob .mb-cal button:not(.v):not(.g) { background: #2e2e30; color: #f4f2ea; }
+  html.dark body.kx-mob .mb-cal button.g { background: #f4f2ea; color: #242426; }
+  html.dark body.kx-mob .mb-podium em { background: #3a3a40; }
 
   /* Nouvelle vente : plein écran, gros boutons */
   body.kx-mob #sale-drawer-backdrop { padding: 0; background: #fbf8ee; }
