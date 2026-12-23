@@ -97,6 +97,7 @@ window.envoyerEntente = async (entId) => {
   bouton.disabled = false;
   bouton.textContent = 'Envoyer les documents à signer';
   if (!r?.ok) return direEntente(r?.erreur || 'Envoi impossible.', true);
+  window.dispatchEvent(new CustomEvent('entente-envoyee', { detail: { id: r.id, courriel } })); // le pipeline garde la trace
   await window.openEntentes(entId);
   direEntente(`✓ Envoyé à ${courriel}. Le suivi est affiché plus bas.`);
 };

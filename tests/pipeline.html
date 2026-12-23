@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Essai du pipeline</title>
+<style>body{font:14px system-ui;margin:12px}iframe{border:1px solid #999;width:1200px;height:760px}.ko{color:#b00;font-weight:700}</style></head>
+<body>
+<h3 id="resume">Essai en cours…</h3><ul id="liste"></ul><iframe id="app" title="Application"></iframe>
+<script type="module">
+// ?voir=maquette : la maquette à essayer, plein écran, avec des leads inventés (?voir=telephone)
+if (['localhost', '127.0.0.1'].includes(location.hostname)) {
+  const mode = new URLSearchParams(location.search).get('voir');
+  const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  let problemes = 0;
+  const note = (ok, texte) => { if (!ok) problemes++; const li = document.createElement('li'); li.className = ok ? '' : 'ko'; li.textContent = (ok ? '✓ ' : '✗ ') + texte; document.getElementById('liste').append(li); };
+  const html = (await (await fetch('../index.html', { cache: 'no-store' })).text()).replace(/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase[^"]*"><\/script>/, '');
+
+  const hier = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+  const lead = (id, entreprise, etape, plus = {}) => ({ id, organisation: 'korpo', entreprise, etape, contact: 'Personne ' + id, telephone: '418 555-01' + id.padStart(2, '0'), courriel: '', source: 'Publicité Meta', relance_le: null, activite: '', valeur: Number(id) * 1500, perdu_raison: '', consentement: true, historique: [], maj_le: new Date().toISOString(), etape_depuis: new Date().toISOString(), ...plus });
+
+  async function ouvrir(role, largeur) {
+    const db = {
+      representants: [{ id: 'd', nom: 'Direction Essai', role: 'admin', courriel: 'd@essai.test' }],
+      setters: [{ id: 's', nom: 'Setter Essai', courriel: 's@essai.test', actif: true }],
+      pipeline_etapes: [],
+      pipeline_script: [],
+      pipeline_leads: [lead('1', 'Toitures Exemple', 'nouveau', { relance_le: hier }), lead('2', 'Rénovation Fictive', 'appele', { maj_le: new Date(Date.now() - 20 * 864e5).toISOString() }), lead('3', mode ? 'Pavage Imaginaire' : 'Pavage <img src=x onerror="parent.__piege=1">', 'rendez_vous')]
+    };
+    if (mode) {
+      const dans = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+      const il_y_a = (n) => new Date(Date.now() - n * 864e5).toISOString();
+      db.pipeline_leads = [
+        lead('1', 'Toitures Exemple', 'nouveau', { activite: 'Appel', relance_le: dans(-1), valeur: 1500 }),
+        lead('2', 'Rénovation Fictive', 'nouveau', { valeur: 900, source: 'Référence' }),
+        lead('3', 'Pavage Imaginaire', 'appele', { activite: 'Rencontre', relance_le: dans(0), valeur: 2500, etape_depuis: il_y_a(5) }),
+        lead('4', 'Excavation Modèle', 'appele', { valeur: 1200, maj_le: il_y_a(20), etape_depuis: il_y_a(20) }),
+        lead('5', 'Portes et Fenêtres Démo', 'rendez_vous', { activite: 'Rencontre', relance_le: dans(3), valeur: 3000, etape_depuis: il_y_a(2) }),
+        lead('6', 'Isolation Invention', 'formation', { activite: 'Courriel', relance_le: dans(6), valeur: 2000, etape_depuis: il_y_a(9) }),
+        lead('7', 'Maçonnerie Essai', 'service', { valeur: 4000, etape_depuis: il_y_a(30) }),
+        lead('8', 'Peinture Factice', 'perdu', { valeur: 800, perdu_raison: 'Pas le budget cette année' })
+      ];
+    }
+    if (mode) db.pipeline_leads.forEach((l) => {
+      const il = (n) => new Date(Date.now() - n * 864e5).toISOString();
+      const h = (n, type, texte, etape) => ({ le: il(n), par: 'Direction Essai', type, texte, etape });
+      l.contact = ['Marc', 'Julie', 'Éric', 'Sophie'][Number(l.id) % 4] + ' Exemple';
+      l.courriel = `client${l.id}@exemple.test`;
+      l.cree_le = il(24);
+      l.historique = [h(24, 'creation', 'Lead créé', 'nouveau'), h(23, 'note', 'A téléchargé la trousse de suivi des soumissions.'), h(18, 'activite', 'Appel : fait')];
+      if (l.etape !== 'nouveau') l.historique.push(h(12, 'etape', 'Changement d’étape', l.etape), h(9, 'note', 'Fait surtout ses soumissions lui-même; manque de temps pour relancer.'), h(2, 'activite', 'Courriel : fait'));
+    });
+    let suivant = 100, panne = false;
+    const requete = (table) => {
+      let lignes = (db[table] || []).slice(), une = false, ecrire = null;
+      const q = new Proxy({}, { get: (_, k) => k === 'then'
+        ? (ok, non) => { const erreur = panne && ecrire ? { message: 'Panne simulée' } : null; if (!erreur) ecrire?.(); return Promise.resolve({ data: une ? lignes[0] || null : lignes, error: erreur }).then(ok, non); }
+        : (...x) => {
+          if (k === 'eq') lignes = lignes.filter((l) => String(l[x[0]]) === String(x[1]));
+          if (k === 'ilike') lignes = lignes.filter((l) => String(l[x[0]]).toLowerCase() === String(x[1]).toLowerCase());
+          if (k === 'range') lignes = lignes.slice(x[0], x[1] + 1); // sans quoi la lecture paginée ne finit jamais
+          if (k === 'single' || k === 'maybeSingle') une = true;
+          if (k === 'upsert') ecrire = () => { const la = db[table].find((l) => (x[0].etape ? l.etape === x[0].etape : l.organisation === x[0].organisation)); if (la) Object.assign(la, x[0]); else db[table].push({ ...x[0] }); };
+          if (k === 'delete') ecrire = () => { db[table] = db[table].filter((l) => !lignes.includes(l)); };
+          if (k === 'insert') ecrire = () => db[table].unshift({ id: String(suivant++), historique: [], ...x[0] });
+          if (k === 'update') ecrire = () => lignes.forEach((l) => Object.assign(l, x[0]));
+          return q;
+        } });
+      return q;
+    };
+    const canal = { on: () => canal, subscribe: () => canal, send: async () => {}, unsubscribe: async () => {} };
+    const user = { id: 'u', email: role === 'setter' ? 's@essai.test' : 'd@essai.test' };
+    window.__base = {
+      from: requete, rpc: () => requete('vide'), channel: () => canal, removeChannel: async () => {},
+      functions: { invoke: async (nom, options) => {
+        if (nom === 'assistant-lead') {
+          await pause(mode ? 1200 : 50);
+          const l = db.pipeline_leads.find((x) => String(x.id) === String(options.body.id));
+          const prenom = String(l.contact || '').split(' ')[0];
+          // Une réponse d’exemple par étape : la vraie IA rédige à partir du dossier
+          const [action, raison, objet, message, activite, jours] = ({
+            nouveau: ['Appeler aujourd’hui', 'la demande est nouvelle et personne ne lui a encore parlé.', 'Suite à votre demande', 'J’ai bien reçu votre demande et j’aimerais en savoir plus sur vos besoins. Quel moment vous convient pour un court appel ?', 'Appel', 0],
+            appele: ['Proposer une rencontre', 'un premier contact a eu lieu, mais aucune rencontre n’est fixée.', 'Une rencontre de 20 minutes ?', 'Suite à notre appel, seriez-vous disponible 20 minutes cette semaine pour voir comment un représentant pourrait prendre vos soumissions en charge ?', 'Rencontre', 3],
+            rendez_vous: ['Confirmer la rencontre', 'une rencontre est à l’étape suivante : la confirmer évite une absence.', 'Confirmation de notre rencontre', 'Je vous confirme notre rencontre. Y a-t-il un sujet que vous aimeriez que je prépare d’ici là ?', 'Rencontre', 1],
+            formation: ['Faire le suivi de la formation', 'la formation est en cours : c’est le moment de valider qu’elle répond aux attentes.', 'Votre formation', 'Comment se passe la formation jusqu’ici ? Y a-t-il un point que vous aimeriez approfondir ?', 'Appel', 7],
+            service: ['Faire le point sur le service', 'le service est actif : un suivi régulier aide à garder le client.', 'Petit point sur le mois', 'J’aimerais faire le point avec vous sur les premiers résultats. Avez-vous 15 minutes la semaine prochaine ?', 'Appel', 14],
+            perdu: ['Garder le contact dans trois mois', 'le dossier est fermé : aucun message pour l’instant.', '', '', 'Relance', 60]
+          })[l.etape] || ['Appeler', 'aucune action prévue.', '', '', 'Appel', 1];
+          return { data: { action, raison: `EXEMPLE INVENTÉ pour la maquette : ${raison}`, objet, message: message && `Bonjour ${prenom},\n\n${message}`, activite, dans_jours: jours }, error: null };
+        }
+        if (nom === 'ententes' && options.body.action === 'envoyer') {
+          const id = 'e' + suivant++;
+          (db.ententes ||= []).push({ id, entreprise_nom: options.body.entrepriseNom, courriel: options.body.courriel, statut: 'envoyee', cree_le: new Date().toISOString(), expire_le: new Date(Date.now() + 30 * 864e5).toISOString() });
+          return { data: { ok: true, id }, error: null };
+        }
+        const l = nom === 'recherche-lead' && db.pipeline_leads.find((x) => String(x.id) === String(options.body.id));
+        if (l) { await pause(mode ? 1500 : 50); l.historique = [...l.historique, { le: new Date().toISOString(), par: 'Recherche automatique', type: 'recherche', texte: `EXEMPLE INVENTÉ pour la maquette.\n${l.entreprise} : entreprise de construction de la région de Québec, environ 5 employés. Site web simple, avis clients positifs mais peu nombreux.\nPiste pour l’appel : demander comment les soumissions sans réponse sont relancées.\nSources : https://exemple.test/entreprise` }]; }
+        return { data: { ok: true }, error: null };
+      } },
+      storage: { from: () => ({ createSignedUrl: async () => ({ data: null }), createSignedUrls: async () => ({ data: [] }), upload: async () => ({ error: null }), list: async () => ({ data: [] }), remove: async () => ({}) }) },
+      auth: { getSession: async () => ({ data: { session: { user } } }), getUser: async () => ({ data: { user } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), signOut: async () => ({}) }
+    };
+    const debut = '<script>window.korpoPipeIA=' + !mode + '<\/script><base href="' + new URL('../', location.href).href + '"><script>window.__erreurs=[];addEventListener("error",e=>{if(e.message)__erreurs.push(e.message)});const ce=console.error;console.error=(...a)=>{__erreurs.push(a.map(x=>x&&x.message||String(x)).join(" "));ce(...a)};localStorage.removeItem("korpo_cached_profiles_v1");localStorage.removeItem("korpo_admin_view_mode_v1");localStorage.setItem("korpo_theme_v1","light");window.supabase={createClient:()=>parent.__base};<\/script>';
+    const cadre = document.getElementById('app');
+    cadre.style.width = largeur + 'px';
+    if (mode === 'maquette') {
+      // Vue d'ordinateur même dans un panneau étroit : la page est réduite pour tenir
+      const ajuster = () => { const r = Math.min(1, innerWidth / 1100); cadre.style.cssText = `position:fixed;left:0;top:0;border:0;transform-origin:0 0;transform:scale(${r});width:${innerWidth / r}px;height:${innerHeight / r}px`; };
+      ajuster();
+      addEventListener('resize', ajuster);
+      document.body.style.overflow = 'hidden';
+    }
+    const charge = new Promise((ok) => (cadre.onload = ok));
+    cadre.srcdoc = html.replace(/<head>/i, '<head>' + debut);
+    await charge; await pause(2500);
+    const w = cadre.contentWindow, d = w.document;
+    [...d.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Passer')?.click();
+    w.switchTab('tab-pipeline'); await pause(600);
+    return { w, d, db, panne: (v) => (panne = v) };
+  }
+
+  if (mode) {
+    document.getElementById('resume').textContent = 'Aperçu — données inventées';
+    const essai = await ouvrir('admin', mode === 'telephone' ? 390 : 1200);
+    (essai.db.ententes ||= []).push({ id: 'exemple', entreprise_nom: 'Maçonnerie Essai', courriel: 'client7@exemple.test', statut: 'signee', cree_le: new Date(Date.now() - 34 * 864e5).toISOString(), vue_le: new Date(Date.now() - 33 * 864e5).toISOString(), lue_le: new Date(Date.now() - 33 * 864e5).toISOString(), signee_le: new Date(Date.now() - 30 * 864e5).toISOString(), signature: { choix: [{ options: ['Représentation sur la route (10 % + 500 $/mois)', 'Rendez-vous vendu (100 $ par rendez-vous vendu)'] }] } });
+    Object.entries({ 3: ['crm'], 5: ['formation'], 6: ['formation', 'crm'], 7: ['representant'] }).forEach(([id, s]) => { essai.db.pipeline_leads.find((l) => l.id === id).services = s; });
+    Object.entries({ 6: { services_vendus: ['formation'], mensuel: 300 }, 7: { valeur: 0, mensuel: 500, services_vendus: ['representant'] }, 3: { mensuel: 300 } }).forEach(([id, plus]) => Object.assign(essai.db.pipeline_leads.find((l) => l.id === id), plus));
+    Object.entries({ 1: 'representant', 2: 'formation', 3: 'crm', 4: 'representant', 5: 'formation', 6: 'formation', 7: 'representant' }).forEach(([id, pub]) => { const l = essai.db.pipeline_leads.find((x) => x.id === id); l.publicite = pub; l.services = [...new Set([...(l.services || []), pub])]; });
+    await essai.w.renderPipeline();
+  } else {
+    let { w, d, db, panne } = await ouvrir('admin', 1200);
+    const colonnes = () => [...d.querySelectorAll('.kx-pipe-col')].map((c) => c.querySelectorAll('.kx-pipe-carte').length).join();
+    const un = (id) => db.pipeline_leads.find((l) => l.id === id);
+    const envoyer = () => d.querySelector('#pipe-modal form').dispatchEvent(new w.Event('submit', { cancelable: true }));
+    const champ = (n) => d.querySelector(`#pipe-modal [name="${n}"]`);
+    note(d.querySelector('#tab-pipeline').checkVisibility() && colonnes() === '1,1,1,0,0', 'direction : cinq colonnes avec leurs leads (' + colonnes() + ')');
+    note(/1\s?500 \$ · 1 lead/.test(d.querySelector('[data-etape="nouveau"] header p').textContent.replace(/\u00a0|\u202f/g, ' ')), 'total en dollars par colonne');
+    note(!!d.querySelector('[data-id="1"] em.retard') && !!d.querySelector('[data-id="2"] em.manque') && d.querySelector('[data-id="2"]').classList.contains('stagne'), 'activité en retard, activité manquante et lead inactif signalés');
+    note(!!d.querySelector('#desktop-sidebar-nav [data-tab="tab-pipeline"]'), 'menu de gauche : entrée Pipeline');
+    note(!d.querySelector('#pipe-kanban img') && !window.__piege, 'un nom piégé reste du texte');
+    const vente = () => d.getElementById('btn-mobile-fab-sale').checkVisibility();
+    note(!vente(), '« + Vente » absent du pipeline');
+    w.switchTab('tab-admin-ventes'); await pause(400);
+    note(vente(), '« + Vente » présent dans les ventes');
+    w.switchTab('tab-admin-equipe'); await pause(400);
+    note(!vente(), '« + Vente » absent de l’équipe');
+    const largeur = document.getElementById('app').style.width;
+    document.getElementById('app').style.width = '390px'; await pause(300);
+    w.openTeamChatModal(); await pause(500);
+    const saisieChat = d.getElementById('chat-message-input');
+    const touche = () => { const r = saisieChat.getBoundingClientRect(); return d.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === saisieChat; };
+    note(touche(), 'chat sur téléphone : la zone d’écriture n’est pas cachée par la barre du bas');
+    const vraie = w.visualViewport;
+    saisieChat.focus();
+    Object.defineProperty(w, 'visualViewport', { configurable: true, value: { height: 420, offsetTop: 0 } });
+    vraie.dispatchEvent(new w.Event('resize')); await pause(200);
+    note(saisieChat.getBoundingClientRect().bottom <= 421 && !d.getElementById('mobile-bottom-nav').checkVisibility(), 'clavier ouvert : la zone d’écriture reste au-dessus (simulé)');
+    Object.defineProperty(w, 'visualViewport', { configurable: true, value: vraie });
+    w.closeTeamChatModal(); await pause(700);
+    note(!d.body.classList.contains('kx-clavier') && !d.getElementById('chat-modal-backdrop').style.height && d.getElementById('tab-admin-equipe').checkVisibility() && w.scrollY <= d.documentElement.scrollHeight - w.innerHeight + 1, 'fermeture du chat : la page revient');
+    document.getElementById('app').style.width = largeur; await pause(300);
+    w.switchTab('tab-pipeline'); await pause(400);
+    note(/3 en cours .* 1 à faire/.test(d.getElementById('pipe-resume').textContent), 'résumé : en cours, valeur, à faire');
+    const dt = new w.DataTransfer();
+    d.querySelector('[data-id="1"]').dispatchEvent(new w.DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
+    d.querySelector('[data-etape="formation"] h3').dispatchEvent(new w.DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
+    await pause(300);
+    note(db.pipeline_leads.find((l) => l.id === '1').etape === 'formation' && colonnes() === '0,1,1,1,0', 'glisser une carte change son étape');
+    note(db.pipeline_leads.find((l) => l.id === '1').historique.at(-1).texte.includes('Proposition'), 'le déplacement est inscrit à l’historique');
+    d.getElementById('pipe-nouveau').click();
+    envoyer(); await pause(200);
+    note(db.pipeline_leads.length === 3 && d.getElementById('pipe-modal').open, 'un lead sans entreprise est refusé');
+    champ('entreprise').value = 'Excavation Essai'; champ('telephone').value = '418 555-0199'; champ('note').value = 'A téléchargé la trousse';
+    envoyer(); envoyer(); await pause(400);
+    note(db.pipeline_leads.filter((l) => l.entreprise === 'Excavation Essai').length === 1 && !d.getElementById('pipe-modal').open && colonnes() === '1,1,1,1,0', 'nouveau lead créé dans « Nouveau »');
+    const page = () => d.getElementById('pipe-page');
+    const clic = async (s) => { page().querySelector(s).click(); await pause(250); };
+    const soumettre = async (s) => { page().querySelector(s).dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true })); };
+    d.querySelector('[data-id="2"] [data-ouvrir]').click(); await pause(100);
+    note(page().checkVisibility() && !d.getElementById('pipe-kanban').checkVisibility() && page().querySelector('h2').textContent === 'Rénovation Fictive', 'cliquer un client ouvre sa page');
+    const zoneNote = () => page().querySelector('[name="note"]');
+    await clic('[data-onglet="note"]');
+    zoneNote().value = 'Rappeler après les Fêtes'; zoneNote().dispatchEvent(new w.Event('input', { bubbles: true }));
+    await clic('[data-aller="formation"]');
+    note(un('2').etape === 'formation' && zoneNote().value === 'Rappeler après les Fêtes', 'la barre d’étapes déplace le client sans perdre la note commencée');
+    panne(true); soumettre('[data-note]'); await pause(250);
+    note(zoneNote().value === 'Rappeler après les Fêtes', 'panne : la note reste à l’écran');
+    panne(false); soumettre('[data-note]'); soumettre('[data-note]'); await pause(400);
+    note(un('2').historique.filter((h) => h.texte === 'Rappeler après les Fêtes').length === 1 && zoneNote().value === '', 'la note est inscrite une seule fois');
+    await clic('[data-onglet="appel"]');
+    page().querySelector('[name="appel"]').value = 'Rappeler jeudi';
+    page().querySelector('[data-resultat="message"]').click(); await pause(400);
+    note(un('2').historique.at(-1).type === 'appel' && page().querySelector('.kx-pipe-fil li.appel b').textContent === 'Appel sortant (Message laissé)', 'un appel est inscrit avec son résultat');
+    await clic('[data-suite]');
+    const fen = page().ownerDocument.getElementById('pipe-suite');
+    fen.querySelector('[name="activite"]').value = 'Rencontre'; fen.querySelector('[name="relance_le"]').value = '2027-01-12';
+    fen.querySelector('[type="submit"]').click(); await pause(400);
+    note(un('2').relance_le === '2027-01-12' && un('2').activite === 'Rencontre', 'planifier la prochaine activité');
+    await clic('[data-fait]');
+    note(un('2').relance_le === null && un('2').historique.some((h) => h.texte === 'Rencontre : fait'), '« Activité faite » : inscrite et retirée');
+    const suite = () => page().ownerDocument.getElementById('pipe-suite');
+    note(suite()?.open && suite().textContent.includes('prochaine activité'), 'la suite est demandée après « Activité faite »');
+    suite().querySelector('.plus-tard').click(); await pause(100);
+    note(!suite().open && !!page().querySelector('.demande'), '« Pas pour l’instant » ferme, la question reste sur la fiche');
+    page().querySelector('[data-onglet="note"]').click(); await pause(200);
+    page().querySelector('[data-suite]').click(); await pause(200);
+    suite().querySelector('[type="submit"]').click(); await pause(400);
+    note(!suite().open && !!un('2').relance_le && !page().querySelector('.demande'), 'planifier depuis la question');
+    note(un('2').historique.filter((h) => h.type === 'activite' && h.texte.includes('prévu le')).length === 1, 'une seule ligne « prévu » à la fois dans l’historique');
+    await clic('[data-modifier]');
+    champ('contact').value = 'Autre personne'; envoyer(); await pause(300);
+    note(un('2').contact === 'Autre personne' && un('2').historique.at(-1).texte === 'Modifié : personne-ressource', 'une correction est inscrite à l’historique');
+    await clic('[data-filtre="note"]');
+    note(page().querySelectorAll('ol li').length === 1, 'filtre « Notes » de l’historique');
+    await clic('[data-filtre="tout"]');
+    note(page().querySelectorAll('ol li').length === 6, 'historique complet (' + page().querySelectorAll('ol li').length + ')');
+    await clic('[data-gagne]');
+    note(un('2').etape === 'service', '« Gagné » passe le lead à Client');
+    await clic('[data-retour]');
+    note(d.getElementById('pipe-kanban').checkVisibility(), 'retour au tableau');
+    d.querySelector('[data-ajouter="rendez_vous"]').click();
+    note(d.querySelector('#pipe-modal [name="etape"]:checked').value === 'rendez_vous', '« + » d’une colonne : la fenêtre s’ouvre sur cette étape');
+    d.querySelector('#pipe-modal [data-fermer]').click();
+    const dt2 = new w.DataTransfer();
+    d.querySelector('[data-id="3"]').dispatchEvent(new w.DragEvent('dragstart', { bubbles: true, dataTransfer: dt2 }));
+    await pause(50);
+    note(d.getElementById('pipe-perdre').checkVisibility(), 'pendant le glissement, la zone « Perdu » apparaît');
+    d.getElementById('pipe-perdre').dispatchEvent(new w.DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt2 }));
+    await pause(200);
+    note(un('3').etape === 'rendez_vous' && page().querySelector('[name="raison"]').checkVisibility(), 'perdre un lead demande d’abord la raison');
+    page().querySelector('[name="raison"]').value = 'Trop cher'; soumettre('[data-perte]'); await pause(300);
+    await clic('[data-retour]');
+    d.getElementById('pipe-vue').click(); await pause(100);
+    note(un('3').etape === 'perdu' && d.querySelector('[data-id="3"] em').textContent === 'Trop cher', 'vue « Perdus » : le lead et sa raison');
+    d.getElementById('pipe-vue').click();
+    [...d.querySelectorAll('.kx-pipe-carte')].find((c) => c.textContent.includes('Excavation Essai')).querySelector('[data-ouvrir]').click(); await pause(200);
+    note(/EXEMPLE INVENTÉ/.test(page().querySelector('.kx-pipe-recherche p').textContent) && !!page().querySelector('.kx-pipe-fil li.recherche a[href^="https://"]'), 'un nouveau lead reçoit la note de recherche sur son entreprise');
+    await clic('[data-retour]');
+    [...d.querySelectorAll('.kx-pipe-carte')].find((c) => c.textContent.includes('Excavation Essai')).querySelector('[data-ouvrir]').click(); await pause(200);
+    note(!page().querySelector('.kx-pipe-entente'), 'pas d’entente tant que le représentant n’est pas coché');
+    await clic('[data-service="crm"]'); await clic('[data-service="formation"]');
+    note(!page().querySelector('.kx-pipe-entente') && db.pipeline_leads.find((l) => l.entreprise === 'Excavation Essai').services.join() === 'crm,formation', 'CRM et formation se cochent sans entente');
+    await clic('[data-service="crm"][data-etat="vendu"]');
+    note(db.pipeline_leads.find((l) => l.entreprise === 'Excavation Essai').services_vendus.join() === 'crm' && page().querySelector('[data-service="crm"][data-etat="vendu"]').getAttribute('aria-pressed') === 'true', 'un service intéressé devient vendu');
+    const lignesCrm = () => db.pipeline_leads.find((l) => l.entreprise === 'Excavation Essai').historique.filter((h) => h.sujet === 'service:crm').map((h) => h.texte);
+    note(lignesCrm().join() === 'Service vendu : CRM', 'une seule ligne par service dans l’historique');
+    page().querySelector('[data-montant="mensuel"]').click(); await pause(100);
+    const cm = page().querySelector('input.kx-pipe-montant'); cm.value = '300'; cm.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await pause(400);
+    note(db.pipeline_leads.find((l) => l.entreprise === 'Excavation Essai').mensuel === 300, 'le montant par mois est séparé du montant unique');
+    await clic('[data-service="representant"]');
+    note(!!page().querySelector('.kx-pipe-entente'), 'le représentant fait apparaître l’entente');
+    await clic('[data-entente="preparer"]'); await pause(300);
+    note(d.getElementById('ent-nom').value === 'Excavation Essai' || d.getElementById('ent-nom').value.length > 3, 'l’entente s’ouvre avec le nom du client déjà rempli');
+    d.getElementById('ent-courriel').value = 'client@essai.test'; d.getElementById('ent-commission').value = '10';
+    d.getElementById('ent-envoyer').click(); await pause(500);
+    d.querySelector('#entente-modal [data-fermer]').click(); await pause(400);
+    const envoyee = db.ententes.at(-1);
+    note(db.pipeline_leads.find((l) => (l.entente_ids || []).includes(envoyee.id)) && /Envoyée, pas ouverte/.test(page().querySelector('.kx-pipe-entente em').textContent), 'envoi : rattaché au client et affiché');
+    Object.assign(envoyee, { statut: 'consultee', vue_le: new Date().toISOString(), lue_le: new Date().toISOString() });
+    await w.renderPipeline(); await pause(200);
+    note(/Lue, pas signée/.test(page().querySelector('.kx-pipe-entente em').textContent) && page().querySelectorAll('.kx-pipe-fil li.entente').length === 3, 'envoyée, ouverte et lue dans l’historique');
+    note(/à la signature/.test(page().querySelector('.kx-pipe-services').textContent), 'services attendus tant que l’entente n’est pas signée');
+    Object.assign(envoyee, { statut: 'signee', signee_le: new Date().toISOString(), signature: { choix: [{ index: [0, 2], options: ['Représentation sur la route (10 % + 500 $/mois)', 'Rendez-vous vendu (100 $ par rendez-vous vendu)'] }] } });
+    await w.renderPipeline(); await w.renderPipeline(); await pause(200);
+    const signe = db.pipeline_leads.find((l) => (l.entente_ids || []).includes(envoyee.id));
+    note(signe.etape === 'service' && signe.historique.filter((h) => h.entente === envoyee.id).length === 1 && page().querySelectorAll('.kx-pipe-fil li.entente').length === 4, 'signature : passe à « Client » une seule fois');
+    const choisis = [...page().querySelectorAll('.kx-pipe-services li b')].map((b) => b.textContent);
+    note(choisis.join('|') === 'Représentation sur la route|Rendez-vous vendu' && page().querySelector('.kx-pipe-services small').textContent === '10 % + 500 $/mois', 'les services cochés dans l’entente signée s’affichent avec leurs tarifs');
+    await clic('[data-retour]');
+    note(/Entente : Signée/.test(d.getElementById('pipe-kanban').textContent), 'la carte montre l’état de l’entente');
+    [...d.querySelectorAll('.kx-pipe-carte')].find((c) => c.textContent.includes('Excavation Essai')).querySelector('[data-ouvrir]').click(); await pause(200);
+    await clic('[data-conseil="demander"]'); await pause(200);
+    note(/EXEMPLE INVENTÉ/.test(page().querySelector('.kx-pipe-conseil').textContent), 'l’assistant propose une action et un message');
+    await clic('[data-conseil="planifier"]'); await pause(200);
+    note(db.pipeline_leads.find((l) => l.entreprise === 'Excavation Essai').activite && /EXEMPLE/.test(page().textContent), 'l’activité proposée se planifie');
+    await clic('[data-conseil="utiliser"]');
+    note(page().querySelector('[name="courriel"]').value.startsWith('Bonjour') && page().querySelector('[name="courriel"]').value.includes('STOP') && page().querySelector('[name="objet"]').value.length > 3, 'le message proposé arrive dans l’onglet Courriel, avec la signature');
+    await clic('[data-onglet="courriel"]');
+    const champC = (n) => page().querySelector(`form[data-courriel] [name="${n}"]`);
+    const changer = async (n, v) => { champC(n).value = v; champC(n).dispatchEvent(new w.Event('change', { bubbles: true })); await pause(100); };
+    await changer('numero', '418 555-0000');
+    champC('numero').dispatchEvent(new w.Event('input', { bubbles: true })); await changer('modele', 'c1');
+    note(champC('courriel').value.includes('Direction Essai') && !/\{\w+\}/.test(champC('courriel').value) && champC('courriel').value.includes('[prénom]'), 'modèle rempli avec la fiche ; ce qui manque reste entre crochets');
+    await changer('modele', 'c2');
+    note(champC('objet').value === 'Petit suivi pour Excavation Essai', 'changer de modèle remplit l’objet');
+    soumettre('[data-courriel]'); await pause(400);
+    const envoi = db.pipeline_leads.find((l) => l.entreprise === 'Excavation Essai').historique.at(-1);
+    note(envoi.type === 'courriel' && envoi.modele === 'c2' && envoi.texte.startsWith('Petit suivi'), 'le courriel envoyé est inscrit à l’historique');
+    await clic('[data-retour]');
+    const renommer = async (cle, nom, touche) => {
+      d.querySelector(`[data-renommer="${cle}"]`).click(); await pause(100);
+      const c = d.querySelector('.kx-pipe-renommer'); c.value = nom; c.dispatchEvent(new w.KeyboardEvent('keydown', { key: touche, bubbles: true })); await pause(400);
+    };
+    const titreDe = (cle) => d.querySelector(`.kx-pipe-col[data-etape="${cle}"] h3`).textContent;
+    await renommer('appele', 'Contacté <img src=x>', 'Enter');
+    note(titreDe('appele').startsWith('Contacté <img') && !d.querySelector('#pipe-kanban img') && db.pipeline_etapes.length === 1, 'un titre de colonne se renomme et reste du texte');
+    await renommer('appele', 'Autre', 'Escape');
+    note(titreDe('appele').startsWith('Contacté'), 'Échap annule le renommage');
+    await renommer('appele', 'Appelé', 'Enter');
+    d.querySelector('[data-colonne]').click(); await pause(500);
+    const neuf = d.querySelector('.kx-pipe-renommer'); neuf.value = 'Soumission envoyée'; neuf.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await pause(400);
+    const lesCles = () => [...d.querySelectorAll('.kx-pipe-col')].map((c) => c.dataset.etape);
+    const cleNeuve = lesCles().find((c) => c.startsWith('x_'));
+    note(lesCles().length === 6 && lesCles().indexOf(cleNeuve) === 4 && titreDe(cleNeuve).startsWith('Soumission envoyée'), 'une colonne s’ajoute avant « Client » et se nomme');
+    d.querySelector(`[data-retirer="${cleNeuve}"]`).click(); await pause(500);
+    note(lesCles().length === 5 && !db.pipeline_etapes.some((x) => x.etape === cleNeuve), 'une colonne ajoutée et vide se retire');
+    const q = d.getElementById('pipe-recherche'); q.value = 'excav'; q.dispatchEvent(new w.Event('input', { bubbles: true }));
+    note(d.querySelectorAll('.kx-pipe-carte').length === 1, 'la recherche filtre les cartes');
+    note(!w.__erreurs.length, 'aucune erreur ' + w.__erreurs.join(' | '));
+
+    // Appels : le script sous la main, le résultat noté en un clic
+    ({ w, d, db } = await ouvrir('admin', 1200));
+    const p = () => d.getElementById('pipe-page');
+    const clic2 = async (s) => { p().querySelector(s).click(); await pause(400); };
+    const lead = (nom) => db.pipeline_leads.find((l) => l.entreprise === nom);
+    const ouvrirAppel = async (nom) => {
+      if (p().querySelector('[data-retour]')) await clic2('[data-retour]');
+      [...d.querySelectorAll('.kx-pipe-carte')].find((c) => c.textContent.includes(nom)).querySelector('[data-ouvrir]').click(); await pause(300);
+      await clic2('[data-onglet="appel"]');
+    };
+    note(!d.getElementById('pipe-appels'), 'plus de mode appels dans la barre');
+    w.korpoPipeIA = false; await w.renderPipeline(); await pause(200);
+    if (page().querySelector('[data-retour]')) await clic2('[data-retour]');
+    d.querySelector('.kx-pipe-carte [data-ouvrir]').click(); await pause(300);
+    note(!page().querySelector('[data-conseil="demander"]') && !page().querySelector('[data-chercher]'), 'sans IA : ni « Suggérer » ni « Rechercher en ligne »');
+    w.korpoPipeIA = true;
+    if (page().querySelector('[data-retour]')) await clic2('[data-retour]');
+    d.getElementById('pipe-nouveau').click(); await pause(200);
+    const nf = d.querySelector('#pipe-modal form');
+    nf.elements.entreprise.value = 'Demande Publicitaire'; nf.elements.publicite.value = 'formation';
+    nf.querySelector('[type="submit"]').click(); await pause(600);
+    const venu = db.pipeline_leads.find((l) => l.entreprise === 'Demande Publicitaire');
+    note(venu?.services.join() === 'formation' && venu.source === 'Publicité Meta', 'la publicité d’origine attribue le service à la demande');
+    note([...d.querySelectorAll('.kx-pipe-carte')].find((c) => c.textContent.includes('Demande Publicitaire'))?.querySelector('.offre')?.textContent.includes('Formation'), 'le service paraît sur la carte');
+    await ouvrirAppel('Toitures Exemple');
+    const montant = async (v, touche) => {
+      p().querySelector('[data-montant]').click(); await pause(100);
+      const c = p().querySelector('input.kx-pipe-montant'); c.value = v; c.dispatchEvent(new w.KeyboardEvent('keydown', { key: touche, bubbles: true })); await pause(400);
+    };
+    await montant('4200', 'Enter');
+    note(lead('Toitures Exemple').valeur === 4200 && /4\s?200/.test(p().querySelector('[data-montant]').textContent.replace(/\u00a0|\u202f/g, ' ')) && lead('Toitures Exemple').historique.at(-1).texte.startsWith('Montant unique :'), 'le montant se modifie sur place et se trace');
+    await montant('9', 'Escape');
+    note(lead('Toitures Exemple').valeur === 4200, 'Échap annule le montant');
+    const messages = () => [...d.querySelectorAll('#toast-container .sn-toast')];
+    const separes = () => { const r = messages().map((m) => m.getBoundingClientRect()).sort((a, b) => a.top - b.top); return r.every((x, i) => !i || x.top >= r[i - 1].bottom - 1); };
+    for (const largeur of ['1200px', '390px']) {
+      const avant = document.getElementById('app').style.width; document.getElementById('app').style.width = largeur;
+      d.getElementById('toast-container').replaceChildren();
+      ['Un', 'Deux, un message nettement plus long qui doit tenir sur plusieurs lignes sans recouvrir les autres messages affichés', 'Trois', 'Quatre', 'Quatre'].forEach((t) => w.toast(t)); await pause(600);
+      note(messages().length === 3 && separes(), `messages à ${largeur} : trois au plus, sans doublon ni chevauchement`);
+      document.getElementById('app').style.width = avant;
+    }
+    d.getElementById('toast-container').replaceChildren();
+    await ouvrirAppel('Rénovation Fictive');
+    await clic2('[data-onglet="note"]');
+    p().querySelector('[name="note"]').value = 'Note à corriger'; p().querySelector('[data-note] [type="submit"]').click(); await pause(400);
+    const notes = () => lead('Rénovation Fictive').historique.filter((h) => h.type === 'note').map((h) => h.texte);
+    const entree = (t) => [...p().querySelectorAll('.kx-pipe-fil li')].find((li) => li.textContent.includes(t));
+    entree('Note à corriger').querySelector('[data-h="modifier"]').click(); await pause(200);
+    p().querySelector('[name="correction"]').value = 'Note corrigée'; await clic2('[data-h="garder"]');
+    note(notes().includes('Note corrigée') && !notes().includes('Note à corriger') && !!entree('Note corrigée'), 'une entrée de l’historique se modifie');
+    entree('Note corrigée').querySelector('[data-h="supprimer"]').click(); await pause(200);
+    note(notes().includes('Note corrigée'), 'la suppression demande une confirmation');
+    await clic2('[data-h="oui"]');
+    note(!notes().includes('Note corrigée') && !entree('Note corrigée'), 'une entrée se supprime');
+    note(!entree('Lead créé')?.querySelector('[data-h]'), 'la création et les changements d’étape ne se touchent pas');
+    await ouvrirAppel('Toitures Exemple');
+    const blocDate = p().querySelector('[data-appel] .kx-choix[data-genre="date"]'), blocHeure = p().querySelector('[data-appel] .kx-choix[data-genre="heure"]');
+    note(!p().querySelector('input[type="date"], input[type="time"]'), 'aucun sélecteur de date du navigateur');
+    blocDate.querySelector('.kx-periode-btn').click(); await pause(200);
+    const panneau = blocDate.querySelector('.kx-periode-menu');
+    note(panneau.matches(':popover-open') && panneau.querySelectorAll('.jours button').length >= 28, 'la date s’ouvre dans le panneau du portail');
+    panneau.querySelector('[data-mois]:last-of-type').click(); await pause(100);
+    [...panneau.querySelectorAll('.raccourcis button')].find((b) => b.textContent === 'Dans 1 semaine').click(); await pause(100);
+    const sept = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
+    note(blocDate.querySelector('input').value === sept && !panneau.matches(':popover-open'), 'un raccourci choisit la date et ferme le panneau');
+    blocHeure.querySelector('.kx-periode-btn').click(); await pause(200);
+    blocHeure.querySelector('[data-valeur="09:30"]').click(); await pause(100);
+    note(blocHeure.querySelector('input').value === '09:30' && blocHeure.querySelector('.kx-periode-btn').textContent === '09 h 30', 'l’heure se choisit dans la liste');
+    note(!!p().querySelector('a.kx-pipe-composer[href^="tel:"]') && /Ouverture/.test(p().querySelector('[data-appel] blockquote').textContent), 'onglet Appel : numéro et script sous la main');
+    await clic2('[data-resultat="rien"]');
+    const premier = lead('Toitures Exemple');
+    note(premier.historique.at(-1).resultat === 'Pas de réponse' && premier.activite === 'Appel' && premier.relance_le > new Date().toISOString().slice(0, 10) && premier.etape === 'nouveau', '« Pas de réponse » fixe la relance');
+    await ouvrirAppel('Rénovation Fictive');
+    p().querySelector('[name="heure"]').value = '14:00';
+    await clic2('[data-resultat="rdv"]');
+    const deux = lead('Rénovation Fictive');
+    note(deux.etape === 'rendez_vous' && deux.activite === 'Rencontre' && deux.relance_heure === '14:00', '« Rendez-vous pris » note l’heure et avance l’étape');
+    await ouvrirAppel('Pavage');
+    await clic2('[data-resultat="stop"]');
+    const trois = db.pipeline_leads.find((l) => l.entreprise.startsWith('Pavage'));
+    note(trois.ne_pas_appeler === true && trois.etape === 'perdu' && !trois.relance_le, '« Ne plus appeler » ferme le dossier');
+    await clic2('[data-onglet="appel"]');
+    note(!p().querySelector('a[href^="tel:"]') && !!p().querySelector('[data-reactiver]'), 'plus de numéro cliquable pour « Ne plus appeler »');
+    await clic2('[data-onglet="courriel"]');
+    note(!p().querySelector('[data-courriel]'), 'ni de courriel à envoyer');
+    note(!w.__erreurs.length, 'appels : aucune erreur ' + w.__erreurs.join(' | '));
+
+    ({ w, d, db } = await ouvrir('admin', 390));
+    const sel = d.querySelector('[data-id="2"] select');
+    note(sel.checkVisibility() && d.documentElement.scrollWidth <= w.innerWidth, 'téléphone : liste « Déplacer » visible, sans débordement de page');
+    sel.value = 'service'; sel.dispatchEvent(new w.Event('change', { bubbles: true })); await pause(300);
+    note(db.pipeline_leads.find((l) => l.id === '2').etape === 'service', 'téléphone : la liste déplace la carte');
+    note(!w.__erreurs.length, 'téléphone : aucune erreur ' + w.__erreurs.join(' | '));
+
+    ({ w, d } = await ouvrir('setter', 390));
+    note(d.querySelector('#tab-setter').checkVisibility() && !d.querySelector('#tab-pipeline').checkVisibility(), 'setter : aucun accès au pipeline');
+    await w.renderPipeline(); await pause(200);
+    note(!d.querySelector('.kx-pipe-carte') && !d.querySelector('[data-tab="tab-pipeline"]'), 'setter : aucun lead chargé, aucune entrée de menu');
+    note(!w.__erreurs.length, 'setter : aucune erreur ' + w.__erreurs.join(' | '));
+    document.getElementById('resume').textContent = problemes ? `✗ ${problemes} problème(s)` : '✓ Tout passe';
+  }
+}
+</script>
+</body></html>

@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=20261222c3" />
-  <link rel="stylesheet" href="theme.css?v=20261223r" />
+  <link rel="stylesheet" href="theme.css?v=20261223zq" />
   <script>
     (function() {
       try {
@@ -1305,6 +1305,7 @@
                   </span>
                   <span id="menu-view-mode-badge" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-indigo-600 text-white">Admin</span>
                 </button>
+                <button type="button" onclick="document.getElementById('user-menu-dropdown')?.classList.add('hidden'); switchTab('tab-pipeline')" class="kx-menu-direction w-full px-3 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-xl items-center gap-2.5"><span>🗂️</span><span>Pipeline</span></button>
                 <button type="button" onclick="document.getElementById('user-menu-dropdown')?.classList.add('hidden'); openMobileAdminDrawer()" class="kx-menu-direction w-full px-3 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-xl items-center gap-2.5"><span>🛡️</span><span>Administration</span></button>
                 <button type="button" onclick="document.getElementById('user-menu-dropdown')?.classList.add('hidden'); switchTab('tab-route')" class="kx-menu-direction w-full px-3 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-xl items-center gap-2.5"><span>🧭</span><span>Optimiseur de trajet</span></button>
                 <button type="button" onclick="toggleColorTheme()" class="w-full px-3 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 rounded-xl flex items-center justify-between transition">
@@ -3050,6 +3051,19 @@
         </div>
       </section>
 
+      <section id="tab-pipeline" class="ui ui-auto hidden space-y-4">
+        <div class="kx-pipe-tete">
+          <div><h2 class="text-xl font-extrabold text-slate-900">Pipeline</h2><p id="pipe-resume" class="text-xs text-slate-500"></p></div>
+          <input id="pipe-recherche" type="search" class="ui-input" placeholder="Chercher un lead" aria-label="Chercher un lead">
+          <button type="button" id="pipe-vue" class="ui-btn ui-btn-outline">Perdus (0)</button>
+          <button type="button" id="pipe-colonne" data-colonne class="ui-btn ui-btn-outline">+ Colonne</button>
+          <button type="button" id="pipe-nouveau" class="ui-btn ui-btn-primary">+ Nouveau lead</button>
+        </div>
+        <div id="pipe-kanban" class="kx-pipe"></div>
+        <div id="pipe-page"></div>
+        <div id="pipe-perdre" class="kx-pipe-perdre" data-etape="perdu">Déposer ici : Perdu</div>
+      </section>
+
       <section id="tab-admin-setters" class="ui ui-auto hidden space-y-4">
         <h2 class="text-xl font-extrabold text-slate-900">Setters</h2>
         <div class="kx-st-rangee">
@@ -3110,10 +3124,10 @@
   <script src="js/04-kpi-base.js?v=20261222c3" defer></script>
   <script src="js/05-ventes-audit-corbeille.js?v=20261222c3" defer></script>
   <script src="js/06-ventes-report-mensuel.js?v=20261222c3" defer></script>
-  <script src="js/07-app-vue-admin-vendeur.js?v=20261222fi3" defer></script>
+  <script src="js/07-app-vue-admin-vendeur.js?v=20261223a" defer></script>
   <script src="js/08-notifications-push.js?v=20261222c3" defer></script>
   <script src="js/09-telephone-rouge.js?v=20261222c3" defer></script>
-  <script src="js/10-app-connexion-navigation.js?v=20261223f" defer></script>
+  <script src="js/10-app-connexion-navigation.js?v=20261223h" defer></script>
   <script src="js/11-kpi-tableau-affichage.js?v=20261222c3" defer></script>
   <script src="js/12-objectifs-clients.js?v=20261222c3" defer></script>
   <script src="js/13-notifications-temps-reel.js?v=20261222pf1" defer></script>
@@ -3149,7 +3163,7 @@
   <script src="js/44-photo-profil.js?v=20261222ch1" defer></script>
   <script src="js/45-taches.js?v=20261222c3" defer></script>
   <script src="js/46-periodes.js?v=20261222c3" defer></script>
-  <script src="js/47-ententes.js?v=20261223b" defer></script>
+  <script src="js/47-ententes.js?v=20261223f" defer></script>
   <script src="js/48-setters.js?v=20261222fs1" defer></script>
   <script src="js/49-fiches.js?v=20261222fi1" defer></script>
   <script src="js/50-mobile.js?v=20261223k" defer></script>
@@ -3158,6 +3172,7 @@
   <script src="js/53-icones.js?v=20261223a" defer></script>
   <script src="js/54-fenetres.js?v=20261223d" defer></script>
   <script src="js/55-menu-bureau.js?v=20261223a" defer></script>
+  <script src="js/56-pipeline.js?v=20261223zb" defer></script>
   <script src="js/99-demarrage.js?v=20261222c3" defer></script>
 
 

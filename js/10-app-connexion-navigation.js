@@ -351,6 +351,7 @@
             + item('tab-mes-ventes', 'Ventes et commissions', '<path d="M12 3v18M16.5 7.5c-.8-1.3-2.4-2-4.5-2-2.6 0-4.3 1.2-4.3 3.1 0 4.4 9 2.2 9 6.6 0 2-1.9 3.3-4.7 3.3-2.3 0-4.1-.9-4.9-2.4"/>', 'tab-mes-ventes tab-mes-commissions')
             + item('tab-classement', 'Performance', '<path d="M5 20v-7M12 20V5M19 20v-10"/>', 'tab-classement tab-kpi')
             + chat
+            + (currentProfile?.role !== 'admin' ? '' : item('tab-pipeline', 'Pipeline', '<path d="M4 4h4v16H4zM10 4h4v11h-4zM16 4h4v7h-4z"/>'))
             + item('tab-route', 'Trajet', '<path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/>')
             + (currentProfile?.role !== 'admin' ? '' : item('tab-outils', 'Outils', '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>'));
         desktopNav.innerHTML = `<div class="kx-liste"><b class="kx-glisse"></b>${pages}</div>${adminItems.length ? `<details class="kx-admin"><summary class="kx-rb" title="Administration">${svg('<path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6Z"/><path d="m9 12 2 2 4-4"/>')}<span>Admin</span></summary><div>${
@@ -487,6 +488,7 @@
       window.fermerFiche?.(); // une fiche ouverte ne suit pas d’une page à l’autre
       window.kxMenu?.(tabId);
       if (tabId === 'tab-setter') korpoSafe('renderSetter', () => renderSetter());
+      if (tabId === 'tab-pipeline') korpoSafe('renderPipeline', () => renderPipeline());
       if (tabId === 'tab-admin-setters') korpoSafe('renderAdminSetters', () => renderAdminSetters());
       if (tabId === 'tab-admin-equipe') korpoSafe('renderEquipeSetters', () => renderEquipeSetters());
       if (tabId === 'tab-admin-finances') korpoSafe('renderAdminFinances', () => renderAdminFinances());
@@ -495,7 +497,33 @@
         korpoSafe('renderAdminEquipe', () => renderAdminEquipe());
     }
 
+    // Clavier du téléphone ouvert : le chat prend la place qui reste, la zone d'écriture reste visible
+    function ajusterChatAuClavier() {
+      const vv = window.visualViewport, fond = document.getElementById('chat-modal-backdrop');
+      if (!vv || !fond) return;
+      const clavier = fond.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA' && window.innerHeight - vv.height > 150;
+      document.body.classList.toggle('kx-clavier', clavier);
+      Object.assign(fond.style, clavier ? { top: `${vv.offsetTop}px`, height: `${vv.height}px`, bottom: 'auto' } : { top: '', height: '', bottom: '' });
+    }
+    window.visualViewport?.addEventListener('resize', ajusterChatAuClavier);
+    window.visualViewport?.addEventListener('scroll', ajusterChatAuClavier);
+    document.addEventListener('focusout', () => setTimeout(ajusterChatAuClavier, 50));
+
+    let pageAvantChat = null; // où était la page derrière le chat
     function setChatBackgroundScrollLocked(locked) {
+      if (locked && pageAvantChat === null) pageAvantChat = window.scrollY;
+      if (!locked && pageAvantChat !== null) {
+        // L'iPhone laisse parfois la page décalée dans le vide quand le clavier se referme : on la replace
+        const retour = pageAvantChat;
+        pageAvantChat = null;
+        const replacer = () => {
+          if (pageAvantChat !== null) return;
+          window.scrollTo(0, Math.min(retour, Math.max(0, document.documentElement.scrollHeight - window.innerHeight)));
+          ajusterChatAuClavier();
+        };
+        requestAnimationFrame(replacer);
+        setTimeout(replacer, 400);
+      }
       document.documentElement.style.overflow = locked ? 'hidden' : '';
       document.body.style.overflow = locked ? 'hidden' : '';
       document.body.style.overscrollBehavior = locked ? 'none' : '';

@@ -324,7 +324,7 @@
       window._celebrationTimer = setTimeout(closeOverlay, 5600);
     }
 
-    // Notifications au style Sonner : empilées, déployées au survol, refermables
+    // Notifications au style Sonner : en liste (trois au plus), refermables ; un même message ne se répète pas
     function toast(msg, type = 'success') {
       const container = document.getElementById('toast-container');
       const el = document.createElement('div');
@@ -333,8 +333,9 @@
       el.innerHTML = `<span class="sn-ico" aria-hidden="true">${type === 'error' ? '!' : '✓'}</span><span class="sn-msg">${esc(String(msg).replace(/\s*✓\s*$/, ''))}</span><button type="button" class="sn-x" aria-label="Fermer">✕</button>`;
       const close = () => { el.classList.add('sn-out'); setTimeout(() => el.remove(), 250); };
       el.querySelector('.sn-x').onclick = close;
+      [...container.children].filter((x) => x.querySelector('.sn-msg').textContent === el.querySelector('.sn-msg').textContent).forEach((x) => x.remove());
       container.appendChild(el);
-      while (container.children.length > 4) container.firstElementChild.remove();
+      while (container.children.length > 3) container.firstElementChild.remove();
       setTimeout(close, type === 'error' ? 6000 : 3800);
     }
 
