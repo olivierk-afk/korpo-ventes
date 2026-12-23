@@ -1103,6 +1103,7 @@ Olivier — Korpo Solutions`;
                   ${isToitexSpecial ? '<span class="px-2 py-1 text-[10px] font-bold rounded-xl bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap" title="Seules les ventes d’Olivier (10 %) sont facturées à Toitex">★ 10 % Oli</span>' : ''}
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onclick="openEntentes('${escJs(e.id)}')" title="Envoyer les documents à signer" class="h-8 px-3 text-xs font-extrabold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl transition cursor-pointer whitespace-nowrap">Ententes</button>
                   <button type="button" onclick="openPartnerStatementModal('${escJs(e.id)}')" title="Générer le relevé détaillé PDF / CSV / Courriel" class="h-8 px-3 text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-2xs transition cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap">
                     <span>🧾</span><span>Relevé</span>
                   </button>

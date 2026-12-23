@@ -1,0 +1,108 @@
+<!doctype html><meta charset="utf-8"><title>Essai des ententes</title>
+<h1 id="resume">En cours…</h1><ul id="liste"></ul><iframe id="page" style="width:420px;height:700px;border:1px solid #999"></iframe>
+<script type="module">
+// Données fictives : aucun courriel ne part, rien ne touche la vraie base.
+import { traiter, sha256 } from '../supabase/functions/ententes/coeur.js';
+
+let ko = 0;
+const note = (ok, texte) => { if (!ok) ko++; const li = document.createElement('li'); li.className = ok ? 'ok' : 'ko'; li.textContent = (ok ? '✓ ' : '✗ ') + texte; document.getElementById('liste').append(li); };
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const lignes = [], courriels = [];
+let modeles = [{ nom: 'Entente', actif: true, blocs: [
+  { type: 'couverture', titre: 'Entente avec {{entreprise}}', sousTitre: 'Le {{date}}', image: 'illu:toiture' },
+  { type: 'texte', texte: '# Entente d’essai\nEntre Korpo et {{entreprise}} à {{commission}} %.\n- Point <script>alert(1)</scr' + 'ipt>' },
+  { type: 'prix', titre: 'Services', taxes: true, lignes: [{ desc: 'Mise en route', qte: '1', prix: '1000' }, { desc: 'Commission', qte: '1', prix: '10 % de la vente' }] },
+  { type: 'image', image: 'javascript:alert(1)', legende: 'piège' },
+] }];
+const db = {
+  entreprise: async (id) => (id === 'e1' ? { id: 'e1', nom: 'Toitures Essai' } : null),
+  modeles: async () => modeles,
+  inserer: async (l) => { const x = { id: 'n' + (lignes.length + 1), code_essais: 0, code_envois: 0, ...l }; lignes.push(x); return { ...x }; },
+  parJeton: async (h) => { const x = lignes.find((l) => l.jeton_hash === h); return x ? { ...x } : null; },
+  maj: async (id, patch, depuis) => { const x = lignes.find((l) => l.id === id && depuis.includes(l.statut)); if (!x) return null; Object.assign(x, patch); return { ...x }; },
+  annulerAutres: async (ent, sauf) => lignes.forEach((l) => { if (l.entreprise_id === ent && l.id !== sauf && l.statut !== 'signee') l.statut = 'annulee'; }),
+};
+let heure = Date.now(), courrielMarche = true;
+const deps = (admin) => ({ db, admin, site: 'https://exemple.test', ip: '203.0.113.5', agent: 'essai', maintenant: () => new Date(heure), courriel: async (m) => { if (courrielMarche) courriels.push(m); return courrielMarche; } });
+const patron = { nom: 'Direction Essai', courriel: 'direction@essai.test' };
+const public_ = (corps) => traiter(corps, deps(null));
+const jetonDe = (m) => m.html.match(/signer\.html#([0-9a-f]{64})/)[1];
+const codeDe = (m) => m.subject.match(/^\d{6}/)[0];
+const envoi = { action: 'envoyer', entrepriseId: 'e1', courriel: 'client@essai.test', commission: 12.5, caution: true };
+
+try {
+  note((await public_(envoi)).statut === 403, 'envoi refusé sans administrateur');
+  modeles[0].blocs.push({ type: 'texte', texte: '[montant à fixer]' });
+  let r = await traiter(envoi, deps(patron));
+  note(r.statut === 400 && /montant à fixer/.test(r.corps.erreur) && !courriels.length, 'envoi bloqué tant qu’un champ entre crochets reste');
+  modeles[0].blocs.pop();
+  courrielMarche = false;
+  r = await traiter(envoi, deps(patron));
+  note(r.statut === 502 && lignes[0].statut === 'annulee', 'courriel en panne : erreur, et le lien est annulé');
+  courrielMarche = true;
+  r = await traiter(envoi, deps(patron));
+  note(r.corps.ok && courriels.length === 1, 'envoi en un appel : un courriel avec le lien');
+  const jeton = jetonDe(courriels[0]);
+  note(!JSON.stringify(lignes).includes(jeton) && lignes[1].jeton_hash === await sha256(jeton), 'le jeton n’est pas gardé en clair');
+  note(JSON.stringify(lignes[1].documents).includes('Toitures Essai') && JSON.stringify(lignes[1].documents).includes('12,5 %'), 'champs remplis dans le texte figé');
+  note((await public_({ action: 'ouvrir', jeton: 'f'.repeat(64) })).statut === 404, 'mauvais jeton refusé');
+
+  // La page de signature, avec de vrais gestes sur le dessin
+  let recu;
+  window.KORPO_ESSAI = async (corps) => (recu = (await public_(corps))).corps;
+  const cadre = document.getElementById('page');
+  cadre.src = '../signer.html?essai=' + heure + '#' + jeton;
+  await new Promise((ok) => (cadre.onload = ok));
+  await pause(600);
+  const w = cadre.contentWindow, $ = (id) => w.document.getElementById(id);
+  note(!$('contenu').hidden && lignes[1].statut === 'consultee', 'la page affiche les documents et note la consultation');
+  note(!$('documents').querySelector('script') && $('documents').textContent.includes('<script>'), 'le texte du document ne peut pas exécuter de code');
+  const doc = $('documents').textContent.replace(/\s/g, ' ');
+  note($('documents').querySelector('.d-couv svg') && $('documents').querySelector('.d-marque img'), 'couverture avec illustration et logo Korpo');
+  note(/1 149,75/.test(doc) && doc.includes('10 % de la vente'), 'tableau de prix : total avec taxes (1 149,75 $), commission en texte hors total');
+  note(!$('documents').innerHTML.includes('javascript:'), 'une adresse d’image douteuse est ignorée');
+  note(!$('bloc-caution').hidden, 'le bloc de caution apparaît');
+  $('demander').click();
+  await pause(300);
+  const code = codeDe(courriels.at(-1));
+  note(courriels.at(-1).to === 'client@essai.test', 'le code part au courriel du signataire');
+  note((await public_({ action: 'code', jeton })).statut === 429, 'un deuxième code immédiat est refusé');
+  const valeurs = { entreprise: 'Toitures Essai inc.', neq: '1100000000', rbq: '', adresse: '1 rue Fictive', nom: 'Personne Essai', titre: 'Présidence' };
+  for (const [k, v] of Object.entries(valeurs)) $('f-' + k).value = v;
+  const dessiner = (id) => {
+    const c = $(id), b = c.getBoundingClientRect();
+    const ev = (type, i) => c.dispatchEvent(new w.PointerEvent(type, { bubbles: true, pointerId: 1, clientX: b.left + 20 + i * 12, clientY: b.top + 60 + (i % 3) * 20 }));
+    ev('pointerdown', 0); for (let i = 1; i < 20; i++) ev('pointermove', i); ev('pointerup', 20);
+  };
+  const soumettre = async () => { recu = null; $('signer').click(); await pause(500); return recu; };
+  $('code').value = code;
+  $('ok').checked = true;
+  note((await soumettre()).statut === 400, 'signature refusée sans dessin');
+  dessiner('s-client');
+  note(/caution/i.test((await soumettre()).corps.erreur), 'signature refusée sans la caution distincte');
+  $('c-nom').value = 'Caution Essai'; $('c-adresse').value = '2 rue Fictive'; $('c-ok').checked = true; dessiner('s-caution');
+  $('code').value = code === '000000' ? '111111' : '000000';
+  note((await soumettre()).statut === 403 && lignes[1].code_essais === 1, 'mauvais code refusé et compté');
+  $('code').value = code;
+  const avant = courriels.length;
+  r = await soumettre();
+  note(r.corps.ok && lignes[1].statut === 'signee' && /^[0-9a-f]{64}$/.test(lignes[1].empreinte), 'signature enregistrée avec son empreinte');
+  note(courriels.length === avant + 2 && courriels.at(-1).attachments[0].contenu.includes('Personne Essai'), 'copie signée envoyée aux deux parties');
+  note(!$('fini').hidden, 'la page confirme la signature');
+  note((await public_({ action: 'signer', jeton, code, consentement: true })).statut === 409, 'impossible de signer deux fois');
+  note((await traiter({ action: 'annuler', id: 'n2' }, deps(patron))).statut === 409, 'une entente signée ne s’annule pas');
+
+  await traiter(envoi, deps(patron));
+  const autre = jetonDe(courriels.at(-1));
+  await public_({ action: 'code', jeton: autre });
+  const bon = codeDe(courriels.at(-1)), mauvais = bon === '000000' ? '111111' : '000000';
+  const faux = { action: 'signer', jeton: autre, consentement: true, identite: valeurs, signature: 'data:image/png;base64,' + 'A'.repeat(600), cautionSignee: { nom: 'a', adresse: 'b', consentement: true, signature: 'data:image/png;base64,' + 'A'.repeat(600) } };
+  for (let i = 0; i < 5; i++) await public_({ ...faux, code: mauvais });
+  note((await public_({ ...faux, code: bon })).statut === 429, 'après 5 mauvais codes, même le bon est refusé');
+  heure += 31 * 86400000;
+  note((await public_({ action: 'ouvrir', jeton: autre })).statut === 410, 'lien expiré après 30 jours');
+  note((await public_({ action: 'ouvrir', jeton })).corps.signee === true, 'la copie signée reste consultable');
+} catch (e) { note(false, 'erreur : ' + e.stack); }
+document.getElementById('resume').textContent = ko ? `✗ ${ko} problème(s)` : '✓ Tout passe';
+</script>

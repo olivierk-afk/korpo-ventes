@@ -486,6 +486,9 @@
         ? '⚠️ Entreprise ajoutée, mais la colonne « depot_requis » est absente de Supabase : exécutez le SQL fourni pour enregistrer cette règle.'
         : 'Entreprise partenaire ajoutée ✓');
       await loadAllData();
+      // Un courriel fourni : la fenêtre des ententes s'ouvre, il reste un clic pour envoyer
+      const nouvelle = billingEmail && document.getElementById('new-entreprise-ententes')?.checked && state.entreprises.find(e => e.nom === nom);
+      if (nouvelle) window.openEntentes(nouvelle.id);
     });
 
     window.openRatesForRep = (repId) => {

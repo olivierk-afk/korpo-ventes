@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Signature de l'entente | Korpo Solutions</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.6 system-ui, sans-serif; background: #f6f2e8; color: #242426; }
+  header { background: #242426; color: #fff; padding: 14px 20px; font-weight: 800; }
+  header span { color: #ffd65a; }
+  main { max-width: 760px; margin: 0 auto; padding: 16px; }
+  .carte { background: #fff; border-radius: 22px; padding: 20px; margin-bottom: 14px; box-shadow: 0 2px 14px rgba(0,0,0,.06); }
+  h1 { font-size: 1.4rem; line-height: 1.25; margin: .2em 0; } h2 { font-size: 1.2rem; } h3 { font-size: 1.05rem; } h4 { font-size: 1rem; }
+  label { display: block; font-size: .85rem; font-weight: 700; margin: 10px 0 4px; }
+  input[type=text] { width: 100%; font: inherit; padding: 11px 14px; border: 1px solid #d8d2c2; border-radius: 14px; background: #fdfcf8; }
+  .coche { display: flex; gap: 10px; align-items: flex-start; font-weight: 600; font-size: .95rem; }
+  .coche input { width: 22px; height: 22px; flex: none; margin-top: 2px; }
+  canvas { width: 100%; height: 160px; border: 2px dashed #c9c1ac; border-radius: 16px; background: #fdfcf8; touch-action: none; display: block; }
+  button { font: inherit; font-weight: 800; border: 0; border-radius: 999px; padding: 12px 22px; background: #ffd65a; color: #242426; cursor: pointer; }
+  button.leger { background: transparent; text-decoration: underline; padding: 6px 0; font-weight: 600; font-size: .85rem; }
+  button.large { width: 100%; margin-top: 14px; }
+  button:disabled { opacity: .5; cursor: default; }
+  #message { position: sticky; bottom: 8px; background: #242426; color: #fff; border-radius: 16px; padding: 12px 16px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>Korpo <span>Solutions</span></header>
+<main>
+  <div class="carte" id="chargement">Chargement des documents…</div>
+  <div id="contenu" hidden>
+    <div class="carte"><h1 id="titre"></h1><p id="intro"></p></div>
+    <div id="documents"></div>
+    <form id="formulaire" novalidate>
+      <div class="carte">
+        <h2>Votre entreprise</h2>
+        <label for="f-entreprise">Nom légal de l'entreprise</label><input type="text" id="f-entreprise" autocomplete="organization">
+        <label for="f-neq">NEQ</label><input type="text" id="f-neq" inputmode="numeric">
+        <label for="f-rbq">Licence RBQ (si vous en avez une)</label><input type="text" id="f-rbq">
+        <label for="f-adresse">Adresse</label><input type="text" id="f-adresse" autocomplete="street-address">
+        <label for="f-nom">Votre nom complet</label><input type="text" id="f-nom" autocomplete="name">
+        <label for="f-titre">Votre titre</label><input type="text" id="f-titre" autocomplete="organization-title">
+        <label>Votre signature (au doigt ou à la souris)</label>
+        <canvas id="s-client" width="720" height="240"></canvas>
+        <button type="button" class="leger" data-effacer="s-client">Effacer</button>
+      </div>
+      <div class="carte" id="bloc-caution" hidden>
+        <h2>Caution personnelle</h2>
+        <label for="c-nom">Nom complet de la caution</label><input type="text" id="c-nom">
+        <label for="c-adresse">Adresse de la caution</label><input type="text" id="c-adresse">
+        <label class="coche"><input type="checkbox" id="c-ok"> Je me porte personnellement caution, comme l'indique le document. Je comprends que je pourrais devoir payer de mes biens.</label>
+        <canvas id="s-caution" width="720" height="240"></canvas>
+        <button type="button" class="leger" data-effacer="s-caution">Effacer</button>
+      </div>
+      <div class="carte">
+        <label class="coche"><input type="checkbox" id="ok"> J'ai lu les documents, je suis autorisé à engager l'entreprise et j'accepte de signer électroniquement.</label>
+        <label for="code">Code reçu par courriel</label>
+        <input type="text" id="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+        <button type="button" class="leger" id="demander">Recevoir mon code</button>
+        <button type="submit" class="large" id="signer">Signer l'entente</button>
+      </div>
+    </form>
+  </div>
+  <div class="carte" id="fini" hidden><h1>Entente signée ✓</h1><p id="fini-texte"></p><button type="button" id="telecharger">Télécharger ma copie</button></div>
+  <p id="message" role="status" hidden></p>
+</main>
+<script type="module" src="signer.js?v=20261222en2"></script>
+</body>
+</html>

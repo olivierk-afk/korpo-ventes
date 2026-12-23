@@ -16,11 +16,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=20261222c3" />
-  <link rel="stylesheet" href="theme.css?v=20261222c3" />
+  <link rel="stylesheet" href="theme.css?v=20261222en2" />
   <script>
     (function() {
       try {
-        var UI_VER = '20261222c3';
+        var UI_VER = '20261222en2';
         if (localStorage.getItem('korpo_ui_ver') !== UI_VER) {
           localStorage.setItem('korpo_ui_ver', UI_VER);
           if ('caches' in window) {
@@ -2587,6 +2587,8 @@
               <div class="lg:col-span-2">
                 <label class="block text-[11px] font-bold text-slate-700 mb-1">Courriel facturation</label>
                 <input id="new-entreprise-email" type="email" placeholder="factures@compagnie.ca" class="w-full h-10 px-3 text-xs bg-slate-50 border border-slate-200 rounded-xl" />
+                <label class="flex items-center gap-1.5 mt-1.5 text-[11px] font-bold text-slate-700"><input type="checkbox" id="new-entreprise-ententes" checked> Préparer l’envoi des ententes</label>
+
               </div>
               <div class="lg:col-span-2">
                 <button type="submit" class="w-full h-10 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold rounded-xl shadow-2xs transition cursor-pointer">Ajouter</button>
@@ -3068,7 +3070,7 @@
   <script src="js/24-ventes-commissions-formulaire.js?v=20261222c3" defer></script>
   <script src="js/25-ventes-tableau-admin.js?v=20261222c3" defer></script>
   <script src="js/26-admin-tableau-de-bord.js?v=20261222c3" defer></script>
-  <script src="js/27-admin-releves-courriel.js?v=20261222c3" defer></script>
+  <script src="js/27-admin-releves-courriel.js?v=20261222en2" defer></script>
   <script src="js/28-outils-assistant-vocal.js?v=20261222c3" defer></script>
   <script src="js/29-outils-analyse-vocale.js?v=20261222c3" defer></script>
   <script src="js/30-finances.js?v=20261222c3" defer></script>
@@ -3076,7 +3078,7 @@
   <script src="js/32-app-session.js?v=20261222c3" defer></script>
   <script src="js/33-app-filtres-periodes.js?v=20261222c3" defer></script>
   <script src="js/34-recherche-globale.js?v=20261222c3" defer></script>
-  <script src="js/35-ventes-saisie.js?v=20261222c3" defer></script>
+  <script src="js/35-ventes-saisie.js?v=20261222en2" defer></script>
   <script src="js/36-ventes-import-csv.js?v=20261222c3" defer></script>
   <script src="js/37-admin-cloture-mois.js?v=20261222c3" defer></script>
   <script src="js/38-app-aide-mot-de-passe.js?v=20261222c3" defer></script>
@@ -3088,6 +3090,7 @@
   <script src="js/44-photo-profil.js?v=20261222c3" defer></script>
   <script src="js/45-taches.js?v=20261222c3" defer></script>
   <script src="js/46-periodes.js?v=20261222c3" defer></script>
+  <script src="js/47-ententes.js?v=20261222en2" defer></script>
   <script src="js/99-demarrage.js?v=20261222c3" defer></script>
 
 
