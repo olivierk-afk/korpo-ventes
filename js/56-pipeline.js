@@ -66,7 +66,7 @@
     champ.addEventListener('blur', () => finir(true));
   }
   const ACTIVITES = ['Appel', 'Rencontre', 'Courriel', 'Relance'];
-  const SOURCES = ['Publicité Meta', 'Référence', 'Site web', 'Appel direct', 'Autre'];
+  const SOURCES = ['Publicité Meta', 'Référence', 'Site web', 'Essai du CRM', 'Appel direct', 'Autre'];
   const INACTIF = 14; // jours sans modification avant de signaler la carte
   const $ = (id) => document.getElementById(id);
   const e = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -591,6 +591,7 @@
 
   function ouvrir(id, demanderPerte = false) {
     ouvert = String(id);
+    marquerVu(leads.find((x) => String(x.id) === ouvert));
     perte = demanderPerte;
     filtre = 'tout';
     onglet = 'note';
@@ -922,6 +923,59 @@
     await lireEntentes();
     if (JSON.stringify(ententes) !== avant) renderPipeline();
   }, 60000);
+
+  // ---------- Les leads arrivés seuls (site web, essai du CRM) : annoncés dans la cloche jusqu'à ce qu'on ouvre leur fiche ----------
+  // Un lead est « à voir » tant que sa dernière ligne d'historique est automatique et n'a pas été ouverte sur cet appareil
+  const CLE_VUS = 'korpo_pipe_vus_v1';
+  const lireVus = () => { try { return JSON.parse(localStorage.getItem(CLE_VUS)) || []; } catch (x) { return []; } };
+  const marque = (l) => `${l.id}|${l.historique.at(-1).le}`;
+  const aVoir = (l) => Boolean(l?.historique?.at(-1)?.auto) && !lireVus().includes(marque(l));
+  let arrives = [], luLe = 0, derniere = null;
+
+  function marquerVu(l) {
+    if (!l || !aVoir(l)) return;
+    lsSet(CLE_VUS, JSON.stringify([...lireVus(), marque(l)].slice(-200)));
+    arrives = arrives.filter((x) => String(x.id) !== String(l.id));
+    renderUnifiedBellNotifications();
+  }
+
+  async function lireArrives() {
+    if (!permis() || !sb || Date.now() - luLe < 30000) return;
+    luLe = Date.now();
+    const { data, error } = await sb.from('pipeline_leads').select('id, entreprise, source, historique, maj_le').order('maj_le', { ascending: false }).limit(40);
+    if (error || !permis()) return;
+    arrives = (data || []).filter(aVoir);
+    renderUnifiedBellNotifications();
+    // Le tableau à l'écran suit, sauf si on est en train d'écrire
+    const recent = String(arrives[0]?.historique.at(-1).le || ''), nouveau = derniere !== null && recent > derniere;
+    derniere = recent > (derniere || '') ? recent : derniere || '';
+    if (nouveau && !zone?.classList.contains('hidden') && !(zone.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) renderPipeline();
+  }
+  setInterval(() => { if (!document.hidden) lireArrives(); }, 90000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) lireArrives(); });
+
+  // La cloche demande la liste ; la lecture dans la base se fait à côté, sans la faire attendre
+  window.korpoLeadsArrives = () => { lireArrives(); return permis() ? arrives : []; };
+  window.ouvrirLeadPipeline = async (id) => {
+    $('admin-notif-dropdown')?.classList.add('hidden');
+    ouvert = null;
+    switchTab('tab-pipeline');
+    await renderPipeline();
+    if (leads.some((x) => String(x.id) === String(id))) ouvrir(id);
+  };
+
+  // Toucher l'alerte mène à la fiche, que le portail soit déjà ouvert ou non
+  const demande = (url) => { const id = new URL(url, document.baseURI).searchParams.get('lead'); return /^[0-9a-f-]{36}$/.test(id || '') ? id : null; };
+  navigator.serviceWorker?.addEventListener('message', (ev) => { const id = ev.data?.korpoUrl && demande(ev.data.korpoUrl); if (id && permis()) window.ouvrirLeadPipeline(id); });
+  const attendu = location.protocol.startsWith('http') && demande(location.href);
+  if (attendu) {
+    const attente = setInterval(() => { // la connexion d'abord
+      if (!currentProfile) return;
+      clearInterval(attente);
+      history.replaceState(null, '', location.pathname + location.hash);
+      if (permis()) window.ouvrirLeadPipeline(attendu);
+    }, 500);
+  }
 
   window.renderPipeline = renderPipeline;
 })();

@@ -67,7 +67,7 @@ serve(async (req) => {
     if ((eventType === "daily_rdv_reminder" && !fromCron && !isAdmin) || (eventType === "month_end_reminder" && !isAdmin)) {
       return json({ ok: false, error: "Accès réservé à l'administrateur." }, 403);
     }
-    if (fromCron && eventType !== "daily_rdv_reminder") return json({ ok: false, error: "Type d'envoi non autorisé." }, 403);
+    if (fromCron && !["daily_rdv_reminder", "pipeline_lead"].includes(eventType)) return json({ ok: false, error: "Type d'envoi non autorisé." }, 403);
 
     webpush.setVapidDetails(
       Deno.env.get("VAPID_SUBJECT") || "mailto:admin@korposolutions.ca",
@@ -152,6 +152,25 @@ serve(async (req) => {
         });
       });
       return json({ ok: true, date: todayYmd, reminded: vises.length, sent });
+    }
+
+    // MODE 3 : un lead arrivé seul dans le Pipeline (inscription au CRM, essai qui achève, demande du site). Direction seulement.
+    if (eventType === "pipeline_lead") {
+      if (!fromCron) return json({ ok: false, error: "Type d'envoi non autorisé." }, 403);
+      const { data: admins, error: adminErr } = await sb.from("representants").select("id").eq("role", "admin");
+      if (adminErr) throw adminErr;
+      const ids = (admins || []).map((r: any) => String(r.id));
+      if (!ids.length) return json({ ok: true, sent: 0 });
+      const { data: subs, error: subsErr } = await sb.from("push_subscriptions").select("id, subscription").in("representant_id", ids);
+      if (subsErr) throw subsErr;
+      const lead = /^[0-9a-f-]{36}$/.test(String(body.lead || "")) ? String(body.lead) : "";
+      const sent = await sendAll(subs || [], () => JSON.stringify({
+        title: String(body.titre || "Nouveau lead").slice(0, 80),
+        body: String(body.texte || "").slice(0, 160),
+        msgId: `lead-${lead}`,
+        url: `./?lead=${lead}`,
+      }));
+      return json({ ok: true, sent });
     }
 
     // MODE 2 : mentions, ventes, téléphone rouge, relance de fin de mois

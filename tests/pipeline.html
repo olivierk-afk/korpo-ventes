@@ -132,6 +132,21 @@ if (['localhost', '127.0.0.1'].includes(location.hostname)) {
     note(d.querySelector('#tab-pipeline').checkVisibility() && colonnes() === '1,1,1,0,0', 'direction : cinq colonnes avec leurs leads (' + colonnes() + ')');
     note(/1\s?500 \$ · 1 lead/.test(d.querySelector('[data-etape="nouveau"] header p').textContent.replace(/\u00a0|\u202f/g, ' ')), 'total en dollars par colonne');
     note(!!d.querySelector('[data-id="1"] em.retard') && !!d.querySelector('[data-id="2"] em.manque') && d.querySelector('[data-id="2"]').classList.contains('stagne'), 'activité en retard, activité manquante et lead inactif signalés');
+    // Un lead arrivé seul : dans la cloche jusqu'à ce que sa fiche soit ouverte
+    const cloche = () => d.getElementById('admin-notif-list'), seul = 'aaaaaaaa-0000-4000-8000-000000000001', le = new Date().toISOString();
+    w.localStorage.removeItem('korpo_pipe_vus_v1');
+    db.pipeline_leads.push({ ...db.pipeline_leads[0], relance_le: null, id: seul, entreprise: 'Arrivée <img src=x onerror="parent.__piege=1">', etape: 'nouveau', source: 'Essai du CRM', valeur: 0, historique: [{ le, par: 'Automatique', type: 'creation', etape: 'nouveau', texte: 'Lead créé', auto: true }, { le, par: 'Automatique', type: 'note', texte: 'Compte CRM ouvert.', auto: true }] });
+    const vraiDate = w.Date.now; w.Date.now = () => vraiDate() + 60000; w.korpoLeadsArrives(); await pause(400); w.Date.now = vraiDate;
+    note(/Pipeline/.test(cloche().textContent) && /1 à voir/.test(cloche().textContent) && cloche().textContent.includes('Compte CRM ouvert') && !d.getElementById('admin-notif-badge').classList.contains('hidden'), 'cloche : le lead arrivé seul est annoncé');
+    note(!cloche().querySelector('img') && !window.__piege, 'cloche : un nom piégé reste du texte');
+    [...cloche().querySelectorAll('button')].find((b) => b.textContent.includes('Arrivée')).click(); await pause(600);
+    note(d.getElementById('pipe-page').textContent.includes('Compte CRM ouvert') && d.querySelector('#pipe-page h2').textContent.startsWith('Arrivée'), 'cloche : toucher le lead ouvre sa fiche');
+    note(!cloche().textContent.includes('Arrivée'), 'cloche : le lead vu disparaît');
+    d.querySelector('#pipe-page [data-retour]').click(); w.switchTab('tab-admin-ventes'); await pause(200);
+    w.navigator.serviceWorker.dispatchEvent(new w.MessageEvent('message', { data: { korpoUrl: './?lead=' + seul } })); await pause(700);
+    note(d.getElementById('tab-pipeline').checkVisibility() && Boolean(d.querySelector('#pipe-page h2')?.textContent.startsWith('Arrivée')), 'alerte du téléphone : la toucher ouvre la fiche du lead');
+    db.pipeline_leads.splice(db.pipeline_leads.findIndex((l) => l.id === seul), 1);
+    d.querySelector('#pipe-page [data-retour]').click(); await w.renderPipeline(); await pause(200);
     note(!!d.querySelector('#desktop-sidebar-nav [data-tab="tab-pipeline"]'), 'menu de gauche : entrée Pipeline');
     note(!d.querySelector('#pipe-kanban img') && !window.__piege, 'un nom piégé reste du texte');
     const vente = () => d.getElementById('btn-mobile-fab-sale').checkVisibility();

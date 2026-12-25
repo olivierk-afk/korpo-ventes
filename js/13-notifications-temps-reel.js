@@ -85,7 +85,9 @@
             .sort((a, b) => (b.created_at || b.date_vente || '').localeCompare(a.created_at || a.date_vente || ''))
         : [];
 
-      const totalBadgeCount = unreadMentions.length + pendingSales.length + unreadRedCalls.length;
+      const leadsArrives = isAdmin && window.korpoLeadsArrives ? window.korpoLeadsArrives() : [];
+
+      const totalBadgeCount = unreadMentions.length + pendingSales.length + unreadRedCalls.length + leadsArrives.length;
       if (totalBadgeCount > 0) {
         badge.textContent = totalBadgeCount > 99 ? '99+' : String(totalBadgeCount);
         badge.classList.remove('hidden');
@@ -113,11 +115,33 @@
       const subParts = [];
       if (unreadMentions.length > 0) subParts.push(`${unreadMentions.length} mention(s) @`);
       if (isAdmin && pendingSales.length > 0) subParts.push(`${pendingSales.length} vente(s) à confirmer`);
+      if (leadsArrives.length > 0) subParts.push(`${leadsArrives.length} lead(s) à voir`);
       document.getElementById('admin-notif-subtitle').textContent = subParts.length
         ? subParts.join(' • ')
         : 'Aucune nouvelle notification';
 
       const sectionsHtml = [];
+
+      if (leadsArrives.length > 0) {
+        sectionsHtml.push(`
+          <div class="px-3.5 py-2 bg-amber-50/80 text-[10px] font-extrabold uppercase tracking-wider text-amber-900 flex items-center justify-between">
+            <span>🗂️ Pipeline</span>
+            <span>${leadsArrives.length} à voir</span>
+          </div>
+          ${leadsArrives.slice(0, 8).map(l => `
+              <button type="button" onclick="ouvrirLeadPipeline('${escJs(l.id)}')" class="w-full text-left p-3.5 hover:bg-indigo-50/60 transition flex items-start justify-between gap-3">
+                <div class="min-w-0 space-y-0.5">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-xs font-extrabold text-slate-900">${esc(l.entreprise)}</span>
+                    <span class="text-[10px] text-slate-400">• ${esc(formatChatTime(l.historique.at(-1).le))}</span>
+                  </div>
+                  <div class="text-xs text-slate-700 line-clamp-2 break-words">${esc(l.historique.at(-1).texte || '')}</div>
+                </div>
+                <span class="text-[11px] font-bold text-indigo-600 shrink-0">Voir →</span>
+              </button>
+            `).join('')}
+        `);
+      }
 
       if (isAdmin && recentRedCalls.length > 0) {
         sectionsHtml.push(`
