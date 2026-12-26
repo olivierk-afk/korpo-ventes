@@ -37,7 +37,7 @@ const envoi = { action: 'envoyer', entrepriseId: 'e1', courriel: 'client@essai.t
 
 try {
   note((await public_(envoi)).statut === 403, 'envoi refusé sans administrateur');
-  note((await traiter({ ...envoi, frais: 499 }, deps(patron))).statut === 400 && (await traiter({ ...envoi, frais: 1001 }, deps(patron))).statut === 400 && (await traiter({ ...envoi, frais: undefined }, deps(patron))).statut === 400 && !courriels.length, 'frais de gestion obligatoires, entre 500 $ et 1 000 $');
+  note((await traiter({ ...envoi, frais: 394 }, deps(patron))).statut === 400 && (await traiter({ ...envoi, frais: 1001 }, deps(patron))).statut === 400 && (await traiter({ ...envoi, frais: undefined }, deps(patron))).statut === 400 && !courriels.length, 'frais de gestion obligatoires, entre 395 $ et 1 000 $');
   modeles[0].blocs.push({ type: 'texte', texte: '[montant à fixer]' });
   let r = await traiter(envoi, deps(patron));
   note(r.statut === 400 && /montant à fixer/.test(r.corps.erreur) && !courriels.length, 'envoi bloqué tant qu’un champ entre crochets reste');
@@ -62,7 +62,7 @@ try {
   await pause(600);
   const w = cadre.contentWindow, $ = (id) => w.document.getElementById(id);
   note(!$('contenu').hidden && lignes[1].statut === 'consultee', 'la page affiche les documents et note la consultation');
-  w.scrollTo(0, w.document.body.scrollHeight); await pause(300);
+  w.scrollTo(0, w.document.body.scrollHeight); for (let i = 0; i < 30 && !lignes[1].lue_le; i++) await pause(100);
   note(Boolean(lignes[1].lue_le), 'la lecture jusqu’au bout est notée');
   note(!$('documents').querySelector('script') && $('documents').textContent.includes('<script>'), 'le texte du document ne peut pas exécuter de code');
   const doc = $('documents').textContent.replace(/\s/g, ' ');
@@ -116,7 +116,7 @@ try {
   note((await public_({ ...faux, code: bon })).statut === 429, 'après 5 mauvais codes, même le bon est refusé');
   // Prospect : aucune fiche entreprise, champs pré-remplis, caution seulement sur demande
   modeles[0].blocs.push({ type: 'texte', texte: 'NEQ {{neq}} · {{services}} · {{territoire}}' }, { type: 'texte', siCaution: true, texte: 'ANNEXE CAUTION' });
-  const prospect = { action: 'envoyer', entrepriseNom: 'Prospect Essai', courriel: 'prospect@essai.test', commission: 10, frais: 500, caution: false, infos: { neq: '2200000000', contact: 'Personne Contact', territoire: 'Rive-Nord' } };
+  const prospect = { action: 'envoyer', entrepriseNom: 'Prospect Essai', courriel: 'prospect@essai.test', commission: 10, frais: 395, caution: false, infos: { neq: '2200000000', contact: 'Personne Contact', territoire: 'Rive-Nord' } };
   r = await traiter(prospect, deps(patron));
   const p = lignes.at(-1), texteP = JSON.stringify(p.documents);
   note(r.corps.ok && p.entreprise_id === null && p.entreprise_nom === 'Prospect Essai', 'entente envoyée à un prospect, sans fiche entreprise');

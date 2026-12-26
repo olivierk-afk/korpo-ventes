@@ -73,7 +73,7 @@ window.openEntentes = async (entId) => {
     <label for="ent-commission">Commission (%)</label>
     <input id="ent-commission" type="number" min="0.1" max="100" step="0.1" placeholder="À inscrire" required>
     <label for="ent-frais">Frais de gestion par mois ($)</label>
-    <input id="ent-frais" type="number" min="500" max="1000" step="25" value="500" placeholder="Entre 500 et 1 000" required>
+    <input id="ent-frais" type="number" min="395" max="1000" step="1" value="395" placeholder="Entre 395 et 1 000" required>
     <label for="ent-debut">Début de l’entente</label>
     <select id="ent-debut">${Array.from({ length: 13 }, (_, n) => {
       const d = new Date(new Date().getFullYear(), new Date().getMonth() + n, 15);
@@ -92,7 +92,7 @@ window.openEntentes = async (entId) => {
 window.envoyerEntente = async (entId) => {
   if (!(Number(document.getElementById('ent-commission').value) > 0)) { document.getElementById('ent-commission').focus(); return direEntente('Inscrivez le taux de commission.', true); }
   const frais = Number(document.getElementById('ent-frais').value);
-  if (!(frais >= 500 && frais <= 1000)) { document.getElementById('ent-frais').focus(); return direEntente('Inscrivez des frais de gestion entre 500 $ et 1 000 $.', true); }
+  if (!(frais >= 395 && frais <= 1000)) { document.getElementById('ent-frais').focus(); return direEntente('Inscrivez des frais de gestion entre 395 $ et 1 000 $.', true); }
   const bouton = document.getElementById('ent-envoyer');
   const courriel = document.getElementById('ent-courriel').value.trim();
   bouton.disabled = true;

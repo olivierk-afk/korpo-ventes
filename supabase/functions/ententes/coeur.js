@@ -80,7 +80,7 @@ export async function traiter(corps, deps) {
       const taux = Number(corps.commission);
       exiger(Number.isFinite(taux) && taux > 0 && taux <= 100, 'Taux de commission invalide.');
       const frais = Number(corps.frais);
-      exiger(Number.isFinite(frais) && frais >= 500 && frais <= 1000, 'Les frais de gestion doivent être entre 500 $ et 1 000 $ par mois.');
+      exiger(Number.isFinite(frais) && frais >= 395 && frais <= 1000, 'Les frais de gestion doivent être entre 395 $ et 1 000 $ par mois.');
       const debut = /^\d{4}-(0[1-9]|1[0-2])$/.test(corps.debut) ? corps.debut : maintenant.toLocaleDateString('fr-CA', { timeZone: 'America/Toronto' }).slice(0, 7);
       // Un champ laissé au client reste un repère ⟦…⟧ : la page de signature en fait une case à remplir.
       const champs = {
