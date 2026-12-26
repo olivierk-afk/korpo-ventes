@@ -517,6 +517,7 @@ serve(async (req) => {
         }
       }
 
+      window.KorpoRevenus?.charger();
       const { label: periodLabel, months } = getFinPeriodMonths();
       const partnerPaidStore = getFinPartnerPaidStore();
       const expensesStore = getFinExpensesStore();
@@ -553,61 +554,70 @@ serve(async (req) => {
         else totalCommRepsAPayer += cRep;
       });
 
+      // Frais de gestion et rendez-vous des setters : des revenus de plus, avec la paie des setters en coût
+      const fixes = window.KorpoRevenus?.revenus(months) || [];
+      const primes = window.KorpoRevenus?.primes(months.filter(m => m <= currentMonthStr)) || { total: 0, du: 0 };
+      const cleFixe = l => 'fixe__' + getPartnerBatchKey(l.nom, l.ym);
+      const somme = liste => liste.reduce((t, l) => t + l.montant, 0);
+      const totalFraisHt = somme(fixes.filter(l => l.type === 'frais'));
+      const totalRdvHt = somme(fixes.filter(l => l.type === 'rdv'));
+      const totalVentesHt = totalFacturableHt;
+      totalFacturableHt += totalFraisHt + totalRdvHt;
+      fixes.forEach(l => {
+        if (partnerPaidStore[cleFixe(l)]?.paid) totalEncaisseHt += l.montant;
+        else totalARecevoirPartenairesHt += l.montant;
+      });
+
       const periodExpenses = Object.values(expensesStore)
         .filter(e => e && (!months.length || months.includes(e.ym)))
         .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
       const totalExpensesHt = periodExpenses.reduce((s, e) => s + Number(e.amountHt || 0), 0);
 
-      // Profit réel conservé par Korpo = Encaissé (ou facturable HT) - Commissions reps (payées + dues) - Dépenses HT
       const totalCommRepsAll = totalCommRepsPayees + totalCommRepsAPayer;
-      const profitReelEncaisseHt = totalEncaisseHt - totalCommRepsAll - totalExpensesHt;
-      const profitProjetePeriodHt = totalFacturableHt - totalCommRepsAll - totalExpensesHt;
+      const profitReelEncaisseHt = totalEncaisseHt - totalCommRepsAll - primes.total - totalExpensesHt;
+      const profitProjetePeriodHt = totalFacturableHt - totalCommRepsAll - primes.total - totalExpensesHt;
 
       const tpsTvqPercue = Math.round(totalEncaisseHt * QC_TAX_RATE * 100) / 100;
       const tpsTvqPayeeDepenses = Math.round(totalExpensesHt * QC_TAX_RATE * 100) / 100;
       const tpsTvqNetARemettre = Math.max(0, Math.round((tpsTvqPercue - tpsTvqPayeeDepenses) * 100) / 100);
 
-      // Rendu des 5 cartes KPI Finances
+      // Le profit de la période, en un seul chiffre
       const cardsEl = document.getElementById('fin-kpi-cards');
       if (cardsEl) {
         cardsEl.innerHTML = `
-          <div class="bg-white p-4 rounded-2xl border border-emerald-200/90 shadow-xs space-y-1.5">
-            <div class="text-[11px] font-bold text-emerald-700">1. Argent encaissé (${modeTag})</div>
-            <div class="text-xl font-extrabold text-emerald-700 tabular-nums">${fmtMoney(totalEncaisseHt * taxMult)}</div>
-            <div class="text-[10.5px] text-slate-500">Reçu des partenaires (${esc(periodLabel)})</div>
-          </div>
-
-          <div class="bg-white p-4 rounded-2xl border border-sky-200/90 shadow-xs space-y-1.5">
-            <div class="text-[11px] font-bold text-sky-700">2. À recevoir partenaires (${modeTag})</div>
-            <div class="text-xl font-extrabold text-sky-800 tabular-nums">${fmtMoney(totalARecevoirPartenairesHt * taxMult)}</div>
-            <div class="text-[10.5px] text-slate-500">Factures en attente de règlement</div>
-          </div>
-
-          <div class="bg-white p-4 rounded-2xl border border-amber-200/90 shadow-xs space-y-1.5">
-            <div class="text-[11px] font-bold text-amber-700">3. Comm. à payer aux reps</div>
-            <div class="text-xl font-extrabold text-amber-700 tabular-nums">${fmtMoney(totalCommRepsAPayer)}</div>
-            <div class="text-[10.5px] text-slate-500">Déjà versées : ${fmtMoney(totalCommRepsPayees)}</div>
-          </div>
-
-          <div class="bg-white p-4 rounded-2xl border border-rose-200/90 shadow-xs space-y-1.5">
-            <div class="text-[11px] font-bold text-rose-700">4. Dépenses &amp; frais fixes (${modeTag})</div>
-            <div class="text-xl font-extrabold text-rose-700 tabular-nums">${fmtMoney(totalExpensesHt * taxMult)}</div>
-            <div class="text-[10.5px] text-slate-500">${periodExpenses.length} dépense(s) inscrite(s)</div>
-          </div>
-
-          <div class="bg-gradient-to-br from-slate-900 to-indigo-950 p-4 rounded-2xl text-white shadow-md space-y-1.5">
-            <div class="text-[11px] font-bold text-indigo-200">5. Profit réel conservé (Net)</div>
-            <div class="text-xl font-extrabold ${profitReelEncaisseHt >= 0 ? 'text-emerald-400' : 'text-rose-400'} tabular-nums">${fmtMoney(profitReelEncaisseHt)}</div>
-            <div class="text-[10.5px] text-slate-300 tabular-nums">Après encaissement total : ${fmtMoney(profitProjetePeriodHt)}</div>
-          </div>
-        `;
+          <div class="kx-fin-profit">
+            <span>Profit · ${esc(periodLabel)}</span>
+            <strong>${fmtMoney(profitProjetePeriodHt)}</strong>
+            <div>
+              <span>Revenus <b>${fmtMoney(totalFacturableHt * taxMult)}</b> ${modeTag}</span>
+              <span>Commissions <b>${fmtMoney(totalCommRepsAll + primes.total)}</b></span>
+              <span>Dépenses <b>${fmtMoney(totalExpensesHt * taxMult)}</b></span>
+            </div>
+            <small>Encaissé : ${fmtMoney(totalEncaisseHt * taxMult)} · profit sur l’encaissé : ${fmtMoney(profitReelEncaisseHt)}</small>
+          </div>`;
       }
+
+      const revEl = document.getElementById('fin-revenus');
+      if (revEl) {
+        const nbFrais = new Set(fixes.filter(l => l.type === 'frais').map(l => l.nom)).size;
+        const nbRdv = fixes.filter(l => l.type === 'rdv').length;
+        const ligne = (titre, detail, montant) => `
+          <div class="kx-fin-ligne">
+            <div><b>${titre}</b><small>${detail}</small><i><em style="width:${totalFacturableHt > 0 ? Math.round(montant / totalFacturableHt * 100) : 0}%"></em></i></div>
+            <strong>${fmtMoney(montant * taxMult)}</strong>
+          </div>`;
+        revEl.innerHTML = ligne('Commission sur les ventes', 'Ventes confirmées', totalVentesHt)
+          + ligne('Frais de gestion', `${nbFrais} entente(s) facturée(s)`, totalFraisHt)
+          + ligne('Rendez-vous setters', `${nbRdv} rendez-vous facturé(s)`, totalRdvHt);
+      }
+      const entEl = document.getElementById('fin-ententes');
+      if (entEl && !entEl.contains(document.activeElement)) entEl.innerHTML = window.KorpoRevenus?.listeEntentes() || '';
 
       const taxBanner = document.getElementById('fin-tax-cash-banner');
       if (taxBanner) {
         taxBanner.innerHTML = `
           <div class="flex flex-wrap items-center gap-4">
-            <span>🧾 <strong>Provision TPS/TVQ (14,975 %) :</strong></span>
+            <span><strong>Provision TPS/TVQ (14,975 %) :</strong></span>
             <span class="text-slate-600 tabular-nums">Perçue sur encaissements : <strong>${fmtMoney(tpsTvqPercue)}</strong></span>
             <span class="text-slate-600 tabular-nums">CTI/RTI sur dépenses : <strong>− ${fmtMoney(tpsTvqPayeeDepenses)}</strong></span>
           </div>
@@ -617,37 +627,36 @@ serve(async (req) => {
         `;
       }
 
-      // 2. Tableau Commissions partenaires & Rapprochement Wave
-      const batches = buildPartnerBatchesForMonths(months);
-      const tbodyPartners = document.getElementById('tbody-fin-partners');
-      if (tbodyPartners) {
-        if (!batches.length) {
-          tbodyPartners.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-xs text-slate-400">Aucune vente confirmée sur cette période.</td></tr>`;
-        } else {
-          tbodyPartners.innerHTML = batches.map(b => {
-            const isPaid = Boolean(b.paidInfo?.paid);
-            const safeKey = b.batchKey;
-            return `
-              <tr class="hover:bg-slate-50">
-                <td class="py-3 px-3.5">
-                  <div class="font-extrabold text-slate-900">${esc(b.entName)}</div>
-                  <div class="text-[11px] text-slate-500">${esc(formatYearMonthLabelFr(b.ym))} • Volume : ${fmtMoney0(b.salesVolume)}</div>
-                </td>
-                <td class="py-3 px-2.5 text-center font-bold text-slate-700 tabular-nums">${b.count}</td>
-                <td class="py-3 px-2.5 text-right font-extrabold text-slate-900 tabular-nums">${fmtMoney(b.grossHt)}</td>
-                <td class="py-3 px-2.5 text-right font-semibold text-slate-500 tabular-nums">${fmtMoney(b.grossTtc)}</td>
-                <td class="py-3 px-3.5 text-right">
-                  <div class="inline-flex items-center justify-end gap-1.5">
-                    
-                    <button type="button" onclick="togglePartnerBatchPaid('${escJs(safeKey)}')" class="px-3 py-1.5 text-[11px] font-extrabold rounded-xl transition cursor-pointer ${isPaid ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100'}">
-                      ${isPaid ? `✓ Encaissé (${esc(b.paidInfo.paidAt || '')})` : '⏳ Marquer encaissé'}
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            `;
-          }).join('');
-        }
+      // 2. À encaisser : une ligne par partenaire et par mois
+      const lignes = new Map();
+      const ligneDe = (nom, ym) => {
+        const cle = getPartnerBatchKey(nom, ym);
+        if (!lignes.has(cle)) lignes.set(cle, { nom, ym, ventes: 0, frais: 0, rdv: 0, cles: new Set() });
+        return lignes.get(cle);
+      };
+      buildPartnerBatchesForMonths(months).forEach(b => { const l = ligneDe(b.entName, b.ym); l.ventes += b.grossHt; l.cles.add(b.batchKey); });
+      fixes.forEach(f => { const l = ligneDe(f.nom, f.ym); l[f.type] += f.montant; l.cles.add(cleFixe(f)); });
+
+      const zonePartenaires = document.getElementById('tbody-fin-partners');
+      if (zonePartenaires) {
+        const triees = [...lignes.values()].map(l => ({ ...l, cles: [...l.cles], total: l.ventes + l.frais + l.rdv }))
+          .map(l => ({ ...l, paye: l.cles.every(k => partnerPaidStore[k]?.paid) }))
+          .sort((a, b) => Number(a.paye) - Number(b.paye) || b.ym.localeCompare(a.ym) || b.total - a.total);
+        zonePartenaires.innerHTML = triees.map(l => `
+          <div class="kx-fin-ligne">
+            <div><b>${esc(l.nom)}</b><small>${esc(formatYearMonthLabelFr(l.ym))} · ${[['Ventes', l.ventes], ['Frais', l.frais], ['Rendez-vous', l.rdv]].filter(([, v]) => v).map(([t, v]) => `${t} ${fmtMoney(v * taxMult)}`).join(' · ')}</small></div>
+            <div class="kx-fin-action"><strong>${fmtMoney(l.total * taxMult)}</strong>
+              <button type="button" class="${l.paye ? 'fait' : ''}" onclick="encaisserLigneFin('${encodeURIComponent(JSON.stringify(l.cles))}')">${l.paye ? '✓ Encaissé' : 'Encaisser'}</button></div>
+          </div>`).join('') || '<p class="py-6 text-center text-xs text-slate-400">Rien à encaisser sur cette période.</p>';
+      }
+
+      const zoneSetters = document.getElementById('fin-setters');
+      if (zoneSetters) {
+        zoneSetters.innerHTML = primes.total ? `
+          <div class="kx-fin-ligne">
+            <div><b>Setters</b><small>Gagné sur la période : ${fmtMoney(primes.total)}</small></div>
+            <div class="kx-fin-action"><strong>${fmtMoney(primes.du)}</strong><button type="button" onclick="switchTab('tab-admin-equipe')">Voir les relevés</button></div>
+          </div>` : '';
       }
 
       const waveBox = document.getElementById('fin-wave-reconcile-box');
@@ -789,6 +798,8 @@ serve(async (req) => {
             : '<span class="px-2 py-0.5 rounded-full bg-white/10 text-slate-400 text-[10px] font-semibold">Prévisionnel</span>';
         }
 
+        revHt += (window.KorpoRevenus?.revenus([ym], true) || []).reduce((s, l) => s + l.montant, 0);
+        repComm += window.KorpoRevenus?.primes([ym]).total || 0;
         const netProfit = Math.round((revHt - repComm - expHt) * 100) / 100;
         annualRev += revHt;
         annualRepComm += repComm;

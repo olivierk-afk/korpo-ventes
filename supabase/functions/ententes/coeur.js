@@ -12,18 +12,37 @@ const exiger = (ok, m, statut) => { if (!ok) throw new Refus(m, statut); };
 const champ = (v, nom, max = 200) => { const t = String(v ?? '').replace(/[⟦⟧]/g, '').replace(/\s+/g, ' ').trim(); exiger(t && t.length <= max, `Champ à remplir : ${nom}.`); return t; };
 const image = (v) => { const t = String(v || ''); exiger(t.length > 500 && t.length < 300000 && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(t), 'Signature manquante ou illisible.'); return t; };
 export const courrielValide = (c) => /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]{2,}$/.test(c);
+export const moisEnLettres = (ym) => new Date(`${ym}-15T12:00:00Z`).toLocaleDateString('fr-CA', { timeZone: 'UTC', month: 'long', year: 'numeric' });
+
+// Ce qui a été convenu : la commission et les frais ne s'appliquent que si la représentation est retenue.
+// Les ententes d'avant n'ont pas ces données : elles se lisent dans l'option cochée par le client.
+export function modalitesDe(entente) {
+  const options = (entente.signature?.choix || []).flatMap((c) => c.options);
+  const route = options.find((o) => /repr[ée]sentation/i.test(o));
+  const m = entente.documents?.[0]?.modalites || {};
+  const lu = (motif) => Number(String(route?.match(motif)?.[1] || '').replace(',', '.')) || null;
+  const avecRep = !options.length || !!route;
+  return { commission: avecRep ? m.commission ?? lu(/([\d,.]+)\s*%/) : null, frais: avecRep ? m.frais ?? lu(/(\d+)\s*\$\s*\/\s*mois/) : null, debut: m.debut || null };
+}
+
 // Crée l'entreprise si elle n'existe pas, puis remplit sa fiche sans écraser ce qui y est déjà.
 async function fichePartenaire(db, entente, maintenant) {
   const s = entente.signature, i = s.identite, voulu = String(entente.entreprise_nom).trim();
   const meme = (x) => String(x.nom).trim().toLowerCase() === voulu.toLowerCase();
   const fiche = (await db.entreprises()).find((x) => (entente.entreprise_id ? String(x.id) === String(entente.entreprise_id) : meme(x))) || await db.ajouterEntreprise(voulu);
+  const m = modalitesDe(entente);
+  const debut = m.debut || maintenant.toLocaleDateString('fr-CA', { timeZone: 'America/Toronto' }).slice(0, 7);
+  const telephone = await db.telephoneLead?.(entente.id).catch(() => '') || '';
   // Rien n'est écrit sur l'entente elle-même : une fois signée, la base la refuse. La fiche se retrouve par son nom.
   const notes = [`Entente signée le ${maintenant.toLocaleDateString('fr-CA', { timeZone: 'America/Toronto' })}`, `Nom légal : ${i.entreprise}`, `NEQ : ${i.neq}`, `RBQ : ${i.rbq}`,
-    `Adresse : ${i.adresse}`, `Signataire : ${i.nom}, ${i.titre}`, ...(s.choix || []).map((c) => `Services : ${c.options.join(', ')}`)].join('\n');
+    `Adresse : ${i.adresse}`, `Signataire : ${i.nom}, ${i.titre}`, `Début : ${moisEnLettres(debut)}`,
+    ...(m.commission ? [`Commission : ${String(m.commission).replace('.', ',')} %`] : []), ...(m.frais ? [`Frais de gestion : ${m.frais} $ par mois`] : []), ...(s.choix || []).map((c) => `Services : ${c.options.join(', ')}`)].join('\n');
   const actuel = await db.profil(fiche.nom) || {};
-  const nouveau = { contactName: i.nom, billingEmail: entente.courriel, phone: '', notes };
+  const nouveau = { contactName: i.nom, billingEmail: entente.courriel, phone: telephone, notes };
   for (const [k, v] of Object.entries(actuel)) if (v) nouveau[k] = v;
   if (actuel.notes && !actuel.notes.includes(notes)) nouveau.notes = `${actuel.notes}\n\n${notes}`;
+  // Les modalités de la dernière entente signée remplacent les précédentes
+  Object.assign(nouveau, { commission: m.commission, fraisMensuels: m.frais, debut });
   await db.enregistrerProfil(fiche.nom, { ...nouveau, updatedAt: maintenant.toISOString() });
 }
 
@@ -62,6 +81,7 @@ export async function traiter(corps, deps) {
       exiger(Number.isFinite(taux) && taux > 0 && taux <= 100, 'Taux de commission invalide.');
       const frais = Number(corps.frais);
       exiger(Number.isFinite(frais) && frais >= 500 && frais <= 1000, 'Les frais de gestion doivent être entre 500 $ et 1 000 $ par mois.');
+      const debut = /^\d{4}-(0[1-9]|1[0-2])$/.test(corps.debut) ? corps.debut : maintenant.toLocaleDateString('fr-CA', { timeZone: 'America/Toronto' }).slice(0, 7);
       // Un champ laissé au client reste un repère ⟦…⟧ : la page de signature en fait une case à remplir.
       const champs = {
         neq: saisi('neq', 20) || '⟦neq⟧', rbq: saisi('rbq', 30) || '⟦rbq⟧', adresse: saisi('adresse') || '⟦adresse⟧',
@@ -69,11 +89,15 @@ export async function traiter(corps, deps) {
         services: saisi('services', 400) || 'Tous les travaux et produits offerts par le Client',
         territoire: saisi('territoire', 300) || 'Tous les secteurs desservis par le Client',
         exclusions: saisi('exclusions', 400) || 'Aucune',
-        entreprise: entreprise.nom, courriel, commission: String(taux).replace('.', ','), frais: String(frais).replace('.', ','),
+        entreprise: entreprise.nom, courriel, commission: String(taux).replace('.', ','), frais: String(frais).replace('.', ','), debut: moisEnLettres(debut),
         date: maintenant.toLocaleDateString('fr-CA', { timeZone: 'America/Toronto', dateStyle: 'long' }),
       };
       // Les blocs de cautionnement ne partent que si la caution est demandée.
       const documents = modeles.map((m) => ({ nom: m.nom, blocs: remplir(m.blocs.filter((b) => !b.siCaution || corps.caution === true), champs) }));
+      // Le mois de début doit figurer sur ce que le client signe, même si vos documents ne le mentionnent pas
+      if (!/\{\{\s*debut\s*\}\}/.test(JSON.stringify(modeles))) documents[0].blocs.push({ type: 'texte', texte: `**Début de l’entente :** ${champs.debut}.` });
+      // Gardé avec l'entente (et dans son empreinte) pour la fiche partenaire et les finances
+      documents[0].modalites = { commission: taux, frais, debut };
       const options = blocsChoix(documents).flatMap((b) => (b.options || []).map((o) => o.nom));
       const orphelin = documents.flatMap((d) => d.blocs).flatMap((b) => [b, ...(b.items || [])]).find((b) => b.siOption && !options.includes(b.siOption));
       exiger(!orphelin, `Un bloc dépend d’une option qui n’existe plus : « ${orphelin?.siOption} ». Corrigez-le dans vos documents.`);

@@ -546,6 +546,7 @@
 
       const pStore = getPartnerProfilesStore();
       pStore[ent.nom] = {
+        ...pStore[ent.nom], // garde la commission, les frais et le début venus de l'entente
         contactName,
         billingEmail,
         phone,

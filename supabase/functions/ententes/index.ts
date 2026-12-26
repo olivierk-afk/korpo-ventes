@@ -39,6 +39,7 @@ Deno.serve(async (req: Request) => {
     ajouterEntreprise: async (nom: string) => ok(await sb.from("entreprises").insert({ nom }).select("id, nom").single()),
     profil: async (nom: string) => (ok(await sb.from("korpo_store").select("value").eq("store", "partner_profiles").eq("owner", "shared").eq("item_key", nom).maybeSingle()) as any)?.value,
     enregistrerProfil: async (nom: string, value: any) => ok(await sb.from("korpo_store").upsert({ store: "partner_profiles", owner: "shared", item_key: nom, value, updated_at: new Date().toISOString() }, { onConflict: "store,item_key,owner" })),
+    telephoneLead: async (id: string) => (ok(await sb.from("pipeline_leads").select("telephone").contains("entente_ids", JSON.stringify([String(id)])).limit(1)) as any[])?.[0]?.telephone,
     inserer: async (l: any) => ok(await sb.from("ententes").insert(l).select().single()),
     parJeton: async (h: string) => ok(await sb.from("ententes").select("*").eq("jeton_hash", h).maybeSingle()),
     maj: async (id: string, patch: any, depuis: string[]) => ok(await sb.from("ententes").update(patch).eq("id", id).in("statut", depuis).select().maybeSingle()),

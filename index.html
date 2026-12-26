@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=20261222c3" />
-  <link rel="stylesheet" href="theme.css?v=20261226a" />
+  <link rel="stylesheet" href="theme.css?v=20261226b" />
   <script>
     (function() {
       try {
@@ -59,7 +59,7 @@
   </script>
 <style>@keyframes korpoLogoSpin{from{transform:rotateY(0deg);}to{transform:rotateY(360deg);}}</style>
   <!-- Styles préparés d’avance : outils/styles.sh (en dernier, comme l’ancien Tailwind en direct) -->
-  <link rel="stylesheet" href="tailwind.css?v=20261223a" />
+  <link rel="stylesheet" href="tailwind.css?v=20261223n" />
 </head>
 <body class="bg-slate-50/90 text-slate-900 min-h-screen antialiased selection:bg-indigo-600 selection:text-white">
 
@@ -2787,83 +2787,30 @@
             <input id="fin-filter-month" type="month" onchange="renderAdminFinances()" class="hidden px-3 py-2 text-xs font-semibold bg-white border border-indigo-300 rounded-xl cursor-pointer" />
           </div>
         </div>
+        <!-- LE PROFIT DE LA PÉRIODE -->
+        <div id="fin-kpi-cards"></div>
 
-        <!-- 5 CARTES DE TRÉSORERIE EN TEMPS RÉEL -->
-        <div id="fin-kpi-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5"></div>
-
-        <!-- BARRE DE SANTÉ FINANCIÈRE & TPS/TVQ À REMETTRE -->
-        <div id="fin-tax-cash-banner" class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs flex flex-wrap items-center justify-between gap-4 text-xs"></div>
-
-        <!-- PRÉVISIONS FINANCIÈRES MENSUELLES & ANNUELLES (12 MOIS) -->
-        <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 rounded-2xl border border-indigo-500/30 p-5 sm:p-6 text-white shadow-lg space-y-5">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Prévisions 12 mois</span>
-                <h3 class="text-base font-extrabold text-white">Prévisions financières mensuelles &amp; annuelles</h3>
-              </div>
-              <p class="text-xs text-slate-300 mt-1">Combine les encaissements réels, les ventes déjà signées à venir (pipeline futur) et la projection selon les objectifs mensuels.</p>
-            </div>
-            <div id="fin-annual-summary-pill" class="sm:text-right shrink-0"></div>
-          </div>
-
-          <!-- GRAPHIQUE 12 MOIS -->
-          <div id="fin-forecast-chart" class="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-12 gap-2.5 items-end pt-3 min-h-[165px]"></div>
-
-          <!-- TABLEAU PRÉVISIONNEL MENSUEL -->
-          <div class="overflow-x-auto bg-white/5 rounded-2xl border border-white/10">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr class="border-b border-white/10 text-[11px] font-bold uppercase text-indigo-200">
-                  <th class="py-2.5 px-4">Mois</th>
-                  <th class="py-2.5 px-3">Statut</th>
-                  <th class="py-2.5 px-3 text-right">Revenus Korpo (Brut)</th>
-                  <th class="py-2.5 px-3 text-right">Comm. Reps</th>
-                  <th class="py-2.5 px-3 text-right">Dépenses &amp; Fixes</th>
-                  <th class="py-2.5 px-4 text-right text-emerald-300">Profit net Korpo</th>
-                </tr>
-              </thead>
-              <tbody id="tbody-fin-forecast" class="divide-y divide-white/10"></tbody>
-            </table>
-          </div>
+        <!-- D'OÙ VIENNENT LES REVENUS -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-3">
+          <h3 class="text-base font-extrabold text-slate-900">D'où viennent les revenus</h3>
+          <div id="fin-revenus"></div>
+          <details class="kx-fin-details">
+            <summary>Ententes et frais de gestion</summary>
+            <div id="fin-ententes"></div>
+          </details>
         </div>
 
-        <!-- GRILLE PRINCIPALE : RAPPROCHEMENT WAVE + COMMISSIONS À RECEVOIR / PAYER -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <!-- COLONNE GAUCHE (7 cols) : COMMISSIONS À RECEVOIR DES PARTENAIRES & RAPPROCHEMENT WAVE -->
-          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h3 class="text-base font-extrabold text-slate-900">Encaissements partenaires</h3>
-                <p class="text-xs text-slate-500 mt-0.5">Suivez les règlements reçus de vos partenaires (la création et le choix des factures Wave sont dans <strong>Entreprises partenaires</strong>).</p>
-              </div>
-              <button type="button" onclick="switchTab('tab-admin-entreprises')" class="px-3 py-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition shrink-0 cursor-pointer">Facturation Wave →
-              </button>
-            </div>
-
-            <!-- FACTURES / LOTS PAR ENTREPRISE PARTENAIRE -->
-            <div class="overflow-x-auto border border-slate-200/80 rounded-2xl">
-              <table class="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase text-slate-500">
-                    <th class="py-3 px-3.5">Partenaire &amp; Période</th>
-                    <th class="py-3 px-2.5 text-center">Dossiers</th>
-                    <th class="py-3 px-2.5 text-right">À recevoir (HT)</th>
-                    <th class="py-3 px-2.5 text-right">Avec taxes</th>
-                    <th class="py-3 px-3.5 text-right">Statut Wave</th>
-                  </tr>
-                </thead>
-                <tbody id="tbody-fin-partners" class="divide-y divide-slate-100"></tbody>
-              </table>
-            </div>
+        <!-- À ENCAISSER, À PAYER, DÉPENSES -->
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs space-y-4">
+          <div class="kx-fin-onglets" role="tablist">
+            <button type="button" role="tab" aria-selected="true" data-fin-onglet="encaisser">À encaisser</button>
+            <button type="button" role="tab" aria-selected="false" data-fin-onglet="payer">À payer</button>
+            <button type="button" role="tab" aria-selected="false" data-fin-onglet="depenses">Dépenses</button>
           </div>
 
-          <!-- COLONNE DROITE (5 cols) : COMMISSIONS À PAYER AUX REPRÉSENTANTS -->
-          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-4">
-            <div>
-              <h3 class="text-base font-extrabold text-slate-900">Commissions à payer</h3>
-              <p class="text-xs text-slate-500 mt-0.5">Distingue les commissions prêtes à verser (partenaire encaissé) de celles en attente d'encaissement.</p>
-            </div>
+          <div data-fin-volet="encaisser"><div id="tbody-fin-partners"></div></div>
+
+          <div data-fin-volet="payer" class="space-y-3" hidden>
 
             <div class="overflow-x-auto border border-slate-200/80 rounded-2xl">
               <table class="w-full text-left border-collapse text-xs">
@@ -2878,10 +2825,10 @@
                 <tbody id="tbody-fin-rep-payouts" class="divide-y divide-slate-100"></tbody>
               </table>
             </div>
+            <div id="fin-setters"></div>
           </div>
-        </div>
 
-        <!-- SECTION DÉPENSES & FRAIS FIXES KORPO -->
+          <div data-fin-volet="depenses" hidden>
         <div class="bg-white rounded-2xl border border-slate-200/80 p-5 sm:p-6 shadow-xs space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
@@ -2958,6 +2905,48 @@
             </table>
           </div>
         </div>
+          </div>
+        </div>
+
+        <details class="kx-fin-details kx-fin-outils">
+          <summary>Outils avancés</summary>
+          <div class="space-y-4">
+            <button type="button" onclick="switchTab('tab-admin-entreprises')" class="px-3 py-2 text-xs font-bold text-slate-700 bg-slate-100 rounded-xl cursor-pointer">Facturation Wave (Entreprises partenaires) →</button>
+            <div id="fin-tax-cash-banner" class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs flex flex-wrap items-center justify-between gap-4 text-xs"></div>
+        <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 rounded-2xl border border-indigo-500/30 p-5 sm:p-6 text-white shadow-lg space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Prévisions 12 mois</span>
+                <h3 class="text-base font-extrabold text-white">Prévisions financières mensuelles &amp; annuelles</h3>
+              </div>
+              <p class="text-xs text-slate-300 mt-1">Combine les encaissements réels, les ventes déjà signées à venir (pipeline futur) et la projection selon les objectifs mensuels.</p>
+            </div>
+            <div id="fin-annual-summary-pill" class="sm:text-right shrink-0"></div>
+          </div>
+
+          <!-- GRAPHIQUE 12 MOIS -->
+          <div id="fin-forecast-chart" class="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-12 gap-2.5 items-end pt-3 min-h-[165px]"></div>
+
+          <!-- TABLEAU PRÉVISIONNEL MENSUEL -->
+          <div class="overflow-x-auto bg-white/5 rounded-2xl border border-white/10">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-white/10 text-[11px] font-bold uppercase text-indigo-200">
+                  <th class="py-2.5 px-4">Mois</th>
+                  <th class="py-2.5 px-3">Statut</th>
+                  <th class="py-2.5 px-3 text-right">Revenus Korpo (Brut)</th>
+                  <th class="py-2.5 px-3 text-right">Commissions</th>
+                  <th class="py-2.5 px-3 text-right">Dépenses &amp; Fixes</th>
+                  <th class="py-2.5 px-4 text-right text-emerald-300">Profit net Korpo</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-fin-forecast" class="divide-y divide-white/10"></tbody>
+            </table>
+          </div>
+        </div>
+          </div>
+        </details>
       </section>
 
       <section id="tab-route" class="hidden space-y-6"></section>
@@ -3126,7 +3115,7 @@
   <script src="route-optimizer.js?v=20261221cmd8lightclean" defer></script>
   <script src="guide.js?v=20261223a" defer></script>
   <script src="js/01-socle-config-utilitaires.js?v=20261222c3" defer></script>
-  <script src="js/02-socle-synchronisation.js?v=20261222pf1" defer></script>
+  <script src="js/02-socle-synchronisation.js?v=20261223n" defer></script>
   <script src="js/03-socle-preuves-stockage.js?v=20261222c3" defer></script>
   <script src="js/04-kpi-base.js?v=20261222c3" defer></script>
   <script src="js/05-ventes-audit-corbeille.js?v=20261222c3" defer></script>
@@ -3134,7 +3123,7 @@
   <script src="js/07-app-vue-admin-vendeur.js?v=20261223a" defer></script>
   <script src="js/08-notifications-push.js?v=20261222c3" defer></script>
   <script src="js/09-telephone-rouge.js?v=20261222c3" defer></script>
-  <script src="js/10-app-connexion-navigation.js?v=20261223k" defer></script>
+  <script src="js/10-app-connexion-navigation.js?v=20261223n" defer></script>
   <script src="js/11-kpi-tableau-affichage.js?v=20261222c3" defer></script>
   <script src="js/12-objectifs-clients.js?v=20261222c3" defer></script>
   <script src="js/13-notifications-temps-reel.js?v=20261225a" defer></script>
@@ -3151,11 +3140,11 @@
   <script src="js/24-ventes-commissions-formulaire.js?v=20261222c3" defer></script>
   <script src="js/25-ventes-tableau-admin.js?v=20261222c3" defer></script>
   <script src="js/26-admin-tableau-de-bord.js?v=20261222c3" defer></script>
-  <script src="js/27-admin-releves-courriel.js?v=20261222en13" defer></script>
+  <script src="js/27-admin-releves-courriel.js?v=20261223m" defer></script>
   <script src="js/28-outils-assistant-vocal.js?v=20261223a" defer></script>
   <script src="js/29-outils-analyse-vocale.js?v=20261223a" defer></script>
-  <script src="js/30-finances.js?v=20261222c3" defer></script>
-  <script src="js/31-finances-wave.js?v=20261222c3" defer></script>
+  <script src="js/30-finances.js?v=20261223n" defer></script>
+  <script src="js/31-finances-wave.js?v=20261223n" defer></script>
   <script src="js/32-app-session.js?v=20261222c3" defer></script>
   <script src="js/33-app-filtres-periodes.js?v=20261222c3" defer></script>
   <script src="js/34-recherche-globale.js?v=20261222mb6" defer></script>
@@ -3170,7 +3159,7 @@
   <script src="js/44-photo-profil.js?v=20261222ch1" defer></script>
   <script src="js/45-taches.js?v=20261222c3" defer></script>
   <script src="js/46-periodes.js?v=20261222c3" defer></script>
-  <script src="js/47-ententes.js?v=20261223f" defer></script>
+  <script src="js/47-ententes.js?v=20261223m" defer></script>
   <script src="js/48-setters.js?v=20261222fs1" defer></script>
   <script src="js/49-fiches.js?v=20261222fi1" defer></script>
   <script src="js/50-mobile.js?v=20261223ad" defer></script>
@@ -3181,6 +3170,7 @@
   <script src="js/55-menu-bureau.js?v=20261223a" defer></script>
   <script src="js/56-pipeline.js?v=20261225a" defer></script>
   <script src="js/57-formation.js?v=20261223a" defer></script>
+  <script src="js/58-finances-revenus.js?v=20261223a" defer></script>
   <script src="js/99-demarrage.js?v=20261222c3" defer></script>
 
 

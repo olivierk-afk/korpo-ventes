@@ -20,6 +20,7 @@ const db = {
   modeles: async () => modeles,
   entreprises: async () => fiches, ajouterEntreprise: async (nom) => { const f = { id: 'f' + (fiches.length + 1), nom }; fiches.push(f); return f; },
   profil: async (nom) => profils[nom], enregistrerProfil: async (nom, v) => { profils[nom] = v; },
+  telephoneLead: async () => '418 555-0100',
   inserer: async (l) => { const x = { id: 'n' + (lignes.length + 1), code_essais: 0, code_envois: 0, ...l }; lignes.push(x); return { ...x }; },
   parJeton: async (h) => { const x = lignes.find((l) => l.jeton_hash === h); return x ? { ...x } : null; },
   maj: async (id, patch, depuis) => { const x = lignes.find((l) => l.id === id && depuis.includes(l.statut)); if (!x) return null; if (x.statut === 'signee') throw new Error('Une entente signée ne peut plus être modifiée.'); Object.assign(x, patch); return { ...x }; },
@@ -127,7 +128,7 @@ try {
 
   // Remplissage dans le document, comme un formulaire à signer
   modeles = [{ nom: 'Cases', actif: true, blocs: [{ type: 'texte', texte: 'NEQ : {{neq}} · RBQ : {{rbq}} · Adresse : {{adresse}}\nPar {{contact}}, {{titre}} ({{contact}})' }] }];
-  await traiter({ action: 'envoyer', entrepriseNom: 'Cases Essai', courriel: 'cases@essai.test', commission: 9, frais: 1000 }, deps(patron));
+  await traiter({ action: 'envoyer', entrepriseNom: 'Cases Essai', courriel: 'cases@essai.test', commission: 9, frais: 1000, debut: '2027-03' }, deps(patron));
   const jc = jetonDe(courriels.at(-1));
   cadre.src = '../signer.html?essai=cases' + heure + '#' + jc;
   await new Promise((ok) => (cadre.onload = ok));
@@ -187,6 +188,10 @@ try {
     const f = fiches.find((x) => x.nom === 'Cases Essai');
     note(!!f && profils['Cases Essai'].billingEmail === 'cases@essai.test' && profils['Cases Essai'].contactName === 'Signataire Cases' && profils['Cases Essai'].notes.includes('NEQ : 3300000000'),
       'à la signature, la fiche partenaire est créée avec les renseignements du client');
+    const p = profils['Cases Essai'];
+    note(p.commission === 9 && p.fraisMensuels === 1000 && p.debut === '2027-03' && p.phone === '418 555-0100' && p.notes.includes('Début : mars 2027'),
+      'la fiche reçoit la commission, les frais, le mois de début et le téléphone du lead');
+    note(JSON.stringify(lignes.find((l) => l.entreprise_nom === 'Cases Essai').documents).includes('mars 2027'), 'le mois de début figure sur l’entente à signer');
     note(fiches.filter((x) => x.nom === 'Cases Essai').length === 1, 'une seule fiche par entreprise');
   }
   // Plusieurs choix et conditions propres à chaque offre

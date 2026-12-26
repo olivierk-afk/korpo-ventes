@@ -46,6 +46,7 @@
         const ym = getSaleStatsMonth(v);
         if (isValidYearMonth(ym)) allYms.add(ym);
       });
+      window.KorpoRevenus?.moisAvecRevenus().forEach(ym => allYms.add(ym));
       Object.values(getFinExpensesStore()).forEach(e => {
         if (e && e.ym && isValidYearMonth(e.ym)) allYms.add(e.ym);
       });

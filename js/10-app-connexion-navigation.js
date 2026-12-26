@@ -500,6 +500,7 @@
       if (tabId === 'tab-pipeline') korpoSafe('renderPipeline', () => renderPipeline());
       if (tabId === 'tab-admin-setters') korpoSafe('renderAdminSetters', () => renderAdminSetters());
       if (tabId === 'tab-admin-equipe') korpoSafe('renderEquipeSetters', () => renderEquipeSetters());
+      if (tabId === 'tab-admin-finances') window.KorpoRevenus?.relire();
       if (tabId === 'tab-admin-finances') korpoSafe('renderAdminFinances', () => renderAdminFinances());
       if (tabId === 'tab-admin-entreprises') korpoSafe('renderAdminEntreprises', () => renderAdminEntreprises());
       if (tabId === 'tab-admin-equipe') korpoSafe('renderAdminEntreprises', () => renderAdminEntreprises());

@@ -20,6 +20,7 @@
       'korpo_wave_company_seq_v1':      { store: 'wave_company_seq',     shared: true,  type: 'map' },
       'korpo_fin_expenses_v1':          { store: 'fin_expenses',         shared: true,  type: 'map' },
       'korpo_fin_partner_paid_v1':      { store: 'fin_partner_paid',     shared: true,  type: 'map' },
+      'korpo_fin_entente_fin_v1':       { store: 'fin_entente_fin',      shared: true,  type: 'map' },
       'korpo_archived_reps_v1':         { store: 'archived_reps',        shared: true,  type: 'map' },
       'korpo_archived_entreprises_v1':  { store: 'archived_entreprises', shared: true,  type: 'map' },
       'korpo_partner_profiles_v1':      { store: 'partner_profiles',     shared: true,  type: 'map' },

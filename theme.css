@@ -1146,7 +1146,7 @@ html #tab-outils > .grid > button > span:nth-child(3) { line-height: 1.35; }
 /* ===================================================================== */
 @media (max-width: 1023px) {
   /* Barre du bas sombre, la même pour le vendeur et la direction */
-  html body:not(.kx-mob) #mobile-bottom-nav { left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)) !important; padding: .4rem !important; border: 0 !important; border-radius: 999px; background: rgba(36,36,38,.93) !important; box-shadow: 0 12px 28px -12px rgba(0,0,0,.6) !important; }
+  html body:not(.kx-mob) #mobile-bottom-nav { inset: auto 0 0; bottom: 0 !important; padding: 0 6px env(safe-area-inset-bottom) !important; border: 0 !important; border-top: 1px solid var(--border-strong, var(--border)) !important; border-radius: 0; background: var(--bg-card) !important; box-shadow: none !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
   html body:not(.kx-mob) #mobile-bottom-nav-grid { align-items: center; gap: 0; }
   html body:not(.kx-mob) #mobile-bottom-nav #mobile-bottom-nav-grid > button:not(.kx-plus) { height: 50px; padding: 0; gap: .15rem; border: 0 !important; border-radius: 999px !important; font-size: 10px; font-weight: 500; background: transparent !important; color: rgba(255,255,255,.6) !important; box-shadow: none !important; }
   html body:not(.kx-mob) #mobile-bottom-nav #mobile-bottom-nav-grid > button.bg-indigo-600 { color: #ffd65a !important; background: rgba(255,255,255,.1) !important; }
@@ -1594,3 +1594,29 @@ html body .kx-menu-equipe { display: none; }
 html body.kx-nav5:not(.kx-mob) .kx-menu-equipe { display: flex; }
 /* Vue Admin avec la barre du bas : ces pages s'ouvrent par son bouton « Admin » */
 html body.kx-nav5.kx-admin-bas :is(.kx-menu-direction, .kx-menu-equipe) { display: none; }
+/* Finances allégées */
+html body .kx-fin-profit { display: grid; gap: .25rem; padding: 1.25rem; border-radius: 1.5rem; background: #242426; color: #fff; }
+html body .kx-fin-profit strong { font-size: 2.5rem; line-height: 1.1; color: #ffd65a; font-variant-numeric: tabular-nums; }
+html body .kx-fin-profit div { display: flex; flex-wrap: wrap; gap: .25rem 1.1rem; color: #c9c7c0; font-size: .9rem; }
+html body .kx-fin-profit small { color: #9c998f; }
+html body .kx-fin-ligne { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .7rem 0; border-top: 1px solid var(--border); }
+html body .kx-fin-ligne > div:first-child { flex: 1; min-width: 0; }
+html body .kx-fin-ligne b, html body .kx-fin-entente b { display: block; }
+html body .kx-fin-ligne small, html body .kx-fin-entente small { display: block; font-size: .75rem; opacity: .7; }
+html body .kx-fin-ligne i { display: block; height: 6px; margin-top: .35rem; border-radius: 9px; background: rgba(120,116,100,.14); overflow: hidden; }
+html body .kx-fin-ligne em { display: block; height: 100%; background: #ffd65a; }
+html body .kx-fin-ligne strong { white-space: nowrap; font-variant-numeric: tabular-nums; }
+html body .kx-fin-action { display: flex; flex-direction: column; align-items: flex-end; gap: .35rem; }
+html body .kx-fin-action button { padding: .4rem .85rem; border: 0; border-radius: 99px; background: #242426; color: #fff; font-size: .75rem; font-weight: 800; cursor: pointer; }
+html body .kx-fin-action button.fait { background: rgba(120,116,100,.14); color: inherit; }
+html.dark body .kx-fin-action button:not(.fait) { background: #ffd65a; color: #242426; }
+html body .kx-fin-onglets { display: flex; gap: .25rem; padding: .25rem; border-radius: 99px; background: rgba(120,116,100,.12); }
+html body .kx-fin-onglets button { flex: 1; padding: .55rem; border: 0; border-radius: 99px; background: none; color: inherit; font-weight: 800; font-size: .85rem; cursor: pointer; }
+html body .kx-fin-onglets button[aria-selected=true] { background: #ffd65a; color: #242426; }
+html body [data-fin-volet][hidden] { display: none !important; }
+html body .kx-fin-details > summary { cursor: pointer; font-weight: 800; font-size: .9rem; padding: .5rem 0; }
+html body .kx-fin-outils > summary { padding: 1rem 1.25rem; border-radius: 1.25rem; border: 1px solid var(--border); background: var(--bg-card); margin-bottom: .75rem; }
+html body .kx-fin-entente { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .6rem 0; border-top: 1px solid var(--border); }
+html body .kx-fin-entente select { padding: .45rem .7rem; border-radius: 99px; border: 1px solid var(--border); background: var(--bg-card); color: inherit; font-size: .8rem; font-weight: 700; }
+@media (max-width: 640px) { html body [data-fin-volet="depenses"] .shrink-0:has(> .inline-flex) { flex-shrink: 1; min-width: 0; width: 100%; } html body [data-fin-volet="depenses"] .shrink-0 > .inline-flex { display: flex; flex-wrap: wrap; width: 100%; } html body #fin-recurring-target-month { flex: 1 1 9rem; min-width: 0; } }
+@media (max-width: 640px) { html body [data-fin-volet="depenses"] table :is(th, td):is(:nth-child(2), :nth-child(4), :nth-child(5), :nth-child(6)) { display: none; } html body [data-fin-volet="depenses"] table :is(th, td) { padding-left: .4rem !important; padding-right: .4rem !important; } html body [data-fin-volet="depenses"] table th:last-child { font-size: 0 !important; } }

@@ -74,6 +74,11 @@ window.openEntentes = async (entId) => {
     <input id="ent-commission" type="number" min="0.1" max="100" step="0.1" placeholder="À inscrire" required>
     <label for="ent-frais">Frais de gestion par mois ($)</label>
     <input id="ent-frais" type="number" min="500" max="1000" step="25" value="500" placeholder="Entre 500 et 1 000" required>
+    <label for="ent-debut">Début de l’entente</label>
+    <select id="ent-debut">${Array.from({ length: 13 }, (_, n) => {
+      const d = new Date(new Date().getFullYear(), new Date().getMonth() + n, 15);
+      return `<option value="${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}">${esc(d.toLocaleDateString('fr-CA', { month: 'long', year: 'numeric' }))}</option>`;
+    }).join('')}</select>
     <label class="kx-coche"><input id="ent-caution" type="checkbox" checked> Demander une caution personnelle</label>
     <details class="kx-details"><summary>Services, territoire et exclusions</summary>
       ${CHAMPS_ENTENTE.map(([k, etiquette, defaut]) => `<label for="ent-${k}">${etiquette}</label><input id="ent-${k}" type="text" value="${esc(defaut)}">`).join('')}
@@ -93,7 +98,7 @@ window.envoyerEntente = async (entId) => {
   bouton.disabled = true;
   bouton.textContent = 'Envoi en cours…';
   const infos = Object.fromEntries(CHAMPS_ENTENTE.map(([k]) => [k, document.getElementById('ent-' + k).value.trim()]));
-  const r = await appelEntentes({ action: 'envoyer', entrepriseId: entId || null, entrepriseNom: document.getElementById('ent-nom')?.value.trim(), infos, frais, courriel, commission: Number(document.getElementById('ent-commission').value), caution: document.getElementById('ent-caution').checked });
+  const r = await appelEntentes({ action: 'envoyer', entrepriseId: entId || null, entrepriseNom: document.getElementById('ent-nom')?.value.trim(), infos, frais, debut: document.getElementById('ent-debut').value, courriel, commission: Number(document.getElementById('ent-commission').value), caution: document.getElementById('ent-caution').checked });
   bouton.disabled = false;
   bouton.textContent = 'Envoyer les documents à signer';
   if (!r?.ok) return direEntente(r?.erreur || 'Envoi impossible.', true);
