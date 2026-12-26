@@ -871,16 +871,16 @@ body.kx-fiche-ouverte { overflow: hidden; }
   body.kx-mob #kx-rdv:not(.mb-ouvert), body.kx-mob #kx-todo-count { display: none !important; }
   body.kx-mob .kx-photo-cam { width: 1.35rem; height: 1.35rem; }
 
-  /* Barre du bas : pilule sombre, « + » au centre */
-  html body.kx-mob #mobile-bottom-nav { left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom)); padding: .4rem !important; border: 0 !important; border-radius: 999px; background: rgba(36,36,38,.93) !important; box-shadow: 0 12px 28px -12px rgba(0,0,0,.6); }
-  body.kx-nav5 #mb-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 66px minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 0; }
-  /* Pastille de l'onglet choisi : bien arrondie et contenue dans la barre */
-  html body.kx-nav5 #mobile-bottom-nav #mb-nav button:not(.kx-plus) { width: 100%; min-width: 0; height: 50px; min-height: 0; margin: 0; padding: 0; border: 0 !important; border-radius: 999px !important; font-size: 10px; letter-spacing: -.01em; }
-  html body.kx-nav5 #mb-nav button { background: transparent !important; color: rgba(255,255,255,.6) !important; gap: .15rem; font-weight: 500; box-shadow: none !important; }
-  /* Assez précis pour passer devant la règle générale de la barre : sinon jaune sur jaune en mode sombre */
-  html body.kx-nav5 #mobile-bottom-nav #mb-nav button.bg-indigo-600 { color: #ffd65a !important; background: rgba(255,255,255,.1) !important; }
-  html body.kx-nav5 #mb-nav button.kx-plus { width: 58px; height: 58px; margin: 0; background: #ffd65a !important; color: #242426 !important; box-shadow: none !important; }
-  html body.kx-nav5 #mb-nav .kx-nav-badge { background: #ff5a4f; color: #fff; right: .6rem; }
+  /* Barre du bas : claire, collée au bas de l'écran, la même que dans le CRM */
+  html body.kx-mob #mobile-bottom-nav { inset: auto 0 0; bottom: 0 !important; padding: 0 6px env(safe-area-inset-bottom) !important; border: 0 !important; border-top: 1px solid var(--border-strong, var(--border)) !important; border-radius: 0; background: var(--bg-card) !important; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  body.kx-nav5 #mb-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; justify-items: center; gap: 0; }
+  html body.kx-nav5 #mobile-bottom-nav #mb-nav button:not(.kx-plus) { width: 100%; min-width: 0; height: 58px; min-height: 0; margin: 0; padding: 0; border: 0 !important; border-radius: 0 !important; font-size: 11px; }
+  html body.kx-nav5 #mb-nav button { background: transparent !important; color: var(--text-secondary) !important; gap: .2rem; font-weight: 500; box-shadow: none !important; }
+  /* Assez précis pour passer devant la règle générale de la barre, en clair comme en sombre */
+  html body.kx-nav5 #mobile-bottom-nav #mb-nav button.bg-indigo-600 { color: var(--text-primary) !important; background: transparent !important; font-weight: 700; }
+  html body.kx-nav5 #mb-nav button.bg-indigo-600::before { content: ''; position: absolute; top: -1px; width: 32px; height: 3px; border-radius: 0 0 3px 3px; background: #ffd65a; }
+  html body.kx-nav5 #mb-nav button.kx-plus { width: 46px; height: 46px; margin: 0; border-radius: 14px !important; background: #ffd65a !important; color: #242426 !important; box-shadow: none !important; }
+  html body.kx-nav5 #mb-nav .kx-nav-badge { background: #d92d20; color: #fff; top: .3rem; right: .6rem; }
   body.kx-nav5.mb-chat #mobile-bottom-nav { z-index: 50; }
 
   /* Écrans */

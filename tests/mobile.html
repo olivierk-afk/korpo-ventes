@@ -111,11 +111,11 @@ iframe{display:block;border:0;width:390px;height:min(780px,calc(100vh - 70px))}
     d.querySelector('#global-client-search-results [data-nav-sale-id]')?.click(); await pause(700);
     note(!!d.getElementById('vente-edit-id').value && vu(d.getElementById('form-new-vente')), 'recherche : toucher un résultat ouvre le dossier');
     w.closeSaleDrawer?.(); d.getElementById('sale-drawer-backdrop').classList.add('hidden'); await pause(400); }
-  // La pastille de l'onglet choisi reste dans la barre, arrondie, et le texte tient dedans
+  // La barre est collée au bas ; l’onglet choisi porte un trait et son texte tient dedans
   for (const id of ['tab-overview', 'tab-mes-ventes', 'tab-classement']) {
     w.switchTab(id); await pause(400);
     const b = d.querySelector('#mb-nav button.bg-indigo-600'), r = b.getBoundingClientRect(), nav = d.getElementById('mobile-bottom-nav').getBoundingClientRect();
-    note(r.top >= nav.top - 1 && r.bottom <= nav.bottom + 1 && r.left >= nav.left - 1 && r.right <= nav.right + 1 && b.scrollWidth <= b.clientWidth + 1 && parseFloat(w.getComputedStyle(b).borderTopLeftRadius) >= 20, 'pastille contenue et arrondie : ' + id);
+    note(r.top >= nav.top - 1 && r.bottom <= nav.bottom + 1 && r.left >= nav.left - 1 && r.right <= nav.right + 1 && b.scrollWidth <= b.clientWidth + 1 && w.getComputedStyle(b, '::before').height === '3px' && Math.abs(nav.bottom - w.innerHeight) < 2, 'barre collée au bas, onglet marqué d’un trait : ' + id);
   }
   w.switchTab('tab-overview'); await pause(400);
   nav('tab-mes-ventes').click(); await pause(700);
