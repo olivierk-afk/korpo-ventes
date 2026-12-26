@@ -57,7 +57,7 @@
       return null;
     }
 
-    function parseSheetNameToYm(sheetName, fallbackYear = '2026') {
+    function parseSheetNameToYm(sheetName, fallbackYear = String(new Date().getFullYear())) {
       const s = String(sheetName || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
       if (/^\d{4}-(0[1-9]|1[0-2])$/.test(s)) return s;
       const yearMatch = s.match(/(20\d{2})/);
@@ -81,7 +81,7 @@
       return isNaN(n) ? 0 : Math.round(n * 100) / 100;
     }
 
-    function parseCondensedSheetToRecords(aoa, sheetName, fallbackYear = '2026') {
+    function parseCondensedSheetToRecords(aoa, sheetName, fallbackYear = String(new Date().getFullYear())) {
       const map = new Map(); // key: `${ym}__${rep}` -> { ym, rep, booke, rdv, ots, suivi, dollars }
       const getRec = (ym, rep) => {
         const k = `${ym}__${rep}`;
@@ -289,7 +289,7 @@
 
       try {
         const ext = file.name.split('.').pop().toLowerCase();
-        const selYear = document.getElementById('kpi-import-default-year')?.value || '2026';
+        const selYear = document.getElementById('kpi-import-default-year')?.value || String(new Date().getFullYear());
         const fileYearMatch = file.name.match(/(20\d{2})/);
         const fallbackYear = fileYearMatch ? fileYearMatch[1] : selYear;
 
