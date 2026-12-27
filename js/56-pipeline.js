@@ -66,7 +66,7 @@
     champ.addEventListener('blur', () => finir(true));
   }
   const ACTIVITES = ['Appel', 'Rencontre', 'Courriel', 'Relance'];
-  const SOURCES = ['Publicité Meta', 'Référence', 'Site web', 'Essai du CRM', 'Appel direct', 'Autre'];
+  const SOURCES = ['Publicité Meta', 'Facebook', 'Référence', 'Site web', 'Essai du CRM', 'Appel direct', 'Autre'];
   const INACTIF = 14; // jours sans modification avant de signaler la carte
   const $ = (id) => document.getElementById(id);
   const e = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -632,15 +632,13 @@
 
   async function renderPipeline() {
     if (!permis()) return;
-    const { data, error } = await sb.from('pipeline_leads').select('*').order('maj_le', { ascending: false });
+    // Les quatre lectures partent ensemble : à la file, chaque geste attendait quatre allers-retours
+    const [{ data, error }] = await Promise.all([sb.from('pipeline_leads').select('*').order('maj_le', { ascending: false }), lireTitres(), lireScript(), lireEntentes()]);
     if (error) {
       $('pipe-kanban').innerHTML = `<p class="kx-pipe-vide">Le pipeline n’est pas encore disponible : ${e(error.message)}</p>`;
       return;
     }
     leads = data || [];
-    await lireTitres();
-    await lireScript();
-    await lireEntentes();
     await suivreSignatures();
     dessiner();
   }
