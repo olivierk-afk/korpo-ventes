@@ -1502,7 +1502,7 @@ html body:not(:has(:is(#tab-overview, #tab-mes-ventes, #tab-admin-ventes):not(.h
 @media (max-width: 1023px) { html body.kx-clavier #chat-modal-backdrop > .chat-shell { height: 100% !important; padding-bottom: 0 !important; } html body.kx-clavier #mobile-bottom-nav { display: none !important; } }
 /* Page du client : la colonne de gauche garde le dossier, le centre sert à agir */
 @media (min-width: 1024px) { html body .kx-pipe-deux { grid-template-columns: 19rem minmax(0, 1fr); } }
-@media (max-width: 1023px) { html body .kx-pipe-deux { display: flex; flex-direction: column; align-items: stretch; } html body .kx-pipe-deux > :is(aside, div) { display: contents; } html body .kx-pipe-deux > * > * { order: 7; } html body .kx-pipe-deux .kx-pipe-conseil { order: 1; } html body .kx-pipe-deux aside > :nth-child(2) { order: 2; } html body .kx-pipe-deux div > section:not(.kx-pipe-conseil) { order: 3; } html body .kx-pipe-deux .kx-pipe-entente { order: 4; } html body .kx-pipe-deux aside > :first-child { order: 5; } html body .kx-pipe-deux .kx-pipe-recherche { order: 6; } }
+@media (max-width: 1023px) { html body .kx-pipe-deux { display: flex; flex-direction: column; align-items: stretch; } html body .kx-pipe-deux > :is(aside, div) { display: contents; } html body .kx-pipe-deux > * > * { order: 7; } html body .kx-pipe-deux .kx-pipe-conseil { order: 1; } html body .kx-pipe-deux aside > * { order: 5; } html body .kx-pipe-deux aside > :first-child { order: 2; } html body .kx-pipe-deux div > section:not(.kx-pipe-conseil) { order: 3; } html body .kx-pipe-deux .kx-pipe-entente { order: 4; } html body .kx-pipe-deux div > .kx-rapide { order: 3; } html body .kx-pipe-deux .kx-pipe-recherche { order: 6; } }
 html body .kx-pipe-conseil { border-color: var(--border); gap: .5rem; }
 html body .kx-pipe-conseil .idee { display: grid; gap: .5rem; padding-top: .6rem; border-top: 1px solid var(--border); }
 html body .kx-pipe-conseil summary { font-size: .78rem; font-weight: 700; cursor: pointer; }
@@ -1620,3 +1620,42 @@ html body .kx-fin-entente { display: flex; flex-wrap: wrap; align-items: center;
 html body .kx-fin-entente select { padding: .45rem .7rem; border-radius: 99px; border: 1px solid var(--border); background: var(--bg-card); color: inherit; font-size: .8rem; font-weight: 700; }
 @media (max-width: 640px) { html body [data-fin-volet="depenses"] .shrink-0:has(> .inline-flex) { flex-shrink: 1; min-width: 0; width: 100%; } html body [data-fin-volet="depenses"] .shrink-0 > .inline-flex { display: flex; flex-wrap: wrap; width: 100%; } html body #fin-recurring-target-month { flex: 1 1 9rem; min-width: 0; } }
 @media (max-width: 640px) { html body [data-fin-volet="depenses"] table :is(th, td):is(:nth-child(2), :nth-child(4), :nth-child(5), :nth-child(6)) { display: none; } html body [data-fin-volet="depenses"] table :is(th, td) { padding-left: .4rem !important; padding-right: .4rem !important; } html body [data-fin-volet="depenses"] table th:last-child { font-size: 0 !important; } }
+
+/* Pipeline comme le CRM : raccourcis dans les onglets, rendez-vous, fenêtre d'écriture */
+html body .kx-pipe-onglets .kx-rapide { display: contents; }
+html body .kx-pipe-bloc .kx-pipe-onglets .kx-rapide > button { min-height: 2.75rem; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; box-shadow: none; }
+html body .kx-pipe-onglets .kx-rapide > .kx-groupe { align-self: center; margin-left: .6rem; padding: 0 .4rem 0 .9rem; border-left: 1px solid var(--border-strong); font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
+html body .kx-pipe-bloc .lien-courriel { padding: 0; min-height: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; overflow-wrap: anywhere; }
+html body .kx-pipe-rdv { margin: 0; padding: .7rem .9rem; border-radius: .8rem; background: var(--bg-muted); font-size: .85rem; }
+html body .kx-pipe-quand.trois { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); }
+@media (max-width: 640px) { html body .kx-pipe-quand.trois { grid-template-columns: 1fr 1fr; } html body .kx-pipe-quand.trois > :first-child { grid-column: 1 / -1; } }
+#pipe-message { width: min(38rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); padding: 0; border: 0; border-radius: 1.5rem; overflow: hidden; background: var(--bg-card); color: var(--text-primary); }
+#pipe-message::backdrop { background: rgba(20,20,22,.6); }
+html body .kx-message { display: flex; flex-direction: column; height: min(44rem, calc(100dvh - 1.5rem)); }
+html body .kx-message header { flex: none; display: flex; align-items: center; gap: .8rem; padding: .9rem 1rem; }
+html body .kx-message h3 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+html body .kx-message header button { width: 2.75rem; height: 2.75rem; border: 0; border-radius: 999px; background: var(--bg-muted); color: inherit; cursor: pointer; }
+html body .kx-message .corps { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 1.1rem; overflow-y: auto; overscroll-behavior: contain; }
+html body .kx-message .ligne { flex: none; display: flex; align-items: center; gap: .3rem .7rem; min-height: 3rem; border-bottom: 1px solid var(--border-strong); font-size: 1rem; }
+html body .kx-message .ligne > span { flex: none; width: 4rem; font-size: .88rem; font-weight: 500; color: var(--text-muted); }
+html body .kx-message .ligne small { min-width: 0; font-size: .92rem; color: var(--text-muted); overflow-wrap: anywhere; }
+html body .kx-message :is(input:not([type="file"]), select, textarea) { flex: 1; min-width: 0; width: 100%; min-height: 2.9rem; padding: 0; border: 0; border-radius: 0; background-color: transparent; color: var(--text-primary); font: inherit; font-size: 16px; box-shadow: none; }
+html body .kx-message :is(input:not([type="file"]), select) { border: 0 !important; background-color: transparent !important; box-shadow: none !important; }
+html body .kx-message textarea { flex: 1 0 11rem; padding: 1rem 0; line-height: 1.55; resize: none; outline: none; }
+html body .kx-format { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; padding: .5rem 0; border-bottom: 1px solid var(--border); }
+html body .kx-format :is(button, .kx-joindre) { min-width: 2.4rem; min-height: 2.4rem; padding: 0 .5rem; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: .6rem; background: var(--bg-muted); color: inherit; font-size: .85rem; cursor: pointer; }
+html body .kx-format .kx-joindre { margin-left: auto; font-weight: 700; }
+html body .kx-editeur { flex: 1 0 11rem; padding: 1rem 0; line-height: 1.55; outline: none; overflow-wrap: anywhere; }
+html body .kx-editeur ul { list-style: disc; padding-left: 1.3rem; }
+html body .kx-editeur ol { list-style: decimal; padding-left: 1.3rem; }
+html body .kx-editeur a { text-decoration: underline; }
+html body .kx-pieces { display: flex; flex-wrap: wrap; gap: .4rem; padding-bottom: .5rem; font-size: .8rem; }
+html body .kx-pieces span { display: inline-flex; align-items: center; gap: .35rem; padding: .25rem .6rem; border-radius: 999px; background: var(--bg-muted); }
+html body .kx-pieces button { border: 0; background: none; color: inherit; cursor: pointer; }
+html body .kx-message footer { flex: none; display: grid; gap: .5rem; padding: .8rem 1rem calc(.9rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--border-strong); }
+html body .kx-message :is(.envoyer, .fait) { display: flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0 1rem; border: 1px solid var(--border-strong); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+html body .kx-message .envoyer { background: #ffd65a; border-color: transparent; color: #242426; }
+@media (max-width: 767px) { #pipe-message { position: fixed; inset: var(--haut, 0px) auto auto 0; width: 100vw; max-width: none; height: var(--vue, 100dvh); max-height: none; margin: 0; border-radius: 0; }
+  html body .kx-message footer { grid-template-columns: 1fr 1fr; } html body .kx-message footer > .envoyer, html body .kx-message footer > .kx-mot { grid-column: 1 / -1; } html body .kx-message footer :is(.envoyer, .fait) { min-height: 2.75rem; padding: .3rem .6rem; font-size: .85rem; text-align: center; } html body .kx-message { height: 100%; } }
+html body .kx-message .kx-mot { margin: 0; font-size: .85rem; font-weight: 700; text-align: center; color: #c0392b; }
+html body .kx-message .kx-mot:empty { display: none; }

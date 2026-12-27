@@ -84,7 +84,7 @@
   const enRecherche = new Set(); // leads dont la recherche en ligne est en cours
   let ententes = [], pourLead = null; // pourLead : le lead dont on prépare l'entente
   let toutLire = false;
-  let modele = null; // modèle de relance choisi sur la page
+  const messages = {}; // texto ou courriel commencé, gardé si la fenêtre se ferme
   const conseils = new Map(); // suggestion de l'assistant par lead, le temps de la visite (null : en cours)
 
   // La prochaine activité : en retard, aujourd'hui, plus tard, ou aucune (à corriger)
@@ -93,8 +93,8 @@
     if (!l.relance_le) return l.etape === 'service' ? ['faite', 'Client en service'] : ['manque', 'Aucune activité prévue'];
     const aujourdhui = localYmd(new Date()), quoi = l.activite || 'Relance';
     if (l.relance_le < aujourdhui) return ['retard', `${quoi} en retard · ${jour(l.relance_le + 'T12:00:00')}`];
-    if (l.relance_le === aujourdhui) return ['jour', `${quoi} aujourd’hui${heureDite(l.relance_heure)}`];
-    return ['prevue', `${quoi} · ${jour(l.relance_le + 'T12:00:00')}${heureDite(l.relance_heure)}`];
+    if (l.relance_le === aujourdhui) return ['jour', `${quoi} aujourd’hui${heureDite(l.relance_heure)}${jusqua(l)}`];
+    return ['prevue', `${quoi} · ${jour(l.relance_le + 'T12:00:00')}${heureDite(l.relance_heure)}${jusqua(l)}`];
   }
   const aFaire = (l) => !['service', 'perdu'].includes(l.etape) && ['retard', 'jour'].includes(activite(l)[0]);
   const stagne = (l) => !['service', 'perdu'].includes(l.etape) && jours(l.maj_le) >= INACTIF;
@@ -115,7 +115,7 @@
 
   // ---------- La page d'un client : tout ce qui s'est passé depuis le début ----------
   const quand = (d) => new Date(d).toLocaleString('fr-CA', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  const ONGLETS = [['note', 'Note'], ['appel', 'Appel'], ['courriel', 'Courriel']];
+  const ONGLETS = [['note', 'Note'], ['appel', 'Appel'], ['rdv', 'Rendez-vous']];
   const FILTRES = [['tout', 'Tout'], ['entente', 'Ententes'], ['activite', 'Activités'], ['appel', 'Appels'], ['courriel', 'Courriels'], ['note', 'Notes'], ['changement', 'Changements']];
   const TITRES = { note: 'Note', courriel: 'Courriel', texto: 'Texto', recherche: 'Recherche en ligne sur l’entreprise' };
   const lier = (t) => e(t).replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
@@ -284,30 +284,208 @@
     const champs = {
       prenom: String(l.contact || '').trim().split(/\s+/)[0] || '[prénom]', entreprise: l.entreprise, moi: currentProfile?.nom || '[votre nom]',
       numero: numero() || '[votre numéro]', courriel: currentProfile?.courriel || '[votre courriel]',
-      date: l.relance_le ? new Date(l.relance_le + 'T12:00:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }) : '[date du rendez-vous]'
+      date: l.relance_le ? new Date(l.relance_le + 'T12:00:00').toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long' }) + heureDite(l.relance_heure) : '[date du rendez-vous]'
     };
     return gabarit.replace(/\{(\w+)\}/g, (tout, c) => champs[c] ?? tout);
   }
 
-  // Sans choix : le prochain courriel de la cadence qui n'a pas encore été envoyé
-  const modeleChoisi = (l) => modele ?? (MODELES.find((m) => !m.texto && !(l.historique || []).some((h) => h.modele === m.cle))?.cle || '');
-  const lienEnvoi = (l, texto, objet, texte) => (texto
-    ? `sms:${String(l.telephone || '').replace(/[^\d+]/g, '')}?body=${encodeURIComponent(texte)}`
-    : `mailto:${encodeURIComponent(l.courriel || '').replace('%40', '@')}?subject=${encodeURIComponent(objet)}&body=${encodeURIComponent(texte)}`);
+  // ---------- Écrire : une fenêtre pour le texto et le courriel, comme dans le CRM ----------
+  const lienEnvoi = (l, texto, adresse, objet, texte) => (texto
+    ? `sms:${String(l.telephone || '').replace(/[^\d+]/g, '')}?&body=${encodeURIComponent(texte)}`
+    : `mailto:${encodeURIComponent(adresse).replace('%40', '@')}?subject=${encodeURIComponent(objet)}&body=${encodeURIComponent(texte)}`);
+  const FORMATS = [['bold', 'Gras', '<b>G</b>'], ['italic', 'Italique', '<i>I</i>'], ['underline', 'Souligné', '<u>S</u>'], ['insertUnorderedList', 'Liste à puces', '• —'], ['insertOrderedList', 'Liste numérotée', '1. —'], ['createLink', 'Lien', '🔗'], ['removeFormat', 'Effacer la mise en forme', '⌫']];
+  const enHtml = (t) => e(t).replace(/\n/g, '<br>');
+  // Seule la mise en forme reste : un texte collé n'apporte ni image ni script
+  const PERMIS = ['B', 'STRONG', 'I', 'EM', 'U', 'UL', 'OL', 'LI', 'A', 'BR', 'DIV', 'P'];
+  function propre(html) {
+    const corps = new DOMParser().parseFromString(String(html), 'text/html').body;
+    const nettoyer = (noeud) => [...noeud.children].forEach((x) => {
+      nettoyer(x);
+      if (/^(SCRIPT|STYLE)$/.test(x.tagName)) return x.remove();
+      if (!PERMIS.includes(x.tagName)) return x.replaceWith(...x.childNodes);
+      const href = x.getAttribute('href');
+      [...x.attributes].forEach((a) => x.removeAttribute(a.name));
+      if (x.tagName === 'A' && /^(https?:\/\/|mailto:)/i.test(href || '')) x.setAttribute('href', href);
+    });
+    nettoyer(corps);
+    return corps.innerHTML;
+  }
+  const poids = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1).replace('.', ',')} Mo` : `${Math.max(1, Math.round(n / 1e3))} Ko`);
+  const enBase64 = (f) => new Promise((ok, non) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = non; r.readAsDataURL(f); });
 
-  function saisieCourriel(l) {
-    const cle = modeleChoisi(l), m = MODELES.find((x) => x.cle === cle);
-    const garde = (nom, defaut) => brouillons[`${ouvert}:${nom}`] ?? defaut;
-    const objet = garde('objet', m && !m.texto ? remplir(m.objet, l) : '');
-    const texte = garde('courriel', m ? remplir(m.texte + (m.texto ? '' : SIGNATURE), l) : '');
-    const joignable = m?.texto ? l.telephone : l.courriel;
-    return `<form data-courriel>
-      <label>Modèle<select name="modele"><option value="">Aucun modèle</option>${MODELES.map((x) => `<option value="${x.cle}"${x.cle === cle ? ' selected' : ''}>${x.nom}</option>`).join('')}</select></label>
-      <label>Mon numéro (retenu sur cet appareil)<input name="numero" type="tel" value="${e(numero())}"></label>
-      ${m?.texto ? '' : `<label>Objet<input name="objet" maxlength="200" value="${e(objet)}"></label>`}
-      <label>Message<textarea name="courriel" rows="12" maxlength="3000">${e(texte)}</textarea></label>
-      <div class="kx-pipe-avenir">${joignable ? `<a data-envoi href="${e(lienEnvoi(l, m?.texto, objet, texte))}">${m?.texto ? 'Ouvrir le texto' : 'Ouvrir ma messagerie'}</a>` : `<span>Ajoutez ${m?.texto ? 'un téléphone' : 'un courriel'} à la fiche pour l’envoyer.</span>`}
-        <button type="button" data-copier>Copier le message</button><button type="submit">Marquer comme envoyé</button></div></form>`;
+  // La même règle que la fonction d’envoi : une adresse Korpo écrit en son nom, sinon l’adresse générale
+  const expediteur = () => (/@korposolutions\.com$/i.test(currentProfile?.courriel || '') ? currentProfile.courriel : 'commissions@korposolutions.com');
+  function ecrire(l, genre, voulu) {
+    if (!l || l.ne_pas_appeler) return;
+    const sms = genre === 'texto', cle = `${l.id}:${genre}`;
+    const liste = MODELES.filter((m) => Boolean(m.texto) === sms);
+    // Pendant la relance, le prochain courriel de la cadence est déjà rempli
+    const suivant = voulu ?? (sms || !enRelance(l) ? '' : liste.find((m) => !(l.historique || []).some((h) => h.modele === m.cle))?.cle || '');
+    const contenu = (c) => {
+      const m = liste.find((x) => x.cle === c);
+      const texte = remplir((m ? m.texte : 'Bonjour {prenom},\n\n') + (sms ? '' : SIGNATURE), l);
+      return { modele: c, objet: m ? remplir(m.objet, l) : '', texte, html: enHtml(texte) };
+    };
+    const depuis = voulu === undefined && messages[cle] ? messages[cle] : contenu(suivant);
+    let fichiers = messages[cle]?.fichiers || [];
+    let f = $('pipe-message');
+    f?.remove();
+    f = document.createElement('dialog');
+    f.id = 'pipe-message';
+    f.innerHTML = `<form class="kx-message" data-courriel autocomplete="off" novalidate>
+      <header><button type="button" data-fermer aria-label="Fermer">✕</button><h3>${sms ? 'Nouveau texto' : 'Nouveau courriel'}</h3></header>
+      <div class="corps">
+        <div class="ligne"><span>À</span><b>${e(l.contact || l.entreprise)}</b>${sms ? `<small>${e(l.telephone)}</small>` : l.courriel ? `<small>${e(l.courriel)}</small>` : '<input name="adresse" type="email" inputmode="email" maxlength="160" placeholder="Courriel du client" aria-label="Courriel du client">'}</div>
+        ${sms ? '' : `<div class="ligne"><span>De</span><small>${e(expediteur())}</small></div>`}
+        <label class="ligne"><span>Modèle</span><select name="modele"><option value="">Message libre</option>${liste.map((m) => `<option value="${m.cle}"${m.cle === depuis.modele ? ' selected' : ''}>${m.nom.replace(/^.*? · (.)/, (_, c) => c.toUpperCase())}</option>`).join('')}</select></label>
+        <label class="ligne"><span>Mon no</span><input name="numero" type="tel" placeholder="Retenu sur cet appareil" value="${e(numero())}"></label>
+        ${sms ? '' : `<label class="ligne"><span>Objet</span><input name="objet" maxlength="200" placeholder="De quoi s’agit-il ?" value="${e(depuis.objet)}"></label>`}
+        ${sms ? `<textarea name="texte" maxlength="640" aria-label="Message" placeholder="Écrivez votre message">${e(depuis.texte)}</textarea>`
+    : `<div class="kx-format" role="toolbar" aria-label="Mise en forme">${FORMATS.map(([c, n, s]) => `<button type="button" data-format="${c}" title="${n}" aria-label="${n}">${s}</button>`).join('')}<label class="kx-joindre">📎 Joindre<input type="file" name="fichiers" multiple hidden></label></div>
+        <div class="kx-editeur" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Message">${propre(depuis.html)}</div>
+        <div class="kx-pieces"></div>`}
+      </div>
+      <footer>${sms ? '<a class="envoyer" data-envoi>Ouvrir dans mes textos</a><button type="submit" class="fait">C’est envoyé, l’inscrire au dossier</button>'
+    : '<button type="submit" class="envoyer">Envoyer le courriel</button><a class="fait" data-envoi>Ouvrir dans ma messagerie</a><button type="button" class="fait" data-inscrire>C’est envoyé, l’inscrire au dossier</button>'}<p class="kx-mot" role="alert"></p></footer>
+    </form>`;
+    document.body.append(f);
+    const form = f.querySelector('form'), x = form.elements, z = form.querySelector('.kx-editeur');
+    const dire = (mot) => { form.querySelector('.kx-mot').textContent = mot; }; // un message volant resterait caché derrière la fenêtre
+    const lireTexte = () => (z ? z.innerText : x.texte.value).trim();
+    const lire = () => ({ modele: x.modele.value, objet: x.objet?.value.trim() || '', texte: lireTexte(), html: z ? propre(z.innerHTML) : '', adresse: (l.courriel || x.adresse?.value || '').trim() });
+    const garder = () => { messages[cle] = { ...lire(), fichiers }; };
+    const pieces = () => {
+      const boite = form.querySelector('.kx-pieces');
+      if (boite) boite.innerHTML = fichiers.map((p, i) => `<span>${e(p.name)} <small>${poids(p.size)}</small><button type="button" data-retirer-piece="${i}" aria-label="Retirer ${e(p.name)}">✕</button></span>`).join('');
+    };
+    const pret = () => {
+      const v = lire();
+      const manque = !sms && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.adresse) ? [x.adresse, 'Inscrivez le courriel du client.'] : !sms && !v.objet ? [x.objet, 'Écrivez un objet.'] : !v.texte ? [z || x.texte, 'Écrivez votre message.'] : null;
+      if (manque) { dire(manque[1]); manque[0]?.focus(); return null; }
+      // Un champ encore vide ne part pas tel quel
+      if (/\[[^\]]+\]/.test(`${v.objet}\n${v.texte}`)) { dire('Remplissez les champs entre [crochets] avant d’envoyer.'); return null; }
+      dire('');
+      return v;
+    };
+    // Le dossier garde le texte ; le courriel du client est retenu s'il manquait
+    const inscrire = async (v) => {
+      const actuel = leads.find((y) => y.id === l.id) || l;
+      const champs = { historique: trace(actuel, [v.objet, v.texte].filter(Boolean).join('\n'), genre, v.modele ? { modele: v.modele } : {}) };
+      if (!sms && !actuel.courriel) champs.courriel = v.adresse;
+      return enregistrer(l.id, champs);
+    };
+    const finir = (mot) => { delete messages[cle]; f.close(); toast(mot); };
+    const PAS_INSCRIT = 'Le dossier n’a pas pu être mis à jour. Réessayez.';
+    // Le clavier du téléphone ne doit pas cacher le bouton d’envoi
+    const ecran = window.visualViewport;
+    if (ecran) {
+      const ajuster = () => { f.style.setProperty('--vue', `${ecran.height}px`); f.style.setProperty('--haut', `${ecran.offsetTop}px`); };
+      const retirer = () => { ecran.removeEventListener('resize', ajuster); ecran.removeEventListener('scroll', ajuster); };
+      ajuster();
+      ecran.addEventListener('resize', ajuster);
+      ecran.addEventListener('scroll', ajuster);
+      f.addEventListener('close', retirer);
+    }
+    form.addEventListener('input', (ev) => { if (ev.target.name === 'numero') lsSet('korpo_pipe_numero', ev.target.value.trim()); else if (ev.target !== x.modele && ev.target.name !== 'fichiers') garder(); });
+    form.addEventListener('change', (ev) => {
+      if (ev.target.name === 'fichiers') {
+        const tous = [...fichiers, ...ev.target.files];
+        ev.target.value = '';
+        if (tous.length > 5 || tous.reduce((n, p) => n + p.size, 0) > 5e6) return dire('5 fichiers et 5 Mo au maximum.');
+        fichiers = tous;
+        garder();
+        return pieces();
+      }
+      if (ev.target === x.numero) { // le numéro remplit son trou sans toucher au reste du message
+        const mettre = (t) => t.replaceAll('[votre numéro]', ev.target.value.trim() || '[votre numéro]');
+        if (z) z.innerHTML = mettre(z.innerHTML); else x.texte.value = mettre(x.texte.value);
+        return garder();
+      }
+      if (ev.target !== x.modele) return;
+      const c = contenu(x.modele.value);
+      if (x.objet) x.objet.value = c.objet;
+      if (z) z.innerHTML = c.html; else x.texte.value = c.texte;
+      delete messages[cle];
+    });
+    // Un bouton de mise en forme ne doit pas faire perdre le texte choisi
+    form.addEventListener('mousedown', (ev) => { if (ev.target.closest('[data-format]')) ev.preventDefault(); });
+    form.addEventListener('click', (ev) => {
+      if (ev.target.closest('[data-fermer]')) return f.close();
+      const format = ev.target.closest('[data-format]')?.dataset.format;
+      if (format) {
+        z.focus();
+        const url = format === 'createLink' ? (window.prompt('Adresse du lien') || '').trim() : null;
+        if (format === 'createLink' && !url) return;
+        document.execCommand(format, false, url && (/^(https?:\/\/|mailto:)/i.test(url) ? url : `https://${url}`));
+        return garder();
+      }
+      const retrait = ev.target.closest('[data-retirer-piece]');
+      if (retrait) { fichiers = fichiers.filter((_, i) => i !== Number(retrait.dataset.retirerPiece)); garder(); return pieces(); }
+      const lien = ev.target.closest('[data-envoi]');
+      if (lien) {
+        const v = pret();
+        if (!v) return ev.preventDefault();
+        if (fichiers.length) dire('Les fichiers joints ne suivent pas : ajoutez-les dans votre messagerie.');
+        lien.href = lienEnvoi(l, sms, v.adresse, v.objet, v.texte);
+      }
+      const note = ev.target.closest('[data-inscrire]');
+      if (note) { const v = pret(); if (v) uneFois(async () => { if (await inscrire(v)) finir('Inscrit au dossier ✓'); else dire(PAS_INSCRIT); }); }
+    });
+    form.addEventListener('submit', (ev) => {
+      ev.preventDefault();
+      const v = pret(), b = form.querySelector('[type="submit"]');
+      if (!v || b.disabled) return;
+      b.disabled = true;
+      uneFois(async () => {
+        if (sms) { if (await inscrire(v)) finir('Inscrit au dossier ✓'); else dire(PAS_INSCRIT); return; }
+        if (!l.courriel && !(await enregistrer(l.id, { courriel: v.adresse }))) return dire('Le courriel du client n’a pas pu être enregistré.');
+        const joints = await Promise.all(fichiers.map(async (p) => ({ nom: p.name, base64: await enBase64(p) })));
+        const { data, error } = await sb.functions.invoke('pipeline-courriel', { body: { lead: l.id, objet: v.objet, html: v.html, texte: v.texte, pieces: joints } });
+        if (error || !data?.ok) return dire(data?.erreur || 'Le courriel n’est pas parti. Essayez « Ouvrir dans ma messagerie ».');
+        if (!(await inscrire(v))) return dire('Courriel envoyé, mais pas inscrit au dossier. Ne le renvoyez pas.');
+        finir(`Courriel envoyé à ${v.adresse} ✓`);
+      }).finally(() => { b.disabled = false; });
+    });
+    pieces();
+    f.showModal();
+    if (matchMedia('(hover: hover)').matches) (x.adresse || z || x.texte).focus();
+  }
+
+  // ---------- Rendez-vous : la date, l'heure de début et de fin ----------
+  const minutes = (h) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3, 5));
+  const finDe = (x) => (x.relance_fin > x.relance_heure ? minutes(x.relance_fin) : minutes(x.relance_heure) + 60);
+  const jusqua = (x) => (x.relance_heure && x.relance_fin > x.relance_heure ? ` jusqu’à ${x.relance_fin.replace(':', ' h ')}` : '');
+  function conflitRdv(l, date, heure, fin) {
+    const x = heure && leads.find((y) => y.id !== l.id && y.activite === 'Rencontre' && y.etape !== 'perdu' && y.relance_le === date && y.relance_heure && minutes(heure) < finDe(y) && minutes(y.relance_heure) < finDe({ relance_heure: heure, relance_fin: fin }));
+    return x ? `Vous avez déjà un rendez-vous avec ${x.entreprise}${heureDite(x.relance_heure)}${jusqua(x)} ce jour-là.` : '';
+  }
+  function saisieRdv(l, tel) {
+    const prevu = l.activite === 'Rencontre' && l.relance_le, date = prevu ? l.relance_le : dansJours(1), heure = prevu ? l.relance_heure || '' : '', fin = prevu ? l.relance_fin || '' : '';
+    return `<form data-prise>
+      ${prevu ? `<p class="kx-pipe-rdv">Prévu le <b>${jour(`${l.relance_le}T12:00:00`)}${heureDite(l.relance_heure)}${jusqua(l)}</b></p>${tel ? '<div class="kx-pipe-avenir"><button type="button" data-ecrire="texto" data-gabarit="rv">Confirmer par texto</button></div>' : ''}` : ''}
+      <div class="kx-pipe-quand trois">${choix('date', 'quand', 'Date', date)}${choix('heure', 'heure', 'De', heure)}${choix('heure', 'fin', 'Jusqu’à', fin)}</div>
+      <label>Note (facultatif)<textarea name="rdv" rows="2" maxlength="1000" placeholder="Lieu, ce que le client veut voir…">${e(brouillons[`${ouvert}:rdv`] || '')}</textarea></label>
+      ${conflitRdv(l, date, heure, fin) ? `<p class="kx-pipe-stop">${e(conflitRdv(l, date, heure, fin))}</p>` : ''}
+      <button type="submit">${prevu ? 'Changer le rendez-vous' : 'Fixer le rendez-vous'}</button></form>`;
+  }
+  function fixerRdv(l, d) {
+    const quand = String(d.get('quand') || ''), heure = String(d.get('heure') || ''), note = String(d.get('rdv') || '').trim(), fin = String(d.get('fin') || '');
+    if (!quand || !heure) return toast('Choisissez la date et l’heure.', 'error');
+    if (fin && fin <= heure) return toast('L’heure de fin doit être après l’heure de début.', 'error');
+    const champs = { activite: 'Rencontre', relance_le: quand, relance_heure: heure, relance_fin: fin };
+    const conflit = conflitRdv(l, quand, heure, fin);
+    const suite = `Rendez-vous le ${jour(`${quand}T12:00:00`)}${heureDite(heure)}${jusqua(champs)}`;
+    // « prévu le » permet de retirer cette ligne si le rendez-vous est annulé ou déplacé
+    const historique = trace(sansPrevu(l), [`Rencontre prévu le ${jour(`${quand}T12:00:00`)}${heureDite(heure)}${jusqua(champs)}`, note].filter(Boolean).join('\n'), 'activite', { rdv: true });
+    if (['nouveau', 'appele'].includes(l.etape)) {
+      Object.assign(champs, { etape: 'rendez_vous', etape_depuis: new Date().toISOString() });
+      historique.push({ le: new Date().toISOString(), par: currentProfile?.nom || '', type: 'etape', etape: 'rendez_vous', texte: `Déplacé vers « ${nomEtape('rendez_vous')} »` });
+    }
+    return uneFois(async () => {
+      delete brouillons[`${l.id}:rdv`];
+      if (!(await enregistrer(l.id, { ...champs, historique }))) { brouillons[`${l.id}:rdv`] = note; return dessiner(); }
+      toast(conflit || `${suite} ✓`, conflit ? 'error' : undefined);
+    });
   }
 
   // ---------- L'assistant : il propose et rédige, la direction décide et envoie ----------
@@ -341,12 +519,9 @@
     }
     if (!c) return;
     if (quoi === 'utiliser') {
-      onglet = 'courriel';
-      modele = '';
-      brouillons[`${id}:objet`] = c.objet || '';
-      brouillons[`${id}:courriel`] = c.message + remplir(SIGNATURE, l);
-      dessiner();
-      return $('pipe-page').querySelector('[data-courriel]').scrollIntoView({ block: 'center' });
+      const texte = c.message + remplir(SIGNATURE, l);
+      messages[`${l.id}:courriel`] = { modele: '', objet: c.objet || '', texte, html: enHtml(texte) };
+      return ecrire(l, 'courriel');
     }
     return uneFois(async () => {
       const le = dansJours(c.dans_jours);
@@ -487,7 +662,7 @@
   function saisie(l, tel) {
     const texte = (nom, titre, aide) => `<label>${titre}<textarea name="${nom}" rows="3" maxlength="1000" placeholder="${aide}">${e(brouillons[`${ouvert}:${nom}`] || '')}</textarea></label>`;
     if (onglet === 'appel') return saisieAppel(l, tel);
-    if (onglet === 'courriel') return l.ne_pas_appeler ? '<p class="kx-pipe-stop">Cette personne a demandé de ne plus être contactée.</p>' : saisieCourriel(l);
+    if (onglet === 'rdv') return saisieRdv(l, tel);
     return `<form data-note>${texte('note', 'Nouvelle note', 'Ce qui s’est dit, ce qui a été promis…')}<button type="submit">Ajouter la note</button></form>`;
   }
 
@@ -570,18 +745,18 @@
       ${perte ? `<form class="kx-pipe-bloc" data-perte><label>Pourquoi ce lead est-il perdu ?<input name="raison" maxlength="200" placeholder="Prix, délai, concurrent…"></label><button type="submit" class="perdre">Confirmer la perte</button></form>` : ''}
       <div class="kx-pipe-deux">
         <aside>
+          <section class="kx-pipe-bloc"><h3>Coordonnées<button type="button" data-modifier>Modifier</button></h3>
+            <dl>${l.contact ? info('Personne à contacter', e(l.contact)) : ''}${info('Téléphone', tel ? `<a href="tel:${e(tel)}">${e(l.telephone)}</a>` : e(l.telephone))}${info('Courriel', l.courriel ? (l.ne_pas_appeler ? e(l.courriel) : `<button type="button" class="lien-courriel" data-ecrire="courriel">${e(l.courriel)}</button>`) : '')}</dl></section>
+          ${avecRep(l) ? blocEntente(l) : ''}
           <section class="kx-pipe-bloc"><h3>Résumé</h3>
             <div class="kx-pipe-montants">${[['valeur', 'Unique'], ['mensuel', 'Par mois']].map(([c, n]) => `<div><small>${n}</small><button type="button" class="kx-pipe-montant" data-montant="${c}" title="Modifier le montant">${argent(l[c])}<i aria-hidden="true">✎</i></button></div>`).join('')}</div>
             ${services(l)}
             <dl>${info('Source', e(l.source))}${l.publicite ? info('Publicité', e((OFFRE.find(([c]) => c === l.publicite) || [])[1])) : ''}${info('Créé le', debut ? quand(debut) : '')}${info('Dans le pipeline depuis', `${jours(debut)} j`)}${info('Consentement', l.consentement ? 'Accepte d’être contacté' : 'Non confirmé')}</dl></section>
-          <section class="kx-pipe-bloc"><h3>Personne<button type="button" data-modifier>Modifier</button></h3>
-            <dl>${info('Nom', e(l.contact))}${info('Téléphone', tel ? `<a href="tel:${e(tel)}">${e(l.telephone)}</a>` : e(l.telephone))}${info('Courriel', l.courriel ? `<a href="mailto:${e(l.courriel)}">${e(l.courriel)}</a>` : '')}</dl></section>
-          ${avecRep(l) ? blocEntente(l) : ''}
           ${entreprise(l)}
         </aside>
         <div>
           ${blocConseil(l, etat, texte)}
-          <section class="kx-pipe-bloc"><div class="kx-pipe-onglets" role="tablist">${ONGLETS.map(([c, n]) => `<button type="button" role="tab" data-onglet="${c}" aria-selected="${c === onglet}">${n}</button>`).join('')}</div>${saisie(l, tel)}</section>
+          <section class="kx-pipe-bloc"><div class="kx-pipe-onglets" role="tablist">${ONGLETS.map(([c, n]) => `<button type="button" role="tab" data-onglet="${c}" aria-selected="${c === onglet}">${n}</button>`).join('')}<div class="kx-rapide"><small class="kx-groupe">Raccourcis</small>${tel ? '<button type="button" data-ecrire="texto">Texto</button>' : ''}${l.ne_pas_appeler ? '' : '<button type="button" data-ecrire="courriel">Courriel</button>'}</div></div>${saisie(l, tel)}</section>
           <h3 class="kx-pipe-titre">Historique</h3>
           <div class="kx-pipe-filtres">${FILTRES.map(([c, n]) => `<button type="button" data-filtre="${c}" aria-pressed="${c === filtre}">${n} (${c === 'tout' ? tout.length : tout.filter((h) => famille(h) === c).length})</button>`).join('')}</div>
           <ol class="kx-pipe-fil">${entrees.map((h) => entree(h, l)).join('') || '<li><div>Rien pour le moment.</div></li>'}</ol>
@@ -595,7 +770,6 @@
     perte = demanderPerte;
     filtre = 'tout';
     onglet = 'note';
-    modele = null;
     toutLire = false;
     editeScript = false;
     edition = aSupprimer = null;
@@ -646,6 +820,9 @@
   // Rien n'est montré comme enregistré tant que la base n'a pas répondu
   async function enregistrer(id, champs) {
     const ligne = { ...champs, maj_le: new Date().toISOString() };
+    // L'heure de fin ne survit pas à une nouvelle heure de début
+    const avant = id && leads.find((x) => String(x.id) === String(id));
+    if (avant?.relance_fin && 'relance_heure' in champs && !('relance_fin' in champs) && champs.relance_heure !== avant.relance_heure) ligne.relance_fin = '';
     const requete = id ? sb.from('pipeline_leads').update(ligne).eq('id', id) : sb.from('pipeline_leads').insert(ligne);
     const { error } = await requete;
     if (error) { toast(error.message, 'error'); return false; }
@@ -695,8 +872,7 @@
     if ('chercher' in b.dataset) return rechercher(l.id);
     if ('lire' in b.dataset) { toutLire = !toutLire; return dessiner(); }
     if (b.dataset.conseil) return actionConseil(b.dataset.conseil, l);
-    if ('copier' in b.dataset) return navigator.clipboard.writeText(b.form.elements.courriel.value)
-      .then(() => toast('Message copié ✓'), () => toast('La copie a été refusée par le navigateur.', 'error'));
+    if (b.dataset.ecrire) return ecrire(l, b.dataset.ecrire, b.dataset.gabarit);
     if (b.dataset.entente) return actionEntente(b.dataset.entente, l);
     if (b.dataset.onglet) { onglet = b.dataset.onglet; return dessiner(); }
     if (b.dataset.filtre) { filtre = b.dataset.filtre; return dessiner(); }
@@ -712,26 +888,17 @@
     const l = client();
     if (!l) return;
     const d = new FormData(form), texte = (n) => String(d.get(n) || '').trim();
+    if ('prise' in form.dataset) return fixerRdv(l, d);
     return uneFois(async () => {
       if ('perte' in form.dataset) {
         perte = false;
         if (!(await changerEtape(l, 'perdu', texte('raison')))) perte = true;
-      } else if (!('appel' in form.dataset) && !('corriger' in form.dataset)) { // un appel se note avec les boutons de résultat
-        const type = 'note' in form.dataset ? 'note' : 'appel' in form.dataset ? 'appel' : 'courriel';
-        const resume = [texte('objet'), texte(type)].filter(Boolean).join('\n');
-        if (!resume && type !== 'appel') return toast('Écrivez quelques mots.', 'error');
-        const cle = `${l.id}:${type}`, brouillon = brouillons[cle];
+      } else if ('note' in form.dataset) { // un appel se note avec les boutons de résultat
+        const note = texte('note'), cle = `${l.id}:note`, brouillon = brouillons[cle];
+        if (!note) return toast('Écrivez quelques mots.', 'error');
         delete brouillons[cle];
-        const choisi = type === 'courriel' ? texte('modele') : '', objet = brouillons[`${l.id}:objet`];
-        const plus = type === 'appel' ? { resultat: texte('resultat') } : choisi ? { modele: choisi } : {};
-        delete brouillons[`${l.id}:objet`];
-        const inscrit = MODELES.find((m) => m.cle === choisi)?.texto ? 'texto' : type;
-        const avant = modele;
-        if (type === 'courriel') modele = null;
-        if (!(await enregistrer(l.id, { historique: trace(l, resume, inscrit, plus) }))) {
-          brouillons[cle] = brouillon ?? texte(type);
-          if (objet !== undefined) brouillons[`${l.id}:objet`] = objet;
-          modele = avant;
+        if (!(await enregistrer(l.id, { historique: trace(l, note) }))) {
+          brouillons[cle] = brouillon ?? note;
           dessiner();
         }
       }
@@ -862,27 +1029,7 @@
     });
     zone.addEventListener('input', (ev) => {
       if (ev.target.id === 'pipe-recherche') dessiner();
-      if (ev.target.tagName === 'TEXTAREA' || ev.target.name === 'objet') brouillons[`${ouvert}:${ev.target.name}`] = ev.target.value;
-      if (ev.target.name === 'numero') lsSet('korpo_pipe_numero', ev.target.value.trim());
-      // Le lien d'envoi suit ce qui est à l'écran
-      const form = ev.target.closest('form[data-courriel]'), lien = form?.querySelector('[data-envoi]');
-      if (lien) lien.href = lienEnvoi(client(), lien.href.startsWith('sms:'), form.elements.objet?.value || '', form.elements.courriel.value);
-    });
-    // Changer de modèle (ou de numéro) remplit de nouveau le message
-    zone.addEventListener('change', (ev) => {
-      if (!['modele', 'numero'].includes(ev.target.name)) return;
-      if (ev.target.name === 'modele') modele = ev.target.value;
-      delete brouillons[`${ouvert}:objet`];
-      delete brouillons[`${ouvert}:courriel`];
-      dessiner();
-    });
-    // Un message avec un champ encore vide ne part pas tel quel
-    zone.addEventListener('click', (ev) => {
-      const lien = ev.target.closest('[data-envoi]');
-      if (lien && /\[[^\]]+\]/.test(lien.closest('form').elements.courriel.value)) {
-        ev.preventDefault();
-        toast('Remplissez les champs entre [crochets] avant d’ouvrir le message.', 'error');
-      }
+      if (ev.target.tagName === 'TEXTAREA') brouillons[`${ouvert}:${ev.target.name}`] = ev.target.value;
     });
     zone.addEventListener('submit', (ev) => { ev.preventDefault(); envoiPage(ev.target); });
     zone.addEventListener('dragstart', (ev) => {
