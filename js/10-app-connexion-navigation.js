@@ -503,8 +503,10 @@
       if (tabId === 'tab-admin-finances') window.KorpoRevenus?.relire();
       if (tabId === 'tab-admin-finances') korpoSafe('renderAdminFinances', () => renderAdminFinances());
       if (tabId === 'tab-admin-entreprises') korpoSafe('renderAdminEntreprises', () => renderAdminEntreprises());
-      if (tabId === 'tab-admin-equipe') korpoSafe('renderAdminEntreprises', () => renderAdminEntreprises());
+      if (tabId === 'tab-admin-equipe') {
+        korpoSafe('renderAdminEntreprises', () => renderAdminEntreprises());
         korpoSafe('renderAdminEquipe', () => renderAdminEquipe());
+      }
     }
 
     // Clavier du téléphone ouvert : le chat prend la place qui reste, la zone d'écriture reste visible
