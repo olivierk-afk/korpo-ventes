@@ -156,14 +156,7 @@
         }
       });
 
-      // 4. Appliquer les RDV saisis manuellement (monthlyRdvOverrides ou kpi_hebdo semaine_index >= 0) + les saisies journalières des représentants
-      Object.entries(monthlyRdvOverrides || {}).forEach(([key, rdvOv]) => {
-        const [ym, rn] = key.split('_');
-        if (!freshStore[ym] || !freshStore[ym].reps[rn] || !rdvOv) return;
-        freshStore[ym].reps[rn]['Booké'].weeks[0] = Math.max(0, (freshStore[ym].reps[rn]['Booké'].weeks[0] || 0) + Number(rdvOv.booke || 0));
-        freshStore[ym].reps[rn]['RDV Réalisé'].weeks[0] = Math.max(0, (freshStore[ym].reps[rn]['RDV Réalisé'].weeks[0] || 0) + Number(rdvOv.rdv || 0));
-      });
-
+      // 4. Appliquer les saisies journalières des représentants, puis les RDV saisis manuellement (monthlyRdvOverrides ou kpi_hebdo semaine_index >= 0)
       Object.entries(dailyRdvLogsStore || {}).forEach(([key, dEntry]) => {
         if (!dEntry || typeof dEntry !== 'object') return;
         const parts = key.split('__');
@@ -186,6 +179,21 @@
         if (monthlyRdvOverrides[`${ym}_${rn}`]) return;
         freshStore[ym].reps[rn]['Booké'].weeks[wIdx] += Number(row.booke || 0);
         freshStore[ym].reps[rn]['RDV Réalisé'].weeks[wIdx] += Number(row.rdv_realise || 0);
+      });
+
+      // La correction du mois passe en dernier : une baisse doit aussi retirer les saisies journalières, quelle que soit leur semaine
+      Object.entries(monthlyRdvOverrides || {}).forEach(([key, rdvOv]) => {
+        const [ym, rn] = key.split('_');
+        if (!freshStore[ym] || !freshStore[ym].reps[rn] || !rdvOv) return;
+        [['Booké', rdvOv.booke], ['RDV Réalisé', rdvOv.rdv]].forEach(([champ, ecart]) => {
+          const weeks = freshStore[ym].reps[rn][champ].weeks;
+          let reste = Number(ecart || 0);
+          for (let i = 0; i < weeks.length && reste; i++) {
+            const val = Math.max(0, (weeks[i] || 0) + reste);
+            reste -= val - (weeks[i] || 0);
+            weeks[i] = val;
+          }
+        });
       });
 
       // 5. Additionner chaque vente active du fichier de ventes (`state.ventes`)
