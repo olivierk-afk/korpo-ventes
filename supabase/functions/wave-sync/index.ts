@@ -95,6 +95,7 @@ serve(async (req) => {
                   amountPaid { value currency { code } }
                   amountDue { value currency { code } }
                   total { value currency { code } }
+                  viewUrl
                   customer { id name }
                 }
               }
@@ -112,6 +113,7 @@ serve(async (req) => {
         total: parseFloat(e.node.total?.value || "0"),
         amountPaid: parseFloat(e.node.amountPaid?.value || "0"),
         amountDue: parseFloat(e.node.amountDue?.value || "0"),
+        viewUrl: e.node.viewUrl || "",
       }));
 
       return new Response(JSON.stringify({ ok: true, businesses, businessId, invoices }), {
