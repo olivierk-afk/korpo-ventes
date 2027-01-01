@@ -61,6 +61,7 @@ async function demarrer() {
   $('documents').innerHTML = r.documents.map((d) => `<div class="carte">${documentHtml(d)}</div>`).join('');
   for (const [k, v] of Object.entries(r.prerempli || {})) if (v && $('f-' + k)) $('f-' + k).value = v;
   champsDansLeDocument();
+  filtrerConditions();
   $('bloc-caution').hidden = !r.caution;
   $('chargement').hidden = true;
   $('contenu').hidden = false;
@@ -157,11 +158,14 @@ function allerA(el) {
   guider();
 }
 $('guide').addEventListener('click', suivant);
-// Les conditions affichées suivent les options cochées (toutes visibles tant que rien n'est coché).
+// Une condition liée à une offre n’apparaît que si l’offre est cochée.
+function filtrerConditions() {
+  const noms = [...document.querySelectorAll('.d-choix input:checked')].map((i) => i.dataset.nom);
+  document.querySelectorAll('[data-si]').forEach((s) => { s.hidden = !noms.includes(s.dataset.si); });
+}
 document.addEventListener('change', (e) => {
   if (!e.target.closest?.('.d-choix')) return;
-  const noms = [...document.querySelectorAll('.d-choix input:checked')].map((i) => i.dataset.nom);
-  document.querySelectorAll('[data-si]').forEach((s) => { s.hidden = noms.length > 0 && !noms.includes(s.dataset.si); });
+  filtrerConditions();
 });
 document.addEventListener('focusin', (e) => {
   const cible = e.target.closest?.('.d-choix') || e.target;

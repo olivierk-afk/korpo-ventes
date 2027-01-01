@@ -222,7 +222,7 @@ try {
     const d = cadre.contentDocument, cases = [...d.querySelectorAll('.d-choix input')];
     const vues = () => [...d.querySelectorAll('section[data-si]')].filter((s) => !s.hidden).map((s) => s.dataset.si).join();
     const montres = () => [...d.querySelectorAll('.d-chiffres>div')].filter((s) => !s.hidden).map((s) => s.querySelector('strong').textContent).join();
-    note(vues() === 'Route,Setter,Vendu', 'avant de choisir, toutes les conditions se lisent');
+    note(vues() === '' && montres() === '15 jours', 'avant de choisir, aucune condition liée à une offre');
     cases[0].click(); cases[2].click();
     note(cases[0].checked && cases[2].checked && vues() === 'Route,Vendu', 'deux offres cochées : seules leurs conditions restent');
     note(montres() === '9 %,100 $,15 jours', 'les chiffres clés suivent les offres cochées');

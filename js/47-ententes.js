@@ -122,6 +122,16 @@ window.apercuEntente = async (entId) => {
   const cadre = f.querySelector('iframe');
   // Les cases que le client remplira à la signature restent des lignes vides
   cadre.srcdoc = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font:15px/1.6 system-ui,sans-serif;margin:0;padding:14px}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}${STYLE_DOC}</style>${r.documents.map(documentHtml).join('').replace(/⟦\w+⟧/g, '__________')}`;
+  // Comme à la signature : une condition liée à une offre n’apparaît que si l’offre est cochée
+  cadre.onload = () => {
+    const doc = cadre.contentDocument;
+    const filtrer = () => {
+      const noms = [...doc.querySelectorAll('.d-choix input:checked')].map((i) => i.dataset.nom);
+      doc.querySelectorAll('[data-si]').forEach((s) => { s.hidden = !noms.includes(s.dataset.si); });
+    };
+    doc.addEventListener('change', filtrer);
+    filtrer();
+  };
   f.querySelector('[data-fermer]').onclick = () => f.close();
   f.querySelector('[data-imprimer]').onclick = () => cadre.contentWindow.print();
   f.onclose = () => f.remove();
