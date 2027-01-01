@@ -63,10 +63,12 @@ export async function traiter(corps, deps) {
   const maintenant = deps.maintenant ? deps.maintenant() : new Date();
   const action = corps?.action;
   try {
-    if (action === 'envoyer') {
+    // « apercu » assemble les mêmes documents que l’envoi, sans rien enregistrer ni envoyer
+    if (action === 'envoyer' || action === 'apercu') {
+      const apercu = action === 'apercu';
       exiger(admin, 'Réservé aux administrateurs.', 403);
       const courriel = String(corps.courriel || '').trim().toLowerCase();
-      exiger(courrielValide(courriel), 'Courriel invalide.');
+      exiger(apercu || courrielValide(courriel), 'Courriel invalide.');
       // Une entente peut viser un prospect : aucune fiche entreprise n'est créée avant la signature.
       const infos = corps.infos || {};
       const saisi = (k, max = 200) => String(infos[k] ?? '').trim().slice(0, max);
@@ -79,8 +81,9 @@ export async function traiter(corps, deps) {
       exiger(modeles.length, 'Aucun document à envoyer : ajoutez d’abord vos documents.');
       const taux = Number(corps.commission);
       exiger(Number.isFinite(taux) && taux > 0 && taux <= 100, 'Taux de commission invalide.');
-      const frais = Number(corps.frais);
-      exiger(Number.isFinite(frais) && frais >= 395 && frais <= 1000, 'Les frais de gestion doivent être entre 395 $ et 1 000 $ par mois.');
+      // 0 $ est permis, mais doit être écrit : un champ vide n’est pas un zéro
+      const frais = corps.frais === null || corps.frais === '' ? NaN : Number(corps.frais);
+      exiger(frais === 0 || (frais >= 395 && frais <= 1000), 'Les frais de gestion doivent être de 0 $, ou entre 395 $ et 1 000 $ par mois.');
       const debut = /^\d{4}-(0[1-9]|1[0-2])$/.test(corps.debut) ? corps.debut : maintenant.toLocaleDateString('fr-CA', { timeZone: 'America/Toronto' }).slice(0, 7);
       // Un champ laissé au client reste un repère ⟦…⟧ : la page de signature en fait une case à remplir.
       const champs = {
@@ -104,6 +107,7 @@ export async function traiter(corps, deps) {
       // Ce que la page de signature pré-remplit (le signataire peut corriger).
       documents[0].prerempli = { entreprise: entreprise.nom, neq: saisi('neq', 20), rbq: saisi('rbq', 30), adresse: saisi('adresse'), nom: saisi('contact'), titre: saisi('titre') };
       const restants = [...new Set(documents.flatMap((d) => textesDe(d.blocs).flatMap(champsNonRemplis)))];
+      if (apercu) return { statut: 200, corps: { ok: true, documents, restants } };
       exiger(!restants.length, `Complétez ces champs dans vos documents avant d’envoyer : ${restants.slice(0, 6).join(', ')}`);
       const jeton = hasard(32);
       const ligne = await db.inserer({

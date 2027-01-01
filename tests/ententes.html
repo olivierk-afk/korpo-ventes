@@ -37,7 +37,7 @@ const envoi = { action: 'envoyer', entrepriseId: 'e1', courriel: 'client@essai.t
 
 try {
   note((await public_(envoi)).statut === 403, 'envoi refusé sans administrateur');
-  note((await traiter({ ...envoi, frais: 394 }, deps(patron))).statut === 400 && (await traiter({ ...envoi, frais: 1001 }, deps(patron))).statut === 400 && (await traiter({ ...envoi, frais: undefined }, deps(patron))).statut === 400 && !courriels.length, 'frais de gestion obligatoires, entre 395 $ et 1 000 $');
+  note((await traiter({ ...envoi, frais: 394 }, deps(patron))).statut === 400 && (await traiter({ ...envoi, frais: '' }, deps(patron))).statut === 400 && (await traiter({ ...envoi, frais: null }, deps(patron))).statut === 400 && (await traiter({ ...envoi, frais: 1001 }, deps(patron))).statut === 400 && (await traiter({ ...envoi, frais: undefined }, deps(patron))).statut === 400 && !courriels.length, 'frais de gestion obligatoires : 0 $, ou entre 395 $ et 1 000 $');
   modeles[0].blocs.push({ type: 'texte', texte: '[montant à fixer]' });
   let r = await traiter(envoi, deps(patron));
   note(r.statut === 400 && /montant à fixer/.test(r.corps.erreur) && !courriels.length, 'envoi bloqué tant qu’un champ entre crochets reste');
@@ -125,6 +125,12 @@ try {
   note(ouvert.prerempli.neq === '2200000000' && ouvert.prerempli.nom === 'Personne Contact', 'la page de signature reçoit les champs pré-remplis');
   await traiter({ ...prospect, caution: true }, deps(patron));
   note(p.statut === 'annulee' && JSON.stringify(lignes.at(-1).documents).includes('ANNEXE CAUTION'), 'nouvel envoi au même prospect : remplace le premier, avec l’annexe de caution');
+  const zero = await traiter({ ...prospect, entrepriseNom: 'Zéro Essai', courriel: 'zero@essai.test', frais: 0 }, deps(patron));
+  note(zero.corps.ok && lignes.at(-1).documents[0].modalites.frais === 0, 'frais de gestion à 0 $ : l’entente part, avec 0 gardé');
+  const repere = { n: lignes.length, c: courriels.length };
+  const vue = await traiter({ ...prospect, courriel: '', action: 'apercu' }, deps(patron));
+  note(vue.corps.ok && JSON.stringify(vue.corps.documents).includes('NEQ 2200000000') && lignes.length === repere.n && courriels.length === repere.c, 'aperçu : les documents remplis, sans rien enregistrer ni envoyer');
+  note((await public_({ ...prospect, action: 'apercu' })).statut === 403, 'aperçu refusé sans administrateur');
 
   // Remplissage dans le document, comme un formulaire à signer
   modeles = [{ nom: 'Cases', actif: true, blocs: [{ type: 'texte', texte: 'NEQ : {{neq}} · RBQ : {{rbq}} · Adresse : {{adresse}}\nPar {{contact}}, {{titre}} ({{contact}})' }] }];

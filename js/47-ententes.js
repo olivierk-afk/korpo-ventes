@@ -73,7 +73,7 @@ window.openEntentes = async (entId) => {
     <label for="ent-commission">Commission (%)</label>
     <input id="ent-commission" type="number" min="0.1" max="100" step="0.1" placeholder="À inscrire" required>
     <label for="ent-frais">Frais de gestion par mois ($)</label>
-    <input id="ent-frais" type="number" min="395" max="1000" step="1" value="395" placeholder="Entre 395 et 1 000" required>
+    <input id="ent-frais" type="number" min="0" max="1000" step="1" value="395" placeholder="0, ou entre 395 et 1 000" required>
     <label for="ent-debut">Début de l’entente</label>
     <select id="ent-debut">${Array.from({ length: 13 }, (_, n) => {
       const d = new Date(new Date().getFullYear(), new Date().getMonth() + n, 15);
@@ -84,21 +84,53 @@ window.openEntentes = async (entId) => {
       ${CHAMPS_ENTENTE.map(([k, etiquette, defaut]) => `<label for="ent-${k}">${etiquette}</label><input id="ent-${k}" type="text" value="${esc(defaut)}">`).join('')}
     </details>
     <p id="ent-statut" role="status" aria-live="polite"></p>
+    <button type="button" id="ent-apercu" class="kx-lien" onclick="apercuEntente('${escJs(entId)}')">Voir l’entente avant d’envoyer</button>
     <button type="button" id="ent-envoyer" class="kx-principal" onclick="envoyerEntente('${escJs(entId)}')">Envoyer les documents à signer</button>
     <button type="button" class="kx-lien" onclick="modifierDocumentsEntente('${escJs(entId)}')">Modifier mes documents</button>
     <ul class="kx-ententes">${liste || '<li>Aucun envoi pour le moment.</li>'}</ul>`);
 };
 
-window.envoyerEntente = async (entId) => {
+// La saisie de la fenêtre, commune à l’aperçu et à l’envoi ; null si un montant manque
+function lireEntente(entId) {
   if (!(Number(document.getElementById('ent-commission').value) > 0)) { document.getElementById('ent-commission').focus(); return direEntente('Inscrivez le taux de commission.', true); }
-  const frais = Number(document.getElementById('ent-frais').value);
-  if (!(frais >= 395 && frais <= 1000)) { document.getElementById('ent-frais').focus(); return direEntente('Inscrivez des frais de gestion entre 395 $ et 1 000 $.', true); }
+  const saisieFrais = document.getElementById('ent-frais').value, frais = saisieFrais === '' ? NaN : Number(saisieFrais);
+  if (!(frais === 0 || (frais >= 395 && frais <= 1000))) { document.getElementById('ent-frais').focus(); return direEntente('Inscrivez des frais de gestion de 0 $, ou entre 395 $ et 1 000 $.', true); }
+  const infos = Object.fromEntries(CHAMPS_ENTENTE.map(([k]) => [k, document.getElementById('ent-' + k).value.trim()]));
+  return { entrepriseId: entId || null, entrepriseNom: document.getElementById('ent-nom')?.value.trim(), infos, frais, debut: document.getElementById('ent-debut').value, courriel: document.getElementById('ent-courriel').value.trim(), commission: Number(document.getElementById('ent-commission').value), caution: document.getElementById('ent-caution').checked };
+}
+
+// L’entente telle que le client la recevra, dans une fenêtre par-dessus : la saisie reste en place
+window.apercuEntente = async (entId) => {
+  const saisie = lireEntente(entId);
+  if (!saisie) return;
+  const bouton = document.getElementById('ent-apercu');
+  bouton.disabled = true;
+  const r = await appelEntentes({ action: 'apercu', ...saisie });
+  bouton.disabled = false;
+  if (!r?.ok) return direEntente(r?.erreur || 'Aperçu impossible.', true);
+  const { documentHtml, STYLE_DOC } = await moduleTexte();
+  const f = document.createElement('dialog');
+  f.id = 'entente-apercu';
+  f.className = 'kx-large';
+  f.innerHTML = `<div class="kx-entente"><div class="kx-entente-tete"><h3>Aperçu avant l’envoi</h3><button type="button" data-fermer aria-label="Fermer">✕</button></div>${r.restants.length ? `<p class="kx-envoi erreur">À compléter avant l’envoi : ${esc(r.restants.join(', '))}</p>` : ''}<button type="button" class="kx-principal" data-imprimer>Imprimer / PDF</button><iframe title="Aperçu de l’entente" sandbox="allow-same-origin allow-modals"></iframe></div>`;
+  document.body.append(f);
+  const cadre = f.querySelector('iframe');
+  // Les cases que le client remplira à la signature restent des lignes vides
+  cadre.srcdoc = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font:15px/1.6 system-ui,sans-serif;margin:0;padding:14px}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}${STYLE_DOC}</style>${r.documents.map(documentHtml).join('').replace(/⟦\w+⟧/g, '__________')}`;
+  f.querySelector('[data-fermer]').onclick = () => f.close();
+  f.querySelector('[data-imprimer]').onclick = () => cadre.contentWindow.print();
+  f.onclose = () => f.remove();
+  f.showModal();
+};
+
+window.envoyerEntente = async (entId) => {
+  const saisie = lireEntente(entId);
+  if (!saisie) return;
+  const { courriel } = saisie;
   const bouton = document.getElementById('ent-envoyer');
-  const courriel = document.getElementById('ent-courriel').value.trim();
   bouton.disabled = true;
   bouton.textContent = 'Envoi en cours…';
-  const infos = Object.fromEntries(CHAMPS_ENTENTE.map(([k]) => [k, document.getElementById('ent-' + k).value.trim()]));
-  const r = await appelEntentes({ action: 'envoyer', entrepriseId: entId || null, entrepriseNom: document.getElementById('ent-nom')?.value.trim(), infos, frais, debut: document.getElementById('ent-debut').value, courriel, commission: Number(document.getElementById('ent-commission').value), caution: document.getElementById('ent-caution').checked });
+  const r = await appelEntentes({ action: 'envoyer', ...saisie });
   bouton.disabled = false;
   bouton.textContent = 'Envoyer les documents à signer';
   if (!r?.ok) return direEntente(r?.erreur || 'Envoi impossible.', true);

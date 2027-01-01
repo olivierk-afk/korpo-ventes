@@ -759,8 +759,8 @@ html .kx-ent-photo label::after { content: ''; position: absolute; right: -5px; 
 #kx-todo .kx-task { padding-right: 1.75rem; } /* les ronds alignés avec ceux des tâches, qui ont un × */
 
 /* Ententes */
-#entente-modal { border: 0; padding: 0; border-radius: 24px; width: min(720px, calc(100vw - 20px)); max-height: 90vh; }
-#entente-modal::backdrop { background: rgba(20,20,22,.55); }
+#entente-modal, #entente-apercu { border: 0; padding: 0; border-radius: 24px; width: min(720px, calc(100vw - 20px)); max-height: 90vh; }
+#entente-modal::backdrop, #entente-apercu::backdrop { background: rgba(20,20,22,.55); }
 .kx-entente { padding: 20px; background: #fffdf7; color: #242426; display: flex; flex-direction: column; gap: 8px; }
 .kx-entente-tete { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-weight: 800; }
 .kx-entente label { font-size: .75rem; font-weight: 700; }
@@ -773,7 +773,8 @@ html .kx-ent-photo label::after { content: ''; position: absolute; right: -5px; 
 .kx-ententes li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; border-top: 1px solid #ece6d6; padding: 8px 0; font-size: .75rem; }
 .kx-ententes button { font-weight: 800; text-decoration: underline; cursor: pointer; }
 .kx-entente iframe { width: 100%; height: 60vh; border: 1px solid #d8d2c2; border-radius: 12px; background: #fff; }
-#entente-modal.kx-large { width: min(1150px, calc(100vw - 16px)); }
+#entente-modal.kx-large, #entente-apercu.kx-large { width: min(1150px, calc(100vw - 16px)); }
+#entente-apercu iframe { display: block; width: 100%; height: 65vh; border: 1px solid #e5e5e5; border-radius: 14px; margin-top: 10px; background: #fff; }
 .kx-atelier { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 14px; height: 74vh; }
 .kx-blocs { overflow: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
 .kx-atelier iframe { height: 100%; }
