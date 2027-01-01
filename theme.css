@@ -1675,3 +1675,4 @@ html body .kx-message .kx-mot:empty { display: none; }
 .kx-doc-droite { display: flex; align-items: center; gap: .75rem; font-size: .85rem; }
 .kx-doc-droite button, .kx-doc-droite a, #doc-actualiser { border: 1px solid #e2ddd0; border-radius: 999px; padding: .4rem .9rem; font-size: .75rem; font-weight: 700; background: #fff; cursor: pointer; }
 .kx-doc-vide { font-size: .8rem; color: #6b6b70; }
+.ent-volet h4 { font-size: .8rem; font-weight: 800; margin: .75rem 0 .25rem; }

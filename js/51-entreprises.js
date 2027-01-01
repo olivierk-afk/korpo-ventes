@@ -39,13 +39,16 @@
   }
 
   // ---------- Fiches : résumé quand elles sont fermées, onglets quand elles sont ouvertes ----------
-  const ONGLETS = [['apercu', 'Aperçu'], ['facturation', 'Facturation'], ['taux', 'Taux'], ['fiche', 'Fiche']];
+  const ONGLETS = [['apercu', 'Aperçu'], ['facturation', 'Facturation'], ['taux', 'Taux'], ['documents', 'Documents'], ['fiche', 'Fiche']];
   const choisi = new Map(); // onglet ouvert par fiche : il survit au redessin de la liste
 
   function montrer(carte, nom) {
     choisi.set(carte.id, nom);
     carte.querySelectorAll('[data-onglet]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.onglet === nom)));
     carte.querySelectorAll('[data-volet]').forEach((v) => { v.hidden = v.dataset.volet !== nom; });
+    // Lus seulement quand on ouvre l’onglet
+    const docs = carte.querySelector('[data-volet="documents"]');
+    if (nom === 'documents' && docs && !docs.childElementCount) window.documentsEntreprise?.(docs, state.entreprises.find((e) => carte.id === `partner-card-${e.id}`));
   }
 
   function ranger(carte) {
