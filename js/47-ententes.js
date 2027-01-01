@@ -47,8 +47,14 @@ const CHAMPS_ENTENTE = [
   ['services', 'Produits et services visés', 'Tous les travaux et produits offerts par le Client'], ['territoire', 'Territoire', 'Tous les secteurs desservis par le Client'], ['exclusions', 'Exclusions', 'Aucune'],
 ];
 
+// Ce que le client remplit normalement à la signature, et que vous pouvez inscrire d’avance
+const CHAMPS_CLIENT = [['neq', 'NEQ', 20], ['rbq', 'Licence RBQ', 30], ['adresse', 'Adresse', 200], ['contact', 'Nom de la personne qui signe', 200], ['titre', 'Son titre', 200]];
+// Texte retouché pour un seul client : { id, blocs }. Il part avec l’envoi, le document enregistré ne change pas.
+let pourClient = null;
+
 // Sans entreprise (entId vide) : entente préparée pour un prospect, avant toute fiche partenaire.
-window.openEntentes = async (entId) => {
+window.openEntentes = async (entId, saisie) => {
+  if (!saisie) pourClient = null;
   const ent = entId ? state.entreprises.find((e) => String(e.id) === String(entId)) : null;
   if (entId && !ent) return;
   entId = ent ? ent.id : '';
@@ -74,6 +80,10 @@ window.openEntentes = async (entId) => {
     ${choixDocument}
     <label for="ent-courriel">Courriel de la personne qui signe</label>
     <input id="ent-courriel" type="email" value="${esc(courriel)}" placeholder="direction@compagnie.ca">
+    <details class="kx-details" open><summary>Informations du client</summary>
+      <p>Une case laissée vide sera remplie par le client à la signature.</p>
+      ${CHAMPS_CLIENT.map(([k, etiquette, max]) => `<label for="ent-${k}">${etiquette}</label><input id="ent-${k}" type="text" maxlength="${max}">`).join('')}
+    </details>
     <label for="ent-commission">Commission (%)</label>
     <input id="ent-commission" type="number" min="0.1" max="100" step="0.1" placeholder="À inscrire" required>
     <label for="ent-frais">Frais de gestion par mois ($)</label>
@@ -87,12 +97,35 @@ window.openEntentes = async (entId) => {
     <details class="kx-details"><summary>Services, territoire et exclusions</summary>
       ${CHAMPS_ENTENTE.map(([k, etiquette, defaut]) => `<label for="ent-${k}">${etiquette}</label><input id="ent-${k}" type="text" value="${esc(defaut)}">`).join('')}
     </details>
+    <button type="button" class="kx-lien" onclick="modifierPourClient('${escJs(entId)}')">Modifier le texte pour ce client seulement</button>
+    ${pourClient ? `<p class="kx-envoi">Texte modifié pour ce client. <button type="button" class="kx-lien" onclick="revenirAuModele('${escJs(entId)}')">Revenir à mon document</button></p>` : ''}
     <p id="ent-statut" role="status" aria-live="polite"></p>
     <button type="button" id="ent-apercu" class="kx-lien" onclick="apercuEntente('${escJs(entId)}')">Voir l’entente avant d’envoyer</button>
     <button type="button" id="ent-envoyer" class="kx-principal" onclick="envoyerEntente('${escJs(entId)}')">Envoyer les documents à signer</button>
     <button type="button" class="kx-lien" onclick="modifierDocumentsEntente('${escJs(entId)}')">Modifier mes documents</button>
     <ul class="kx-ententes">${liste || '<li>Aucun envoi pour le moment.</li>'}</ul>`);
+  for (const [id, v] of Object.entries(saisie || {})) {
+    const el = document.getElementById(id);
+    if (el) el[el.type === 'checkbox' ? 'checked' : 'value'] = v;
+  }
+  // Le texte retouché appartient à un document : en choisir un autre l’abandonne
+  const menu = document.getElementById('ent-document');
+  if (menu) menu.onchange = () => { if (pourClient && menu.value !== pourClient.id) { const s = valeursSaisies(); pourClient = null; window.openEntentes(entId, s); } };
 };
+
+const valeursSaisies = () => Object.fromEntries([...document.querySelectorAll('#entente-modal input[id], #entente-modal select[id]')].map((el) => [el.id, el.type === 'checkbox' ? el.checked : el.value]));
+
+window.modifierPourClient = async (entId) => {
+  const saisie = valeursSaisies();
+  const { data, error } = await sb.from('entente_modeles').select('*').eq('actif', true).order('modifie_le', { ascending: false });
+  if (error) return toast(error.message, 'error');
+  const m = (data || []).find((d) => String(d.id) === String(pourClient?.id || saisie['ent-document'] || d.id));
+  if (!m) return direEntente('Enregistrez d’abord un document avec « Modifier mes documents ».', true);
+  atelier = { entId, courant: 0, saisie, docs: [{ ...m, blocs: structuredClone(pourClient?.blocs || m.blocs || []) }] };
+  await dessinerAtelier();
+};
+
+window.revenirAuModele = (entId) => { const saisie = valeursSaisies(); pourClient = null; window.openEntentes(entId, saisie); };
 
 // La saisie de la fenêtre, commune à l’aperçu et à l’envoi ; null si un montant manque
 function lireEntente(entId) {
@@ -100,8 +133,8 @@ function lireEntente(entId) {
   const saisieFrais = document.getElementById('ent-frais').value, frais = saisieFrais === '' ? NaN : Number(saisieFrais);
   if (!(frais === 0 || (frais >= 395 && frais <= 1000))) { document.getElementById('ent-frais').focus(); return direEntente('Inscrivez des frais de gestion de 0 $, ou entre 395 $ et 1 000 $.', true); }
   const choix = document.getElementById('ent-document');
-  const infos = Object.fromEntries(CHAMPS_ENTENTE.map(([k]) => [k, document.getElementById('ent-' + k).value.trim()]));
-  return { document: choix?.value || undefined, entrepriseId: entId || null, entrepriseNom: document.getElementById('ent-nom')?.value.trim(), infos, frais, debut: document.getElementById('ent-debut').value, courriel: document.getElementById('ent-courriel').value.trim(), commission: Number(document.getElementById('ent-commission').value), caution: document.getElementById('ent-caution').checked };
+  const infos = Object.fromEntries([...CHAMPS_CLIENT, ...CHAMPS_ENTENTE].map(([k]) => [k, document.getElementById('ent-' + k).value.trim()]));
+  return { document: pourClient?.id || choix?.value || undefined, blocs: pourClient?.blocs, entrepriseId: entId || null, entrepriseNom: document.getElementById('ent-nom')?.value.trim(), infos, frais, debut: document.getElementById('ent-debut').value, courriel: document.getElementById('ent-courriel').value.trim(), commission: Number(document.getElementById('ent-commission').value), caution: document.getElementById('ent-caution').checked };
 }
 
 // L’entente telle que le client la recevra, dans une fenêtre par-dessus : la saisie reste en place
@@ -276,18 +309,20 @@ async function apercuAtelier() {
 async function dessinerAtelier() {
   const { ILLUSTRATIONS } = await moduleIllus();
   const d = atelier.docs[atelier.courant];
-  const f = fenetreEntentes('Mes documents à signer', `
+  const client = !!atelier.saisie;
+  const f = fenetreEntentes(client ? 'Texte pour ce client seulement' : 'Mes documents à signer', `
     <div class="kx-atelier">
       <div class="kx-blocs">
-        <label>Document<select id="at-doc">${atelier.docs.map((x, i) => `<option value="${i}" ${i === atelier.courant ? 'selected' : ''}>${esc(x.nom || 'Sans nom')}</option>`).join('')}<option value="nouveau">+ Nouveau document</option></select></label>
-        <label>Nom du document<input type="text" id="at-nom" value="${esc(d.nom)}"></label>
+        ${client ? '<p>Votre document enregistré ne change pas.</p>' : ''}
+        <label ${client ? 'hidden' : ''}>Document<select id="at-doc">${atelier.docs.map((x, i) => `<option value="${i}" ${i === atelier.courant ? 'selected' : ''}>${esc(x.nom || 'Sans nom')}</option>`).join('')}<option value="nouveau">+ Nouveau document</option></select></label>
+        <label ${client ? 'hidden' : ''}>Nom du document<input type="text" id="at-nom" value="${esc(d.nom)}"></label>
         ${d.blocs.map((b, i) => `<fieldset data-i="${i}"><div class="kx-bloc-tete"><strong>${NOMS_BLOCS[b.type] || 'Bloc'}</strong><span>
             <button type="button" data-monter aria-label="Monter">↑</button><button type="button" data-descendre aria-label="Descendre">↓</button><button type="button" data-retirer aria-label="Retirer">✕</button></span></div>
           ${champsBloc(b, i, ILLUSTRATIONS)}${champCondition(d, b)}</fieldset>`).join('')}
         <div class="kx-ajouts">${Object.entries(NOMS_BLOCS).map(([k, v]) => `<button type="button" data-ajouter="${k}">+ ${v}</button>`).join('')}</div>
         <p>Champs remplis à l'envoi : {{entreprise}}, {{date}}, {{commission}}, {{frais}}, {{courriel}}, {{neq}}, {{rbq}}, {{adresse}}, {{contact}}, {{titre}}, {{services}}, {{territoire}}, {{exclusions}}. Un texte entre [crochets] bloque l'envoi.</p>
-        <button type="button" class="kx-principal" id="at-enregistrer">Enregistrer</button>
-        <button type="button" class="kx-lien" id="at-supprimer">Supprimer ce document</button>
+        <button type="button" class="kx-principal" id="at-enregistrer">${client ? 'Utiliser pour ce client' : 'Enregistrer'}</button>
+        <button type="button" class="kx-lien" id="at-supprimer">${client ? 'Annuler' : 'Supprimer ce document'}</button>
       </div>
       <iframe data-apercu title="Aperçu du document" sandbox="allow-same-origin"></iframe>
     </div>`);
@@ -320,8 +355,13 @@ async function dessinerAtelier() {
       try { bloc.image = await reduirePhoto(photo.files[0]); redessiner(); } catch (_e) { toast('Cette image ne peut pas être lue.', 'error'); }
     };
   });
-  f.querySelector('#at-enregistrer').onclick = enregistrerDocumentEntente;
-  f.querySelector('#at-supprimer').onclick = supprimerDocumentEntente;
+  const { entId, saisie } = atelier;
+  f.querySelector('#at-enregistrer').onclick = !client ? enregistrerDocumentEntente : () => {
+    if (!d.blocs.length) return toast('Gardez au moins un bloc.', 'error');
+    pourClient = { id: String(d.id), blocs: d.blocs };
+    window.openEntentes(entId, { ...saisie, 'ent-document': String(d.id) });
+  };
+  f.querySelector('#at-supprimer').onclick = !client ? supprimerDocumentEntente : () => window.openEntentes(entId, saisie);
   apercuAtelier();
 }
 

@@ -135,6 +135,9 @@ try {
   modeles = [{ id: 'm1', nom: 'A', actif: true, blocs: [{ type: 'texte', texte: 'DOCUMENT UN' }] }, { id: 'm2', nom: 'B', actif: true, blocs: [{ type: 'texte', texte: 'DOCUMENT DEUX' }] }];
   const seul = JSON.stringify((await traiter({ ...prospect, action: 'apercu', document: 'm2' }, deps(patron))).corps.documents);
   note(seul.includes('DOCUMENT DEUX') && !seul.includes('DOCUMENT UN'), 'le document choisi part seul');
+  const retouche = JSON.stringify((await traiter({ ...prospect, action: 'apercu', document: 'm2', blocs: [{ type: 'texte', texte: 'POUR {{entreprise}} SEULEMENT' }] }, deps(patron))).corps.documents);
+  note(/POUR .+ SEULEMENT/.test(retouche) && !retouche.includes('{{') && !retouche.includes('DOCUMENT DEUX') && modeles[1].blocs[0].texte === 'DOCUMENT DEUX', 'texte retouché pour un client : il remplace le document, qui reste intact');
+  note((await traiter({ ...prospect, action: 'apercu', document: 'm2', blocs: ['x'] }, deps(patron))).statut === 400, 'texte retouché illisible : refusé');
   modeles = gardes;
 
   // Remplissage dans le document, comme un formulaire à signer

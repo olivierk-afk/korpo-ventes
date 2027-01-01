@@ -78,8 +78,13 @@ export async function traiter(corps, deps) {
         exiger(entreprise, 'Entreprise introuvable.', 404);
       } else entreprise = { id: null, nom: champ(corps.entrepriseNom, 'nom de l’entreprise', 120) };
       // Le document choisi dans la fenêtre part seul
-      const modeles = (await db.modeles()).filter((m) => m.actif !== false && m.blocs?.length && (!corps.document || String(m.id) === String(corps.document)));
+      let modeles = (await db.modeles()).filter((m) => m.actif !== false && m.blocs?.length && (!corps.document || String(m.id) === String(corps.document)));
       exiger(modeles.length, 'Aucun document à envoyer : ajoutez d’abord vos documents.');
+      // Texte retouché pour ce client seulement : il remplace celui du document, sans l’enregistrer
+      if (corps.blocs != null) {
+        exiger(modeles.length === 1 && Array.isArray(corps.blocs) && corps.blocs.length && corps.blocs.length <= 100 && corps.blocs.every((b) => typeof b?.type === 'string'), 'Le texte modifié pour ce client est illisible.');
+        modeles = [{ ...modeles[0], blocs: corps.blocs }];
+      }
       const taux = Number(corps.commission);
       exiger(Number.isFinite(taux) && taux > 0 && taux <= 100, 'Taux de commission invalide.');
       // 0 $ est permis, mais doit être écrit : un champ vide n’est pas un zéro
