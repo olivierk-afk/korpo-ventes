@@ -58,6 +58,9 @@ window.openEntentes = async (entId) => {
   // Une entente signée par un prospect reste rattachée à sa fiche par le nom.
   ententesCache = (data || []).filter((e) => !ent || String(e.entreprise_id) === String(ent.id) || (!e.entreprise_id && nomDe(e) === nomDe(ent)));
   const courriel = ent ? getPartnerProfilesStore()[ent.nom]?.billingEmail || '' : '';
+  // Un seul document part : le dernier modifié, à moins d’en choisir un autre
+  const { data: docs } = await sb.from('entente_modeles').select('id, nom').eq('actif', true).order('modifie_le', { ascending: false });
+  const choixDocument = (docs || []).length > 1 ? `<label for="ent-document">Document à envoyer</label><select id="ent-document">${docs.map((d) => `<option value="${esc(d.id)}">${esc(d.nom)}</option>`).join('')}</select>` : '';
   const aFiche = (e) => e.entreprise_id || state.entreprises.some((x) => nomDe(x) === nomDe(e));
   const liste = ententesCache.map((e) => `<li>
       <span><strong>${STATUTS_ENTENTE[e.statut] || esc(e.statut)}</strong>${ent ? '' : ` · ${esc(e.entreprise_nom)}`} · ${esc(e.courriel)} · ${esc(String(e.signee_le || e.cree_le || '').slice(0, 10))}${e.signature?.choix?.length ? `<br>Choix : ${esc(e.signature.choix.flatMap((c) => c.options).join(', '))}` : ''}</span>
@@ -68,6 +71,7 @@ window.openEntentes = async (entId) => {
     </li>`).join('');
   fenetreEntentes(ent ? `Ententes · ${ent.nom}` : 'Nouvelle entente', `
     ${ent ? '' : '<p>La fiche partenaire se crée toute seule quand l’entente est signée.</p><label for="ent-nom">Nom de l’entreprise</label><input id="ent-nom" type="text" maxlength="120">'}
+    ${choixDocument}
     <label for="ent-courriel">Courriel de la personne qui signe</label>
     <input id="ent-courriel" type="email" value="${esc(courriel)}" placeholder="direction@compagnie.ca">
     <label for="ent-commission">Commission (%)</label>
@@ -95,8 +99,9 @@ function lireEntente(entId) {
   if (!(Number(document.getElementById('ent-commission').value) > 0)) { document.getElementById('ent-commission').focus(); return direEntente('Inscrivez le taux de commission.', true); }
   const saisieFrais = document.getElementById('ent-frais').value, frais = saisieFrais === '' ? NaN : Number(saisieFrais);
   if (!(frais === 0 || (frais >= 395 && frais <= 1000))) { document.getElementById('ent-frais').focus(); return direEntente('Inscrivez des frais de gestion de 0 $, ou entre 395 $ et 1 000 $.', true); }
+  const choix = document.getElementById('ent-document');
   const infos = Object.fromEntries(CHAMPS_ENTENTE.map(([k]) => [k, document.getElementById('ent-' + k).value.trim()]));
-  return { entrepriseId: entId || null, entrepriseNom: document.getElementById('ent-nom')?.value.trim(), infos, frais, debut: document.getElementById('ent-debut').value, courriel: document.getElementById('ent-courriel').value.trim(), commission: Number(document.getElementById('ent-commission').value), caution: document.getElementById('ent-caution').checked };
+  return { document: choix?.value || undefined, entrepriseId: entId || null, entrepriseNom: document.getElementById('ent-nom')?.value.trim(), infos, frais, debut: document.getElementById('ent-debut').value, courriel: document.getElementById('ent-courriel').value.trim(), commission: Number(document.getElementById('ent-commission').value), caution: document.getElementById('ent-caution').checked };
 }
 
 // L’entente telle que le client la recevra, dans une fenêtre par-dessus : la saisie reste en place

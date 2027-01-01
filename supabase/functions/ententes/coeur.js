@@ -77,7 +77,8 @@ export async function traiter(corps, deps) {
         entreprise = await db.entreprise(corps.entrepriseId);
         exiger(entreprise, 'Entreprise introuvable.', 404);
       } else entreprise = { id: null, nom: champ(corps.entrepriseNom, 'nom de l’entreprise', 120) };
-      const modeles = (await db.modeles()).filter((m) => m.actif !== false && m.blocs?.length);
+      // Le document choisi dans la fenêtre part seul
+      const modeles = (await db.modeles()).filter((m) => m.actif !== false && m.blocs?.length && (!corps.document || String(m.id) === String(corps.document)));
       exiger(modeles.length, 'Aucun document à envoyer : ajoutez d’abord vos documents.');
       const taux = Number(corps.commission);
       exiger(Number.isFinite(taux) && taux > 0 && taux <= 100, 'Taux de commission invalide.');

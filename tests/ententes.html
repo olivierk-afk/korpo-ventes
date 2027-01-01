@@ -131,6 +131,11 @@ try {
   const vue = await traiter({ ...prospect, courriel: '', action: 'apercu' }, deps(patron));
   note(vue.corps.ok && JSON.stringify(vue.corps.documents).includes('NEQ 2200000000') && lignes.length === repere.n && courriels.length === repere.c, 'aperçu : les documents remplis, sans rien enregistrer ni envoyer');
   note((await public_({ ...prospect, action: 'apercu' })).statut === 403, 'aperçu refusé sans administrateur');
+  const gardes = modeles;
+  modeles = [{ id: 'm1', nom: 'A', actif: true, blocs: [{ type: 'texte', texte: 'DOCUMENT UN' }] }, { id: 'm2', nom: 'B', actif: true, blocs: [{ type: 'texte', texte: 'DOCUMENT DEUX' }] }];
+  const seul = JSON.stringify((await traiter({ ...prospect, action: 'apercu', document: 'm2' }, deps(patron))).corps.documents);
+  note(seul.includes('DOCUMENT DEUX') && !seul.includes('DOCUMENT UN'), 'le document choisi part seul');
+  modeles = gardes;
 
   // Remplissage dans le document, comme un formulaire à signer
   modeles = [{ nom: 'Cases', actif: true, blocs: [{ type: 'texte', texte: 'NEQ : {{neq}} · RBQ : {{rbq}} · Adresse : {{adresse}}\nPar {{contact}}, {{titre}} ({{contact}})' }] }];
