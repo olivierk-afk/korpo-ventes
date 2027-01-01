@@ -1661,18 +1661,13 @@ html body .kx-message .envoyer { background: #ffd65a; border-color: transparent;
 html body .kx-message .kx-mot { margin: 0; font-size: .85rem; font-weight: 700; text-align: center; color: #c0392b; }
 html body .kx-message .kx-mot:empty { display: none; }
 
-/* Mes documents (direction) */
-.kx-doc-tete { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.kx-doc-tete h2 { font-size: 1.5rem; font-weight: 800; }
-.kx-doc-carte { background: #fff; border: 1px solid #ebe7dc; border-radius: 20px; padding: 1rem 1.1rem; }
-.kx-doc-carte h3 { font-size: 1rem; font-weight: 800; }
-.kx-doc-carte p { font-size: .75rem; color: #6b6b70; }
+/* Documents d’un client, dans sa fiche (direction) */
 .kx-doc li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .7rem 0; border-top: 1px solid #f0ede4; }
 .kx-doc li:first-child { border-top: 0; }
 .kx-doc li > span:first-child { min-width: 0; flex: 1 1 14rem; }
 .kx-doc b { display: block; font-size: .85rem; }
 .kx-doc small { display: block; font-size: .75rem; color: #6b6b70; overflow-wrap: anywhere; }
 .kx-doc-droite { display: flex; align-items: center; gap: .75rem; font-size: .85rem; }
-.kx-doc-droite button, .kx-doc-droite a, #doc-actualiser { border: 1px solid #e2ddd0; border-radius: 999px; padding: .4rem .9rem; font-size: .75rem; font-weight: 700; background: #fff; cursor: pointer; }
+.kx-doc-droite button, .kx-doc-droite a { border: 1px solid #e2ddd0; border-radius: 999px; padding: .4rem .9rem; font-size: .75rem; font-weight: 700; background: #fff; cursor: pointer; }
 .kx-doc-vide { font-size: .8rem; color: #6b6b70; }
 .ent-volet h4 { font-size: .8rem; font-weight: 800; margin: .75rem 0 .25rem; }

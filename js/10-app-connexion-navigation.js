@@ -290,7 +290,6 @@
         { id: 'tab-admin-ventes', icon: '📋', shortLabel: 'Registre', label: 'Toutes les ventes', desc: 'Valider & gérer les dossiers' },
         { id: 'tab-admin-dashboard', icon: '📈', shortLabel: 'Direction', label: 'Tableau de bord', desc: 'Analytique, paie & courriels' },
         { id: 'tab-admin-finances', icon: '🏦', shortLabel: 'Finances', label: 'Finances Korpo', desc: 'Encaissements, dépenses & profit réel' },
-        { id: 'tab-admin-documents', icon: '📁', shortLabel: 'Documents', label: 'Mes documents', desc: 'Ententes signées et factures envoyées' },
         { id: 'tab-admin-entreprises', icon: '🏢', shortLabel: 'Partenaires', label: 'Entreprises partenaires', desc: 'Contrats, facturation & marges' },
         { id: 'tab-admin-equipe', icon: '👥', shortLabel: 'Équipe', label: 'Reps & Équipe', desc: 'Profils, objectifs & paie' },
         { id: 'tab-admin-setters', icon: '📞', shortLabel: 'Setters', label: 'Setters', desc: 'Rendez-vous, offres & commissions' }
@@ -504,7 +503,6 @@
       if (tabId === 'tab-admin-finances') window.KorpoRevenus?.relire();
       if (tabId === 'tab-admin-finances') korpoSafe('renderAdminFinances', () => renderAdminFinances());
       if (tabId === 'tab-admin-entreprises') korpoSafe('renderAdminEntreprises', () => renderAdminEntreprises());
-      if (tabId === 'tab-admin-documents') korpoSafe('renderDocuments', () => window.renderDocuments());
       if (tabId === 'tab-admin-equipe') {
         korpoSafe('renderAdminEntreprises', () => renderAdminEntreprises());
         korpoSafe('renderAdminEquipe', () => renderAdminEquipe());

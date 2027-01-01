@@ -33,7 +33,6 @@
     adm('tab-admin-ventes', '📋', 'Registre des ventes', 'Toutes les ventes de l\'équipe : valide et gère les dossiers.'),
     adm('tab-admin-dashboard', '📈', 'Tableau de bord', 'L\'analytique de la direction, la paie et les courriels.'),
     adm('tab-admin-finances', '🏦', 'Finances Korpo', 'Les encaissements, les dépenses et le profit réel.'),
-    adm('tab-admin-documents', '📁', 'Mes documents', 'Les ententes signées et les factures envoyées.'),
     adm('tab-admin-entreprises', '🏢', 'Entreprises partenaires', 'Les contrats, la facturation et les marges. La grille des taux de commission se trouve dans la fiche de chaque entreprise.'),
     adm('tab-admin-equipe', '👥', 'Représentants et équipe', 'Les profils, les objectifs et la paie.'),
     W.route, W.chat, W.phone, W.bell, W.refresh, W.account
